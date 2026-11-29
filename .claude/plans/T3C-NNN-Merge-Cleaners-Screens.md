@@ -1,0 +1,734 @@
+# T3C-NNN Merge the Cleaners and Company cleaners screens into one "Cleaners" screen
+
+> **Status: Draft, not approved.** Revised 2026-11-30 after the first implementation: Step 9 lists the follow-up changes and overrides the earlier steps where they differ.
+>
+> **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked. Stage explicit paths only.
+>
+> **Phases.** One phase: web code with its unit tests (Steps 1 to 6), then e2e (Step 7) and docs (Step 8). Each step group is its own commit; the list is in "Conventional commits".
+
+## Why
+
+Source: owner request in conversation (2026-11-30). No ticket yet, so `NNN`; rename the plan, the branch and the `Refs:` footer when one exists.
+
+The sidebar has two cleaner screens that show the same people:
+
+- **Cleaners** (`/cleaners`): Name, Last name, and an Actions column (Edit, Delete).
+- **Company cleaners** (`/company-cleaners`): one row per cleaner, Name and Companies (pills, removable), a company filter.
+
+The request: put the Actions column on the Company cleaners screen, delete the old Cleaners screen, and rename "Company cleaners" to "Cleaners". The result is one screen, `/cleaners`, with Name, Companies and Actions.
+
+## Facts (verified 2026-11-30)
+
+1. Branch `main` at `8013853`. The unmerged branch `feat/T3C-NNN-List-Search` also edits `CleanerList.tsx` and `CompanyCleanerList.tsx` (adds `SearchBar`) plus their tests. **Land this plan on `main` as it is; the List Search branch then needs a rebase and must add its `SearchBar` lines to the merged `CleanerList.tsx`.** Out of scope here.
+2. `src/features/cleaners/` holds `routes.tsx` (resource `cleaners`, routes `/cleaners`, `/cleaners/create`, `/cleaners/edit/:id`) and `pages/CleanerList.tsx`, `pages/CleanerCreate.tsx`, `pages/CleanerEdit.tsx`. There are no tests in this folder.
+3. `src/features/company-cleaners/` holds `routes.tsx` (resource `company_cleaners`, label `Company cleaners`, routes `/company-cleaners`, `/company-cleaners/create`), `companyFilter.ts` and its test, `pages/CompanyCleanerList.tsx` and its test, `pages/CompanyCleanerCreate.tsx` and its test.
+4. `CompanyCleanerList.tsx` already reads the **`cleaners`** table (`useTable({ resource: 'cleaners', ... })`) with `meta.select` `'*, company_cleaners(id, company_id, companies(name, color_motif))'`. Only the page, route and label differ from `cleaners`. So the merged list belongs to the `cleaners` feature and resource.
+5. `CompanyCleanerCreate.tsx` is the only way to link companies to a cleaner. It calls `useCreateMany` with `resource: 'company_cleaners'` and then `navigate('/company-cleaners')`. It is reached today from the `Create` button of the `company_cleaners` resource.
+6. `src/app/features.ts` imports and lists both `cleanersFeature` (line 4 of the feature imports) and `companyCleanersFeature`. The sidebar order is the array order.
+7. `FeatureModule` (`src/shared/featureModule.ts`) holds one `resource` per feature. After the merge `company_cleaners` is no longer a Refine resource. `useCreateMany` and `useDelete` pass the resource name to the data provider and do not need it registered.
+8. `src/app/providers/accessControlProvider.ts` lists `'cleaners'` and `'company_cleaners'` in `ADMIN_WRITE_ONLY`. It only hides buttons. The database permissions (`supabase/migrations/0009_cleaners.sql`, `0010_company_cleaners.sql`) are unchanged by this plan.
+9. `e2e/color-motifs.spec.ts` lines 84 to 98 open `/company-cleaners` and check the pill colours. No other e2e file mentions cleaners.
+10. Text mentions: `README.md` lines 77 to 78 list `company-cleaners` among the features; `docs/architecture/0007-Color-Motifs.md` line 54 says "Company cleaners lists".
+11. Existing list pages use `<List headerButtons={() => <CreateButton />}>` (for example `src/features/areas/pages/AreaList.tsx`).
+12. Deleting a cleaner who is on a job assignment fails at the database (`cleaning_job_assignments.cleaner_id` has no cascade). The old Cleaners screen had the same behaviour. Unchanged.
+13. (Verified in Step 9.) Before Step 9, `src/app/App.tsx` mounted no antd `App` wrapper. The static `Modal.confirm` in `CleanerList.tsx` therefore never rendered, so the X on a company tag did nothing.
+14. (Verified in Step 9.) Before Step 9, `CleanerCreate.tsx` had no companies field. Companies could be linked only on the `/cleaners/link-companies` page.
+
+## Decisions already made (do not reopen)
+
+- The surviving feature folder is **`src/features/cleaners/`** with resource `cleaners`. The `company-cleaners` folder is deleted. Reason: the screen lists rows of the `cleaners` table, and Edit and Delete act on that table.
+- Create and Edit cleaner pages stay (`/cleaners/create`, `/cleaners/edit/:id`). The Actions column's Edit button needs them, and the old screen was the only way to add a cleaner.
+- ~~Linking companies keeps its own page, opened from an **Add companies** button in the list header.~~ Superseded in Step 9: the header has only **Create**. Companies are chosen on the Create cleaner form, which is the only way to link companies from the UI. The page `CompanyCleanerCreate` stays at `/cleaners/link-companies` and is reachable by URL only. Whether to delete it, or to add companies to the Edit form, is still open.
+- Companies can be chosen when a cleaner is created (optional multi-select). The cleaner is saved first, then one `company_cleaners` row per company. This is two requests, not one transaction. A failed second request leaves a cleaner with no companies, and retrying the form would create a duplicate cleaner. Making it atomic needs a database function, which is out of scope.
+- The remove-company dialog uses the title `Remove {cleaner} from {company}?`, and it is shown through antd's `App.useApp()`, which needs the `<AntApp>` wrapper in `App.tsx`.
+- The merged list shows columns Name, Companies, Actions. The old "Last name" column is dropped: the list is still sorted by `last_name` ascending (initial sorter) and the Name column already shows it. Sorting by last name by clicking a header is lost; do not add it back.
+- The sidebar entry is labelled `Cleaners` with the `UserOutlined` icon, in the slot `cleanersFeature` already has in `features.ts`.
+- The old URL `/company-cleaners` is not redirected.
+- No database change, no new architecture doc (this is not a major architectural change).
+- Files are moved with `git mv` so history follows them.
+
+### Open question (does not block)
+
+Should `/company-cleaners` redirect to `/cleaners` for bookmarks? Left out; add a `<Navigate>` route later if wanted.
+
+## Out of scope
+
+- The List Search branch (`feat/T3C-NNN-List-Search`) and its `SearchBar`.
+- Any change to `supabase/`, RLS, permissions or `app_permissions`.
+- Adding companies to the Edit cleaner form. (The Create form has the companies field since Step 9.)
+- Editing the other plans in `.claude/plans/` (the Company Cleaners plans are records).
+
+## Steps
+
+### Step 0. Branch and baseline
+
+```bash
+git switch main
+git pull --ff-only
+git switch -c feat/T3C-NNN-Merge-Cleaners-Screens
+git status --short
+pnpm vitest run src/features/cleaners src/features/company-cleaners
+```
+
+Expect: `git status --short` lists only untracked `.claude/plans/*` files (no `src/` changes). Vitest passes: 3 test files (`companyFilter.test.ts`, `CompanyCleanerList.test.tsx`, `CompanyCleanerCreate.test.tsx`), all green.
+
+### Step 1. Move the files (shell)
+
+```bash
+git rm src/features/cleaners/pages/CleanerList.tsx
+git mv src/features/company-cleaners/companyFilter.ts src/features/cleaners/companyFilter.ts
+git mv src/features/company-cleaners/companyFilter.test.ts src/features/cleaners/companyFilter.test.ts
+git mv src/features/company-cleaners/pages/CompanyCleanerList.tsx src/features/cleaners/pages/CleanerList.tsx
+git mv src/features/company-cleaners/pages/CompanyCleanerList.test.tsx src/features/cleaners/pages/CleanerList.test.tsx
+git mv src/features/company-cleaners/pages/CompanyCleanerCreate.tsx src/features/cleaners/pages/CompanyCleanerCreate.tsx
+git mv src/features/company-cleaners/pages/CompanyCleanerCreate.test.tsx src/features/cleaners/pages/CompanyCleanerCreate.test.tsx
+git rm src/features/company-cleaners/routes.tsx
+ls src/features/company-cleaners 2>&1
+```
+
+Expect: the last command prints `ls: src/features/company-cleaners: No such file or directory` (git removes the empty folders). `src/features/cleaners/pages/` now holds `CleanerCreate.tsx`, `CleanerEdit.tsx`, `CleanerList.tsx`, `CleanerList.test.tsx`, `CompanyCleanerCreate.tsx`, `CompanyCleanerCreate.test.tsx`.
+
+> **Note on Steps 2 to 6c:** these describe the first implementation. Its `CleanerList.tsx` has an **Add companies** button, and its `CleanerList.test.tsx` has 6 tests. Step 9 replaces both, so the current files are not identical to the code below.
+
+### Step 2. Replace `src/features/cleaners/pages/CleanerList.tsx` (full file)
+
+The file is currently the old `CompanyCleanerList` (moved in Step 1). Overwrite it with:
+
+```tsx
+import { useState } from 'react'
+import { useDelete, useList } from '@refinedev/core'
+import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
+import { Button, Modal, Select, Space, Table, Typography } from 'antd'
+import { useNavigate } from 'react-router'
+import type { CleanerCompanyLink, CleanerWithCompanies, Company } from '@/types/db'
+import { CompanyTag } from '@/shared/company/CompanyTag'
+import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/companyFilter'
+
+// One row per cleaner. Each company a cleaner works for is a tag, and removing the tag removes
+// that link. Companies are added on the "Add companies" page. Edit and Delete act on the cleaner.
+export function CleanerList() {
+  const navigate = useNavigate()
+  const [companyFilter, setCompanyFilter] = useState<string[]>([])
+  const { tableProps } = useTable<CleanerWithCompanies>({
+    resource: 'cleaners',
+    pagination: { mode: 'off' },
+    meta: { select: '*, company_cleaners(id, company_id, companies(name, color_motif))' },
+    sorters: { initial: [{ field: 'last_name', order: 'asc' }] },
+  })
+  const { result: companies } = useList<Company>({
+    resource: 'companies',
+    pagination: { mode: 'off' },
+    sorters: [{ field: 'name', order: 'asc' }],
+  })
+  const { mutate: removeLink } = useDelete()
+
+  const filterOptions = [
+    { label: 'No company', value: NO_COMPANY },
+    ...companies.data.map((company) => ({ label: company.name, value: company.id })),
+  ]
+  const rows = (tableProps.dataSource ?? []).filter((cleaner) =>
+    matchesCompanyFilter(cleaner, companyFilter),
+  )
+
+  const confirmRemove = (link: CleanerCompanyLink, cleanerName: string) => {
+    Modal.confirm({
+      title: `Remove ${link.companies?.name ?? 'this company'} from ${cleanerName}?`,
+      okText: 'Remove',
+      okButtonProps: { danger: true },
+      onOk: () => {
+        removeLink({ resource: 'company_cleaners', id: link.id, invalidates: ['all'] })
+      },
+    })
+  }
+
+  return (
+    <List
+      headerButtons={() => (
+        <>
+          <CreateButton resource="cleaners" />
+          <Button
+            onClick={() => {
+              void navigate('/cleaners/link-companies')
+            }}
+          >
+            Add companies
+          </Button>
+        </>
+      )}
+    >
+      <Space style={{ marginBottom: 16 }} wrap>
+        <Select
+          mode="multiple"
+          allowClear
+          placeholder="Filter by company"
+          style={{ minWidth: 320 }}
+          value={companyFilter}
+          onChange={setCompanyFilter}
+          options={filterOptions}
+        />
+      </Space>
+      <Table {...tableProps} dataSource={rows} pagination={false} rowKey="id">
+        <Table.Column<CleanerWithCompanies>
+          title="Name"
+          render={(_, record) =>
+            [record.first_name, record.middle_name, record.last_name].filter(Boolean).join(' ')
+          }
+        />
+        <Table.Column<CleanerWithCompanies>
+          title="Companies"
+          render={(_, record) => {
+            const name = [record.first_name, record.last_name].join(' ')
+            if (record.company_cleaners.length === 0) {
+              return <Typography.Text type="secondary">No company</Typography.Text>
+            }
+            return (
+              <Space wrap>
+                {record.company_cleaners.map((link) => (
+                  <CompanyTag
+                    key={link.id}
+                    company={link.companies}
+                    closable
+                    onClose={(event) => {
+                      event.preventDefault()
+                      confirmRemove(link, name)
+                    }}
+                  />
+                ))}
+              </Space>
+            )
+          }}
+        />
+        <Table.Column<CleanerWithCompanies>
+          title="Actions"
+          render={(_, record) => (
+            <Space>
+              <EditButton hideText size="small" resource="cleaners" recordItemId={record.id} />
+              <DeleteButton hideText size="small" resource="cleaners" recordItemId={record.id} />
+            </Space>
+          )}
+        />
+      </Table>
+    </List>
+  )
+}
+```
+
+Gate: `pnpm exec tsc -b 2>&1 | head -20`
+Expect: errors only about the missing exports/imports that Steps 3 and 4 fix (`@/features/company-cleaners/...` imports in the test files, `routes.tsx` still importing the old list). No error inside `CleanerList.tsx` itself.
+
+### Step 3. Edit `src/features/cleaners/pages/CompanyCleanerCreate.tsx`
+
+Two edits.
+
+1. Find `<Create` followed by a newline and `      saveButtonProps={{`. Replace the opening so a title is added:
+
+   Find:
+   ```
+       <Create
+         saveButtonProps={{
+   ```
+   Replace with:
+   ```
+       <Create
+         resource="cleaners"
+         title="Add companies"
+         saveButtonProps={{
+   ```
+
+2. Find `void navigate('/company-cleaners')`. Replace with `void navigate('/cleaners')`.
+
+Gate: `grep -n "company-cleaners" src/features/cleaners/pages/CompanyCleanerCreate.tsx`
+Expect: no output.
+
+### Step 4. Edit `src/features/cleaners/routes.tsx` (full file)
+
+```tsx
+import { UserOutlined } from '@ant-design/icons'
+import { Route } from 'react-router'
+import type { FeatureModule } from '@/shared/featureModule'
+import { CleanerList } from '@/features/cleaners/pages/CleanerList'
+import { CleanerCreate } from '@/features/cleaners/pages/CleanerCreate'
+import { CleanerEdit } from '@/features/cleaners/pages/CleanerEdit'
+import { CompanyCleanerCreate } from '@/features/cleaners/pages/CompanyCleanerCreate'
+
+export const cleanersFeature: FeatureModule = {
+  resource: {
+    name: 'cleaners',
+    list: '/cleaners',
+    create: '/cleaners/create',
+    edit: '/cleaners/edit/:id',
+    meta: { label: 'Cleaners', icon: <UserOutlined /> },
+  },
+  routes: (
+    <Route path="/cleaners">
+      <Route index element={<CleanerList />} />
+      <Route path="create" element={<CleanerCreate />} />
+      <Route path="edit/:id" element={<CleanerEdit />} />
+      <Route path="link-companies" element={<CompanyCleanerCreate />} />
+    </Route>
+  ),
+}
+```
+
+Gate: `git diff --stat src/features/cleaners/routes.tsx`
+Expect: one file, 2 insertions (the import and the `link-companies` route), 0 deletions.
+
+### Step 5. Edit `src/app/features.ts`
+
+Remove two lines.
+
+1. Find and delete: `import { companyCleanersFeature } from '@/features/company-cleaners/routes'`
+2. Find and delete: `  companyCleanersFeature,`
+
+Gate: `grep -rn "company-cleaners\|companyCleanersFeature" src | grep -v "resource: 'company_cleaners'"`
+Expect: only matches in the two test files moved in Step 1 (their import lines and, in `CompanyCleanerCreate.test.tsx`, the `navigate` assertion). Steps 6 fixes them.
+
+### Step 6. Update the unit tests
+
+**6a. `src/features/cleaners/companyFilter.test.ts`**: find `'@/features/company-cleaners/companyFilter'`, replace with `'@/features/cleaners/companyFilter'`.
+
+**6b. `src/features/cleaners/pages/CompanyCleanerCreate.test.tsx`**: three edits.
+- Find `'@/features/company-cleaners/pages/CompanyCleanerCreate'`, replace with `'@/features/cleaners/pages/CompanyCleanerCreate'`.
+- Find `expect(navigate).toHaveBeenCalledWith('/company-cleaners')`, replace with `expect(navigate).toHaveBeenCalledWith('/cleaners')`.
+- The mocked `Create` is typed `({ children, saveButtonProps })`. It ignores the new `resource` and `title` props, so no mock change is needed.
+
+**6c. Replace `src/features/cleaners/pages/CleanerList.test.tsx` (full file).** It is the old `CompanyCleanerList` test (moved in Step 1):
+
+```tsx
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Modal } from 'antd'
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CleanerList } from '@/features/cleaners/pages/CleanerList'
+import type { CleanerWithCompanies } from '@/types/db'
+
+const useTable = vi.fn()
+const removeLink = vi.fn()
+const navigate = vi.fn()
+
+vi.mock('@refinedev/antd', () => ({
+  List: ({
+    children,
+    headerButtons,
+  }: {
+    children: ReactNode
+    headerButtons?: () => ReactNode
+  }) => (
+    <div>
+      {headerButtons?.()}
+      {children}
+    </div>
+  ),
+  CreateButton: () => <button>Create</button>,
+  EditButton: ({ recordItemId }: { recordItemId: string }) => <button>Edit {recordItemId}</button>,
+  DeleteButton: ({ recordItemId }: { recordItemId: string }) => (
+    <button>Delete {recordItemId}</button>
+  ),
+  useTable: (options: unknown) => useTable(options) as unknown,
+}))
+vi.mock('@refinedev/core', () => ({
+  useList: () => ({ result: { data: [{ id: 'co1', name: 'The Tidy Team' }] } }),
+  useDelete: () => ({ mutate: removeLink }),
+}))
+vi.mock('react-router', () => ({ useNavigate: () => navigate }))
+
+const rows: CleanerWithCompanies[] = [
+  {
+    id: 'k1',
+    first_name: 'Zed',
+    middle_name: null,
+    last_name: 'Adams',
+    company_cleaners: [
+      {
+        id: 'l1',
+        cleaner_id: 'k1',
+        company_id: 'co1',
+        companies: { name: 'The Tidy Team', color_motif: 'red' },
+      },
+      {
+        id: 'l2',
+        cleaner_id: 'k1',
+        company_id: 'co2',
+        companies: { name: 'Total Home Care', color_motif: 'cyan' },
+      },
+    ],
+  },
+  { id: 'k2', first_name: 'Amy', middle_name: null, last_name: 'Brown', company_cleaners: [] },
+]
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
+})
+
+describe('CleanerList', () => {
+  it('asks for the company name and colour with each link', () => {
+    render(<CleanerList />)
+    expect(useTable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resource: 'cleaners',
+        meta: { select: '*, company_cleaners(id, company_id, companies(name, color_motif))' },
+      }),
+    )
+  })
+
+  it('shows each company of a cleaner as a pill in its colour', () => {
+    render(<CleanerList />)
+    const row = screen.getByRole('row', { name: /Zed Adams/ })
+    expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
+    expect(within(row).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
+  })
+
+  it('says so when a cleaner works for no company', () => {
+    render(<CleanerList />)
+    expect(
+      within(screen.getByRole('row', { name: /Amy Brown/ })).getByText('No company'),
+    ).toBeInTheDocument()
+  })
+
+  it('gives every cleaner Edit and Delete buttons in the Actions column', () => {
+    render(<CleanerList />)
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
+    const row = screen.getByRole('row', { name: /Zed Adams/ })
+    expect(within(row).getByRole('button', { name: 'Edit k1' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Delete k1' })).toBeInTheDocument()
+  })
+
+  it('opens the Add companies page from the header', async () => {
+    render(<CleanerList />)
+    await userEvent.click(screen.getByRole('button', { name: 'Add companies' }))
+    expect(navigate).toHaveBeenCalledWith('/cleaners/link-companies')
+  })
+
+  it('asks for confirmation before removing a company link, then removes it', async () => {
+    // antd's static Modal.confirm does not render under React 19 in jsdom, so check what it is given.
+    const confirm = vi.spyOn(Modal, 'confirm').mockReturnValue({
+      destroy: vi.fn(),
+      update: vi.fn(),
+    })
+    render(<CleanerList />)
+    const row = screen.getByRole('row', { name: /Zed Adams/ })
+    const pill = within(row).getByText('The Tidy Team').closest('.ant-tag')
+    expect(pill).not.toBeNull()
+    await userEvent.click(within(pill as HTMLElement).getByRole('img', { name: /close/i }))
+
+    expect(removeLink).not.toHaveBeenCalled()
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Remove The Tidy Team from Zed Adams?', okText: 'Remove' }),
+    )
+    const options = confirm.mock.calls[0]?.[0]
+    options?.onOk?.()
+    expect(removeLink).toHaveBeenCalledWith({
+      resource: 'company_cleaners',
+      id: 'l1',
+      invalidates: ['all'],
+    })
+  })
+})
+```
+
+Gate: `pnpm vitest run src/features/cleaners && pnpm exec tsc -b && pnpm exec eslint src/features/cleaners src/app && pnpm exec prettier --check src/features/cleaners src/app`
+Expect: Vitest 3 files pass (`companyFilter.test.ts`, `CleanerList.test.tsx` with 6 tests, `CompanyCleanerCreate.test.tsx`); `tsc` prints nothing; ESLint prints nothing; Prettier prints `All matched files use Prettier code style!`. If Prettier reports a file, run `pnpm exec prettier --write` on **that file only**.
+
+Then run the full unit suite: `pnpm test`
+Expect: all Vitest files pass.
+
+Commit 1 only when the user asks (see "Conventional commits"). Stage with `git add src/features/cleaners src/features/company-cleaners src/app/features.ts`; the second path stages the deletions and moves. Commits 2 and 3 follow Steps 7 and 8; commit 4 is this plan file.
+
+### Step 7. Update the e2e test (`e2e/color-motifs.spec.ts`)
+
+Two edits.
+
+1. Find `test('the Clients and Company cleaners lists show companies as coloured pills', async ({`. Replace `Company cleaners lists` with `Cleaners lists` so the line reads `test('the Clients and Cleaners lists show companies as coloured pills', async ({`.
+2. Find `await page.goto('/company-cleaners')`. Replace with `await page.goto('/cleaners')`.
+
+Gate: `pnpm exec playwright test e2e/color-motifs.spec.ts` (needs `pnpm db:start` running)
+Expect: all tests in the file pass, including the renamed one.
+
+### Step 8. Update the docs
+
+1. `README.md` lines 77 to 78. Find:
+   ```
+     features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
+                                  cleaning-types, clients, companies, company-cleaners, contacts, dashboard,
+   ```
+   Replace `companies, company-cleaners, contacts, dashboard,` with `companies, contacts, dashboard,` and keep the existing alignment of the rest. The Prettier check below does not cover this alignment, so check it by eye.
+2. `docs/architecture/0007-Color-Motifs.md` line 54. Find `the Companies, Clients, Company cleaners and Cleaning Jobs lists`. Replace with `the Companies, Clients, Cleaners and Cleaning Jobs lists`.
+
+Gate: `grep -rn "company-cleaners\|Company cleaners" README.md docs e2e src`
+Expect: no output.
+
+Final gate: `pnpm test:all`
+Expect: lint, typecheck, vitest, pgTAP, Deno and Playwright all pass. Then open `http://localhost:5173/cleaners` signed in as an Admin and check by eye: sidebar shows one `Cleaners` entry (no `Company cleaners`); the table has Name, Companies and Actions; Edit opens `/cleaners/edit/<id>`; Create opens `/cleaners/create`; the list header has only **Create** (no Add companies button); Create cleaner has a Companies field, and saving with companies returns to `/cleaners`; the X on a company tag asks `Remove {cleaner} from {company}?` and removes the pill on Remove.
+
+### Step 9. Follow-up changes (after the first implementation)
+
+Made in the same working tree, before commit 1. Each part below overrides the matching earlier text.
+
+**9a. Remove the Add companies button (`src/features/cleaners/pages/CleanerList.tsx`).**
+- Imports: replace `import { Button, Modal, Select, Space, Table, Typography } from 'antd'` with `import { App, Select, Space, Table, Typography } from 'antd'`. Delete the line `import { useNavigate } from 'react-router'`.
+- Delete the line `  const navigate = useNavigate()`. Add as the first line of the component body:
+  ```tsx
+    // Static Modal.confirm has no antd context, so its dialog never shows. The hook uses the <AntApp> in App.tsx.
+    const { modal } = App.useApp()
+  ```
+- Replace the whole `headerButtons` prop (the `() => ( <> ... </> )` block) with `headerButtons={() => <CreateButton resource="cleaners" />}`.
+- In `confirmRemove`, replace `    Modal.confirm({` with `    modal.confirm({`, and replace the title line with `      title: \`Remove ${cleanerName} from ${link.companies?.name ?? 'this company'}?\`,`.
+- Replace the two comment lines above the component with: `// One row per cleaner. Each company a cleaner works for is a tag, and removing the tag removes` / `// that link. Companies are chosen when a cleaner is created. Edit and Delete act on the cleaner.`
+
+**9b. Show the dialog through antd's App (`src/app/App.tsx`).**
+1. Find `import { ConfigProvider } from 'antd'`, replace with `import { App as AntApp, ConfigProvider } from 'antd'`.
+2. Find `    <ConfigProvider theme={brandTheme}>`, and add `      <AntApp>` on the next line.
+3. Find `    </ConfigProvider>`, and add `      </AntApp>` on the line before it.
+4. Run `pnpm exec prettier --write src/app/App.tsx` to re-indent the wrapped tree.
+
+**9c. Companies on the Create cleaner form (`src/features/cleaners/pages/CleanerCreate.tsx`, full file).**
+
+```tsx
+import { useCreate, useCreateMany } from '@refinedev/core'
+import { Create, useSelect } from '@refinedev/antd'
+import { Form, Input, Select } from 'antd'
+import { useNavigate } from 'react-router'
+import type { Company, TablesInsert } from '@/types/db'
+
+type FormValues = TablesInsert<'cleaners'> & { company_ids?: string[] }
+
+export function CleanerCreate() {
+  const [form] = Form.useForm<FormValues>()
+  const navigate = useNavigate()
+  const { mutate: createCleaner, mutation: cleanerMutation } = useCreate()
+  const { mutate: createLinks, mutation: linkMutation } = useCreateMany()
+  const { selectProps: companySelectProps } = useSelect<Company>({
+    resource: 'companies',
+    optionLabel: 'name',
+    optionValue: 'id',
+  })
+
+  return (
+    <Create
+      resource="cleaners"
+      saveButtonProps={{
+        onClick: () => {
+          form.submit()
+        },
+        loading: cleanerMutation.isPending || linkMutation.isPending,
+      }}
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={({ company_ids = [], ...cleaner }) => {
+          createCleaner(
+            { resource: 'cleaners', values: cleaner },
+            {
+              onSuccess: ({ data }) => {
+                if (company_ids.length === 0) {
+                  void navigate('/cleaners')
+                  return
+                }
+                createLinks(
+                  {
+                    resource: 'company_cleaners',
+                    values: company_ids.map((company_id) => ({ cleaner_id: data.id, company_id })),
+                  },
+                  {
+                    onSuccess: () => {
+                      void navigate('/cleaners')
+                    },
+                  },
+                )
+              },
+            },
+          )
+        }}
+      >
+        <Form.Item
+          label="First name"
+          name="first_name"
+          rules={[
+            { required: true, whitespace: true, message: 'First name is required' },
+            { max: 100, message: 'Keep it under 100 characters' },
+          ]}
+        >
+          <Input placeholder="First name" autoFocus />
+        </Form.Item>
+        <Form.Item
+          label="Middle name"
+          name="middle_name"
+          normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
+          rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
+        >
+          <Input placeholder="Optional" />
+        </Form.Item>
+        <Form.Item
+          label="Last name"
+          name="last_name"
+          rules={[
+            { required: true, whitespace: true, message: 'Last name is required' },
+            { max: 100, message: 'Keep it under 100 characters' },
+          ]}
+        >
+          <Input placeholder="Last name" />
+        </Form.Item>
+        <Form.Item label="Companies" name="company_ids">
+          <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
+        </Form.Item>
+      </Form>
+    </Create>
+  )
+}
+```
+
+**9d. Tests.**
+- `src/features/cleaners/pages/CleanerList.test.tsx`: delete `import { Modal } from 'antd'`, `const navigate = vi.fn()`, the `vi.mock('react-router', ...)` line, and the test `opens the Add companies page from the header`. Replace the `vi.spyOn(Modal, 'confirm')` block (and its comment) with this, placed before `const useTable = vi.fn()`:
+  ```tsx
+  const { confirm } = vi.hoisted(() => ({
+    confirm: vi.fn<(options: { title: string; onOk?: () => void }) => void>(),
+  }))
+  // The dialog comes from App.useApp(); the test checks what it is asked to show.
+  vi.mock('antd', async (importOriginal) => {
+    const antd = await importOriginal<typeof import('antd')>()
+    return { ...antd, App: { ...antd.App, useApp: () => ({ modal: { confirm } }) } }
+  })
+  ```
+  Change the expected title to `'Remove Zed Adams from The Tidy Team?'`. The file now has 5 tests.
+- `src/features/cleaners/pages/CleanerCreate.test.tsx` (new, full file):
+
+```tsx
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CleanerCreate } from '@/features/cleaners/pages/CleanerCreate'
+
+const createCleaner = vi.fn()
+const createLinks = vi.fn()
+const navigate = vi.fn()
+
+vi.mock('@refinedev/antd', () => ({
+  Create: ({
+    children,
+    saveButtonProps,
+  }: {
+    children: ReactNode
+    saveButtonProps: { onClick: () => void }
+  }) => (
+    <div>
+      {children}
+      <button onClick={saveButtonProps.onClick}>Save</button>
+    </div>
+  ),
+  useSelect: () => ({
+    selectProps: {
+      options: [
+        { label: 'The Tidy Team', value: 'co1' },
+        { label: 'Total Home Care', value: 'co2' },
+      ],
+    },
+  }),
+}))
+vi.mock('@refinedev/core', () => ({
+  useCreate: () => ({ mutate: createCleaner, mutation: { isPending: false } }),
+  useCreateMany: () => ({ mutate: createLinks, mutation: { isPending: false } }),
+}))
+vi.mock('react-router', () => ({ useNavigate: () => navigate }))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+async function fillName() {
+  await userEvent.type(screen.getByLabelText('First name'), 'Tina')
+  await userEvent.type(screen.getByLabelText('Last name'), 'Moran')
+}
+
+describe('CleanerCreate', () => {
+  it('creates the cleaner, then one link per chosen company, then returns to the list', async () => {
+    render(<CleanerCreate />)
+    await fillName()
+    await userEvent.click(screen.getByLabelText('Companies'))
+    await userEvent.click(await screen.findByTitle('The Tidy Team'))
+    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(createCleaner).toHaveBeenCalledTimes(1)
+    })
+    const [cleanerRequest, cleanerCallbacks] = createCleaner.mock.calls[0] as [
+      unknown,
+      { onSuccess: (result: { data: { id: string } }) => void },
+    ]
+    // company_ids is a form field, not a column, so it must not reach the cleaners insert.
+    expect(cleanerRequest).toEqual({
+      resource: 'cleaners',
+      values: { first_name: 'Tina', last_name: 'Moran' },
+    })
+
+    cleanerCallbacks.onSuccess({ data: { id: 'k9' } })
+    expect(createLinks).toHaveBeenCalledWith(
+      {
+        resource: 'company_cleaners',
+        values: [
+          { cleaner_id: 'k9', company_id: 'co1' },
+          { cleaner_id: 'k9', company_id: 'co2' },
+        ],
+      },
+      expect.any(Object),
+    )
+  })
+
+  it('saves a cleaner with no companies without creating any links', async () => {
+    render(<CleanerCreate />)
+    await fillName()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(createCleaner).toHaveBeenCalledTimes(1)
+    })
+    const [, cleanerCallbacks] = createCleaner.mock.calls[0] as [
+      unknown,
+      { onSuccess: (result: { data: { id: string } }) => void },
+    ]
+    cleanerCallbacks.onSuccess({ data: { id: 'k9' } })
+
+    expect(createLinks).not.toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith('/cleaners')
+  })
+})
+```
+
+**9e. Gate.**
+Run `pnpm exec prettier --write src/app/App.tsx src/features/cleaners/pages/CleanerCreate.tsx src/features/cleaners/pages/CleanerCreate.test.tsx src/features/cleaners/pages/CleanerList.tsx src/features/cleaners/pages/CleanerList.test.tsx`, then `pnpm vitest run src/features/cleaners src/app && pnpm exec tsc -b && pnpm exec eslint src/app src/features/cleaners && pnpm exec prettier --check src/app src/features/cleaners`
+Expect: Vitest passes (cleaners folder: `CleanerList.test.tsx` 5 tests, `CleanerCreate.test.tsx` 2 tests, plus the existing files); `tsc` and ESLint print nothing; Prettier reports all files formatted.
+
+Then `pnpm test:all`. Expect: exit 0, 160 unit tests, 20 Playwright tests.
+
+Then the browser check, signed in as an Admin on `/cleaners`. Expect: the X on a company tag opens `Remove {cleaner} from {company}?`; Remove sends `DELETE /rest/v1/company_cleaners?id=...` (204) and the pill disappears.
+
+**Local data caveat.** The browser check deletes a seeded link. The colour-motif e2e test expects every seeded cleaner to keep both The Tidy Team and Total Home Care. Restore the link with the seed's own insert (`supabase/seeds/03_roster.sql`, the `insert into public.company_cleaners` statement, which is safe to re-run because of `on conflict do nothing`), run through `docker exec supabase_db_dispatch-tracker psql -U postgres -d postgres`.
+
+## Rollback
+
+Nothing is persisted: no migration, no data change. To undo, `git revert` the two commits (or delete the branch if unmerged). The moves are `git mv`, so the revert restores the old folders.
+
+## Conventional commits
+
+Branch: `feat/T3C-NNN-Merge-Cleaners-Screens` (from `main`).
+
+1. Subject: `refactor(web): merge Company cleaners into the Cleaners screen`
+   Files staged: `src/features/cleaners`, `src/features/company-cleaners`, `src/app/features.ts`, `src/app/App.tsx` (Step 9 adds `App.tsx`; the follow-up changes are part of this commit)
+   Body: `One screen lists cleaners with their companies and the Edit and Delete actions. Linking companies moves to /cleaners/link-companies.`
+   Footer: `Refs: T3C-NNN` then `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`
+2. Subject: `test(e2e): open the merged Cleaners list in the color motif test`
+   Files staged: `e2e/color-motifs.spec.ts`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+3. Subject: `docs(web): drop Company cleaners from the README and color motif doc`
+   Files staged: `README.md`, `docs/architecture/0007-Color-Motifs.md`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+4. Subject: `docs(plans): add the Merge Cleaners Screens plan`
+   Files staged: `.claude/plans/T3C-NNN-Merge-Cleaners-Screens.md`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+
+PR title: `refactor(web): merge Company cleaners into the Cleaners screen`
+PR description export: `.claude/pr/T3C-NNN-Merge-Cleaners-Screens/` (`pr-description.md` plus `screenshots/` with one screenshot of the merged `/cleaners` list). Not committed unless asked.
