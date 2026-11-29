@@ -6,7 +6,6 @@ import { cleaningStatusesFeature } from '@/features/cleaning-statuses/routes'
 import { cleaningTypesFeature } from '@/features/cleaning-types/routes'
 import { clientsFeature } from '@/features/clients/routes'
 import { companiesFeature } from '@/features/companies/routes'
-import { companyCleanersFeature } from '@/features/company-cleaners/routes'
 import { contactsFeature } from '@/features/contacts/routes'
 import { dashboardFeature } from '@/features/dashboard/routes'
 import { itemsFeature } from '@/features/items/routes'
@@ -20,7 +19,6 @@ export const features: FeatureModule[] = [
   clientsFeature,
   contactsFeature,
   cleanersFeature,
-  companyCleanersFeature,
   cleaningTypesFeature,
   cleaningStatusesFeature,
   areasFeature,

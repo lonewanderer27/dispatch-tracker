@@ -41,6 +41,8 @@ export function CompanyCleanerCreate() {
 
   return (
     <Create
+      resource="cleaners"
+      title="Add companies"
       saveButtonProps={{
         onClick: () => {
           form.submit()
@@ -59,7 +61,7 @@ export function CompanyCleanerCreate() {
             },
             {
               onSuccess: () => {
-                void navigate('/company-cleaners')
+                void navigate('/cleaners')
               },
             },
           )

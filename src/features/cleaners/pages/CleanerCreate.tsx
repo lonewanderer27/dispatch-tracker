@@ -1,13 +1,60 @@
-import { Create, useForm } from '@refinedev/antd'
-import { Form, Input } from 'antd'
-import type { TablesInsert } from '@/types/db'
+import { useCreate, useCreateMany } from '@refinedev/core'
+import { Create, useSelect } from '@refinedev/antd'
+import { Form, Input, Select } from 'antd'
+import { useNavigate } from 'react-router'
+import type { Company, TablesInsert } from '@/types/db'
+
+type FormValues = TablesInsert<'cleaners'> & { company_ids?: string[] }
 
 export function CleanerCreate() {
-  const { formProps, saveButtonProps } = useForm<TablesInsert<'cleaners'>>({ action: 'create' })
+  const [form] = Form.useForm<FormValues>()
+  const navigate = useNavigate()
+  const { mutate: createCleaner, mutation: cleanerMutation } = useCreate()
+  const { mutate: createLinks, mutation: linkMutation } = useCreateMany()
+  const { selectProps: companySelectProps } = useSelect<Company>({
+    resource: 'companies',
+    optionLabel: 'name',
+    optionValue: 'id',
+  })
 
   return (
-    <Create saveButtonProps={saveButtonProps}>
-      <Form {...formProps} layout="vertical">
+    <Create
+      resource="cleaners"
+      saveButtonProps={{
+        onClick: () => {
+          form.submit()
+        },
+        loading: cleanerMutation.isPending || linkMutation.isPending,
+      }}
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={({ company_ids = [], ...cleaner }) => {
+          createCleaner(
+            { resource: 'cleaners', values: cleaner },
+            {
+              onSuccess: ({ data }) => {
+                if (company_ids.length === 0) {
+                  void navigate('/cleaners')
+                  return
+                }
+                createLinks(
+                  {
+                    resource: 'company_cleaners',
+                    values: company_ids.map((company_id) => ({ cleaner_id: data.id, company_id })),
+                  },
+                  {
+                    onSuccess: () => {
+                      void navigate('/cleaners')
+                    },
+                  },
+                )
+              },
+            },
+          )
+        }}
+      >
         <Form.Item
           label="First name"
           name="first_name"
@@ -35,6 +82,9 @@ export function CleanerCreate() {
           ]}
         >
           <Input placeholder="Last name" />
+        </Form.Item>
+        <Form.Item label="Companies" name="company_ids">
+          <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
         </Form.Item>
       </Form>
     </Create>

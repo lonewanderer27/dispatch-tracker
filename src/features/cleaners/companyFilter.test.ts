@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesCompanyFilter, NO_COMPANY } from '@/features/company-cleaners/companyFilter'
+import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/companyFilter'
 import type { CleanerWithCompanies } from '@/types/db'
 
 const TIDY = 'a0000000-0000-0000-0000-000000000001'
