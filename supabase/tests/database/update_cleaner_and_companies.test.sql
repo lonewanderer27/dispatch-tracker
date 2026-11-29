@@ -1,0 +1,102 @@
+-- pgTAP: update_cleaner_and_companies. Access, the company links are replaced, and all-or-nothing.
+-- Run with: pnpm test:db   (supabase test db)
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(9);
+
+-- Fixed test identities. The whole file runs in one transaction and rolls back.
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token)
+values
+  ('aaaaaaaa-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'alice@test.local', '', '{}', '{}', now(), now(), '', '', '', ''),
+  ('cccccccc-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'carol@test.local', '', '{}', '{}', now(), now(), '', '', '', '');
+
+-- A sign-up has no role (0040). Give Alice the User role and Carol the Admin role.
+update public.profiles set role_id = '30000000-0000-0000-0000-000000000002' where role_id is null;
+update public.profiles set role_id = '30000000-0000-0000-0000-000000000001' where id = 'cccccccc-0000-0000-0000-00000000000c';
+
+-- Fixtures, inserted as the table owner (bypasses RLS). One cleaner linked to Test Co.
+insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000001', 'Test Co');
+insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000002', 'Test Co 2');
+insert into public.cleaners (id, first_name, last_name) values
+  ('c3000000-0000-0000-0000-000000000001', 'Edit', 'Me');
+insert into public.company_cleaners (cleaner_id, company_id) values
+  ('c3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001');
+
+-- anon has no execute grant.
+set local role anon;
+select throws_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000001', 'Anon', 'Caller', null, '{}'::uuid[])$$,
+  '42501',
+  null,
+  'anon cannot execute update_cleaner_and_companies'
+);
+reset role;
+
+-- Act as Carol (Admin): rename and replace the links with Test Co 2 only.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select lives_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000001', 'Edited', 'Cleaner', 'M', array['c0000000-0000-0000-0000-000000000002']::uuid[])$$,
+  'an Admin can rename a cleaner and change their companies'
+);
+reset role;
+
+select is(
+  (select first_name || ' ' || last_name from public.cleaners where id = 'c3000000-0000-0000-0000-000000000001'),
+  'Edited Cleaner',
+  'the cleaner name is updated'
+);
+select is(
+  (select array_agg(company_id order by company_id) from public.company_cleaners where cleaner_id = 'c3000000-0000-0000-0000-000000000001'),
+  array['c0000000-0000-0000-0000-000000000002']::uuid[],
+  'the Test Co link is removed and the Test Co 2 link is added'
+);
+
+-- Act as Alice (User): RLS on cleaners hides the row from the update, so the function must raise.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+select throws_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000001', 'Hacked', 'Name', null, '{}'::uuid[])$$,
+  '42501',
+  null,
+  'a User cannot change a cleaner through the function'
+);
+reset role;
+
+select is(
+  (select first_name from public.cleaners where id = 'c3000000-0000-0000-0000-000000000001'),
+  'Edited',
+  'the refused User call left the name unchanged'
+);
+
+-- Act as Carol again. An unknown company id must fail the call and leave the name and links as they were.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select throws_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000001', 'Broken', 'Name', null, array['99999999-9999-9999-9999-999999999999']::uuid[])$$,
+  '23503',
+  null,
+  'an unknown company id is rejected'
+);
+reset role;
+
+select is(
+  (select first_name from public.cleaners where id = 'c3000000-0000-0000-0000-000000000001'),
+  'Edited',
+  'a failed call leaves the name unchanged'
+);
+select is(
+  (select array_agg(company_id order by company_id) from public.company_cleaners where cleaner_id = 'c3000000-0000-0000-0000-000000000001'),
+  array['c0000000-0000-0000-0000-000000000002']::uuid[],
+  'a failed call leaves the company links unchanged'
+);
+
+select * from finish();
+rollback;

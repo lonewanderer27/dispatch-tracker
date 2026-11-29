@@ -487,6 +487,9 @@ isOneToOne: false
                            },
 "is_valid_time_zone":
 { Args: { "tz": string }; Returns: boolean
+                           },
+"update_cleaner_and_companies":
+{ Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
                            }
           }
           Enums: {
