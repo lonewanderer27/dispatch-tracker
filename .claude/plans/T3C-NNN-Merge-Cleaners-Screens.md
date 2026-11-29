@@ -1,6 +1,6 @@
 # T3C-NNN Merge the Cleaners and Company cleaners screens into one "Cleaners" screen
 
-> **Status: Draft, not approved.** Revised 2026-11-30 after the first implementation: Step 9 lists the follow-up changes and overrides the earlier steps where they differ. Step 10 moves the Create cleaner save into a database function.
+> **Status: Draft, not approved.** Revised 2026-11-30 after the first implementation: Step 9 lists the follow-up changes and overrides the earlier steps where they differ. Step 10 moves the Create cleaner save into a database function. Step 11 adds editing of a cleaner's companies through a second function. Step 12 records the decision to keep removing links as a hard delete.
 >
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked. Stage explicit paths only.
 >
@@ -41,6 +41,8 @@ The request: put the Actions column on the Company cleaners screen, delete the o
 - ~~Linking companies keeps its own page, opened from an **Add companies** button in the list header.~~ Superseded in Step 9: the header has only **Create**. Companies are chosen on the Create cleaner form, which is the only way to link companies from the UI. The page `CompanyCleanerCreate` stays at `/cleaners/link-companies` and is reachable by URL only. Whether to delete it, or to add companies to the Edit form, is still open.
 - Companies can be chosen when a cleaner is created (optional multi-select). The save is one call to the database function `create_and_assign_cleaners` (Step 10), which inserts the cleaner and its `company_cleaners` rows in one transaction. The first version (Step 9) made two requests, and a failed second request could leave a cleaner with no companies. That is fixed. The function is `security invoker`, so the existing RLS policies still decide who may create.
 - The remove-company dialog uses the title `Remove {cleaner} from {company}?`, and it is shown through antd's `App.useApp()`, which needs the `<AntApp>` wrapper in `App.tsx`.
+- Editing a cleaner's companies goes through `update_cleaner_and_companies` (Step 11). The Edit page now shows and changes the companies, so the earlier note that companies can't be added to existing cleaners no longer applies.
+- Removing a company link is a hard delete (Step 12). Past jobs do not depend on the links, which the regression test proves.
 - The merged list shows columns Name, Companies, Actions. The old "Last name" column is dropped: the list is still sorted by `last_name` ascending (initial sorter) and the Name column already shows it. Sorting by last name by clicking a header is lost; do not add it back.
 - The sidebar entry is labelled `Cleaners` with the `UserOutlined` icon, in the slot `cleanersFeature` already has in `features.ts`.
 - The old URL `/company-cleaners` is not redirected.
@@ -55,7 +57,7 @@ Should `/company-cleaners` redirect to `/cleaners` for bookmarks? Left out; add 
 
 - The List Search branch (`feat/T3C-NNN-List-Search`) and its `SearchBar`.
 - Any change to RLS, permissions or `app_permissions`, and any change to an existing table. Step 10 adds one function in `supabase/migrations/0042_create_and_assign_cleaners.sql` and its pgTAP test.
-- Adding companies to the Edit cleaner form. (The Create form has the companies field since Step 9.)
+- Soft delete of company links (`deleted_at`). Step 12 keeps the hard delete. A soft delete needs its own plan and a new requirement (an audit trail).
 - Editing the other plans in `.claude/plans/` (the Company Cleaners plans are records).
 
 ## Steps
@@ -773,11 +775,99 @@ Then delete the test cleaner (`delete from public.cleaners where first_name = 'â
 
 Final gate: `pnpm test:all`. Expect: exit 0, with 161 unit tests, 476 pgTAP tests in 33 files, 6 Deno tests and 20 Playwright tests.
 
+### Step 11. Edit a cleaner's companies (migration `0043`)
+
+Why: after a cleaner was created, their companies could not be changed from the UI. The Edit page now shows the current companies and saves changes through one function, `update_cleaner_and_companies`, which works like the create function in Step 10.
+
+**11a. Migration.** New file `supabase/migrations/0043_update_cleaner_and_companies.sql`, committed in `4c135ff`. Full file:
+
+```sql
+-- 0043_update_cleaner_and_companies: change a cleaner's names and the companies they work for in one call.
+
+-- Updates the cleaner, removes the company links that are no longer in the list, and adds the new
+-- ones. A plpgsql function runs as one transaction, so if any step fails the names and the links
+-- are both left as they were.
+-- security invoker: the statements run as the caller, so the RLS policies on cleaners and
+-- company_cleaners decide who may change them.
+-- RLS on update hides rows instead of raising an error. So the function checks that the cleaner
+-- row was changed, and raises insufficient_privilege (42501) if not. Without that check, a User
+-- would get no error and the links would still be removed or added.
+create or replace function public.update_cleaner_and_companies(
+  p_cleaner_id  uuid,
+  p_first_name  text,
+  p_last_name   text,
+  p_middle_name text default null,
+  p_company_ids uuid[] default '{}'
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  update public.cleaners
+     set first_name  = p_first_name,
+         middle_name = p_middle_name,
+         last_name   = p_last_name
+   where id = p_cleaner_id;
+
+  if not found then
+    raise exception 'Cleaner % not found or not allowed to change', p_cleaner_id
+      using errcode = '42501';
+  end if;
+
+  delete from public.company_cleaners
+   where cleaner_id = p_cleaner_id
+     and company_id <> all (coalesce(p_company_ids, '{}'::uuid[]));
+
+  insert into public.company_cleaners (cleaner_id, company_id)
+  select distinct p_cleaner_id, company_id
+  from unnest(coalesce(p_company_ids, '{}'::uuid[])) as company_id
+  on conflict (cleaner_id, company_id) do nothing;
+end;
+$$;
+
+revoke execute on function public.update_cleaner_and_companies(uuid, text, text, text, uuid[]) from public, anon;
+grant  execute on function public.update_cleaner_and_companies(uuid, text, text, text, uuid[]) to authenticated;
+```
+
+Gate: `pnpm exec supabase migration up`. Expect: `Migrations applied`. Then `select prosecdef from pg_proc where proname='update_cleaner_and_companies';` prints `f` (security invoker).
+
+**11b. pgTAP.** New file `supabase/tests/database/update_cleaner_and_companies.test.sql`, committed in `4c135ff`. 9 assertions: anon refused; an Admin renames a cleaner and replaces their links; a User is refused (`42501`) and the name stays the same; an unknown company id (`23503`) leaves the name and the links as they were.
+Gate: `pnpm test:db`. Expect: `Result: PASS`.
+
+**11c. Types.** `pnpm db:types`. Expect: `src/types/database.types.ts` gains 3 lines, in commit `4c135ff`.
+
+**11d. Web.** Committed in `8b57262`.
+- `src/features/cleaners/api.ts` adds `updateCleanerWithCompanies(client, { id, ... })`, which calls the RPC with `p_cleaner_id`.
+- `src/features/cleaners/pages/CleanerEdit.tsx` loads the cleaner with `useOne`, using `meta.select` `'*, company_cleaners(company_id)'`. The form mounts once the record has loaded, with the current company ids as initial values. Save calls the API function, invalidates the `cleaners` list and detail, and goes to `/cleaners`. An error shows through `App.useApp().message` and the page stays open.
+- `src/features/cleaners/pages/CleanerEdit.test.tsx` has 3 tests: current companies are selected; removing one and adding another saves the right ids; a refused save stays on the page.
+
+Gate: `pnpm vitest run src/features/cleaners && pnpm exec tsc -b && pnpm exec eslint src/features/cleaners && pnpm exec prettier --check src/features/cleaners`. Expect: 5 test files, 19 tests pass; `tsc` and ESLint print nothing; Prettier reports all files formatted.
+
+**11e. Browser check.** Signed in as an Admin, create a throwaway cleaner with one company, then open `/cleaners/edit/<id>`. Remove the company, add a different one, change the last name, and press **Save**. Expect: `POST /rest/v1/rpc/update_cleaner_and_companies` returns 204; the app goes to `/cleaners`; the database has only the new company for that cleaner. Then delete the throwaway cleaner.
+
+## Step 12. Removing a company link keeps past jobs (no schema change)
+
+Decision: removing a company from a cleaner stays a **hard delete** of the `company_cleaners` row. This was reviewed (Opus, 2026-11-30) before deciding. Findings, checked in the migrations:
+- A job's company comes from its client (`0036`), and its cleaners come from `cleaning_job_assignments`, which reference `cleaners`, not the link. No job function (`0028`, `0036`) reads `company_cleaners`.
+- So removing a link does not change any past job. The links are only read by the cleaner list, the cleaner edit page, and the create and update functions.
+- A soft delete (`deleted_at`) was considered. It would need a partial unique index, `on conflict` changes in `0042` and `0043`, and filtered reads. It would only add an audit trail of who worked for which company and when. That is a new requirement and needs its own plan.
+
+**12a. pgTAP regression test.** New file `supabase/tests/database/remove_cleaner_company_keeps_jobs.test.sql`, committed in `51c939f`. It takes snapshots of `get_cleaning_jobs` and `get_cleaners_for_cleaning_job_id` for a job whose cleaner works for the job's company, removes the link as an Admin, and checks that the results are unchanged. It has 6 assertions, including one that the snapshot is not empty, so an empty comparison cannot pass.
+Gate: `pnpm test:db`. Expect: `Result: PASS`.
+
+**Not covered.** A client moved to another company, or a company renamed, changes how past jobs show. That is a separate question. The option is to store `company_id` on each `cleaning_jobs` row at creation time.
+
+Final gate: `pnpm test:all`. Expect: exit 0, with 164 unit tests, 491 pgTAP tests in 35 files, 6 Deno tests and 20 Playwright tests.
+
 ## Rollback
 
 The Step 9 changes need no migration. Undo them with `git revert` of the Step 9 code commit (`f19efac`) and its docs commit.
 
 Migration `0042` is a function, so `git revert` does not drop it from a database that has already applied it. To undo it there, add a new migration that runs `drop function if exists public.create_and_assign_cleaners(text, text, text, uuid[]);`, then revert commit `a507bd3` (web) so the form no longer calls it. Reverting `9fccdf5` (the migration) alone leaves the function in place, so revert it only together with the new drop migration. The moves are `git mv`, so reverting the code commit restores the old folders.
+
+Migration `0043` follows the same rule. To undo it on an environment that has applied it, revert `8b57262` (web) first, then add a new migration that runs `drop function if exists public.update_cleaner_and_companies(uuid, text, text, text, uuid[]);`. Step 12 adds no schema, so its test (`51c939f`) can be reverted on its own.
 
 ## Conventional commits
 
@@ -804,6 +894,19 @@ Branch: `feat/T3C-NNN-Merge-Cleaners-Screens` (from `main`).
    Files staged: `src/features/cleaners/api.ts`, `src/features/cleaners/pages/CleanerCreate.tsx`, `src/features/cleaners/pages/CleanerCreate.test.tsx`
    Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
 7. Subject: `docs(plans): record the create RPC in the Merge Cleaners plan`
+   Files staged: `.claude/plans/T3C-NNN-Merge-Cleaners-Screens.md`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+
+8. Subject: `feat(db): add update_cleaner_and_companies for cleaner edits` (Step 11, done in `4c135ff`)
+   Files staged: `supabase/migrations/0043_update_cleaner_and_companies.sql`, `supabase/tests/database/update_cleaner_and_companies.test.sql`, `src/types/database.types.ts`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+9. Subject: `test(db): keep past jobs when a cleaner's company link is removed` (Step 12, done in `51c939f`)
+   Files staged: `supabase/tests/database/remove_cleaner_company_keeps_jobs.test.sql`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+10. Subject: `feat(web): edit a cleaner's companies on the Edit page` (Step 11, done in `8b57262`)
+   Files staged: `src/features/cleaners/api.ts`, `src/features/cleaners/pages/CleanerEdit.tsx`, `src/features/cleaners/pages/CleanerEdit.test.tsx`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+11. Subject: `docs(plans): record the edit RPC and removal decision in the plan`
    Files staged: `.claude/plans/T3C-NNN-Merge-Cleaners-Screens.md`
    Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
 
