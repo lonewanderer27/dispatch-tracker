@@ -1,6 +1,6 @@
 # T3C-NNN Merge the Cleaners and Company cleaners screens into one "Cleaners" screen
 
-> **Status: Draft, not approved.** Revised 2026-11-30 after the first implementation: Step 9 lists the follow-up changes and overrides the earlier steps where they differ.
+> **Status: Draft, not approved.** Revised 2026-11-30 after the first implementation: Step 9 lists the follow-up changes and overrides the earlier steps where they differ. Step 10 moves the Create cleaner save into a database function.
 >
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked. Stage explicit paths only.
 >
@@ -26,7 +26,7 @@ The request: put the Actions column on the Company cleaners screen, delete the o
 5. `CompanyCleanerCreate.tsx` is the only way to link companies to a cleaner. It calls `useCreateMany` with `resource: 'company_cleaners'` and then `navigate('/company-cleaners')`. It is reached today from the `Create` button of the `company_cleaners` resource.
 6. `src/app/features.ts` imports and lists both `cleanersFeature` (line 4 of the feature imports) and `companyCleanersFeature`. The sidebar order is the array order.
 7. `FeatureModule` (`src/shared/featureModule.ts`) holds one `resource` per feature. After the merge `company_cleaners` is no longer a Refine resource. `useCreateMany` and `useDelete` pass the resource name to the data provider and do not need it registered.
-8. `src/app/providers/accessControlProvider.ts` lists `'cleaners'` and `'company_cleaners'` in `ADMIN_WRITE_ONLY`. It only hides buttons. The database permissions (`supabase/migrations/0009_cleaners.sql`, `0010_company_cleaners.sql`) are unchanged by this plan.
+8. `src/app/providers/accessControlProvider.ts` lists `'cleaners'` and `'company_cleaners'` in `ADMIN_WRITE_ONLY`. It only hides buttons. The database permissions (`supabase/migrations/0009_cleaners.sql`, `0010_company_cleaners.sql`) are unchanged by this plan. (Step 10 adds migration `0042`, a function only. No table or policy changes.)
 9. `e2e/color-motifs.spec.ts` lines 84 to 98 open `/company-cleaners` and check the pill colours. No other e2e file mentions cleaners.
 10. Text mentions: `README.md` lines 77 to 78 list `company-cleaners` among the features; `docs/architecture/0007-Color-Motifs.md` line 54 says "Company cleaners lists".
 11. Existing list pages use `<List headerButtons={() => <CreateButton />}>` (for example `src/features/areas/pages/AreaList.tsx`).
@@ -39,12 +39,12 @@ The request: put the Actions column on the Company cleaners screen, delete the o
 - The surviving feature folder is **`src/features/cleaners/`** with resource `cleaners`. The `company-cleaners` folder is deleted. Reason: the screen lists rows of the `cleaners` table, and Edit and Delete act on that table.
 - Create and Edit cleaner pages stay (`/cleaners/create`, `/cleaners/edit/:id`). The Actions column's Edit button needs them, and the old screen was the only way to add a cleaner.
 - ~~Linking companies keeps its own page, opened from an **Add companies** button in the list header.~~ Superseded in Step 9: the header has only **Create**. Companies are chosen on the Create cleaner form, which is the only way to link companies from the UI. The page `CompanyCleanerCreate` stays at `/cleaners/link-companies` and is reachable by URL only. Whether to delete it, or to add companies to the Edit form, is still open.
-- Companies can be chosen when a cleaner is created (optional multi-select). The cleaner is saved first, then one `company_cleaners` row per company. This is two requests, not one transaction. A failed second request leaves a cleaner with no companies, and retrying the form would create a duplicate cleaner. Making it atomic needs a database function, which is out of scope.
+- Companies can be chosen when a cleaner is created (optional multi-select). The save is one call to the database function `create_and_assign_cleaners` (Step 10), which inserts the cleaner and its `company_cleaners` rows in one transaction. The first version (Step 9) made two requests, and a failed second request could leave a cleaner with no companies. That is fixed. The function is `security invoker`, so the existing RLS policies still decide who may create.
 - The remove-company dialog uses the title `Remove {cleaner} from {company}?`, and it is shown through antd's `App.useApp()`, which needs the `<AntApp>` wrapper in `App.tsx`.
 - The merged list shows columns Name, Companies, Actions. The old "Last name" column is dropped: the list is still sorted by `last_name` ascending (initial sorter) and the Name column already shows it. Sorting by last name by clicking a header is lost; do not add it back.
 - The sidebar entry is labelled `Cleaners` with the `UserOutlined` icon, in the slot `cleanersFeature` already has in `features.ts`.
 - The old URL `/company-cleaners` is not redirected.
-- No database change, no new architecture doc (this is not a major architectural change).
+- No table, RLS or policy change. The one database change is the function in migration `0042` (Step 10). No new architecture doc (this is not a major architectural change).
 - Files are moved with `git mv` so history follows them.
 
 ### Open question (does not block)
@@ -54,7 +54,7 @@ Should `/company-cleaners` redirect to `/cleaners` for bookmarks? Left out; add 
 ## Out of scope
 
 - The List Search branch (`feat/T3C-NNN-List-Search`) and its `SearchBar`.
-- Any change to `supabase/`, RLS, permissions or `app_permissions`.
+- Any change to RLS, permissions or `app_permissions`, and any change to an existing table. Step 10 adds one function in `supabase/migrations/0042_create_and_assign_cleaners.sql` and its pgTAP test.
 - Adding companies to the Edit cleaner form. (The Create form has the companies field since Step 9.)
 - Editing the other plans in `.claude/plans/` (the Company Cleaners plans are records).
 
@@ -483,7 +483,7 @@ Made in the same working tree, before commit 1. Each part below overrides the ma
 3. Find `    </ConfigProvider>`, and add `      </AntApp>` on the line before it.
 4. Run `pnpm exec prettier --write src/app/App.tsx` to re-indent the wrapped tree.
 
-**9c. Companies on the Create cleaner form (`src/features/cleaners/pages/CleanerCreate.tsx`, full file).**
+**9c. Companies on the Create cleaner form (`src/features/cleaners/pages/CleanerCreate.tsx`, full file).** Superseded by Step 10: the file now calls the RPC. The code below is the first version, kept as the record.
 
 ```tsx
 import { useCreate, useCreateMany } from '@refinedev/core'
@@ -708,9 +708,76 @@ Then the browser check, signed in as an Admin on `/cleaners`. Expect: the X on a
 
 **Local data caveat.** The browser check deletes a seeded link. The colour-motif e2e test expects every seeded cleaner to keep both The Tidy Team and Total Home Care. Restore the link with the seed's own insert (`supabase/seeds/03_roster.sql`, the `insert into public.company_cleaners` statement, which is safe to re-run because of `on conflict do nothing`), run through `docker exec supabase_db_dispatch-tracker psql -U postgres -d postgres`.
 
+### Step 10. Save new cleaners through a database function (migration `0042`)
+
+Why: the Step 9 save was two requests and could leave a cleaner with no companies. One function call now saves both in one transaction, so a failed company link also rolls back the cleaner.
+
+**10a. Migration.** New file `supabase/migrations/0042_create_and_assign_cleaners.sql`, full file:
+
+```sql
+-- 0042_create_and_assign_cleaners: add a cleaner and link the companies they work for in one call.
+
+-- Inserts the cleaner, then one company_cleaners row per distinct company, and returns the new id.
+-- A plpgsql function runs as one transaction, so if any insert fails (for example a company id
+-- that does not exist) the cleaner is not saved either.
+-- security invoker: the inserts run as the caller, so the RLS policies on cleaners and
+-- company_cleaners decide who may create. A User gets an error and nothing is saved.
+create or replace function public.create_and_assign_cleaners(
+  p_first_name  text,
+  p_last_name   text,
+  p_middle_name text default null,
+  p_company_ids uuid[] default '{}'
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_cleaner_id uuid;
+begin
+  insert into public.cleaners (first_name, middle_name, last_name)
+  values (p_first_name, p_middle_name, p_last_name)
+  returning id into v_cleaner_id;
+
+  insert into public.company_cleaners (cleaner_id, company_id)
+  select distinct v_cleaner_id, company_id
+  from unnest(coalesce(p_company_ids, '{}'::uuid[])) as company_id;
+
+  return v_cleaner_id;
+end;
+$$;
+
+revoke execute on function public.create_and_assign_cleaners(text, text, text, uuid[]) from public, anon;
+grant  execute on function public.create_and_assign_cleaners(text, text, text, uuid[]) to authenticated;
+```
+
+Gate: `pnpm exec supabase migration up` (on a fresh local database, `pnpm db:reset` also applies it).
+Expect: `Migrations applied`. Then `docker exec supabase_db_dispatch-tracker psql -U postgres -d postgres -c "select prosecdef from pg_proc where proname='create_and_assign_cleaners';"` prints `f` (security invoker).
+
+**10b. pgTAP.** New file `supabase/tests/database/create_and_assign_cleaners.test.sql`, committed in `9fccdf5`. It has 7 assertions: anon refused; an Admin creates with a duplicate company id and gets one link per distinct company; a User is refused (`42501`) and saves nothing; an unknown company id (`23503`) saves no cleaner.
+Gate: `pnpm test:db`. Expect: 33 files, `Result: PASS`, 476 tests.
+
+**10c. Types.** `pnpm db:types` (or `pnpm db:reset`). Expect: `src/types/database.types.ts` gains 3 lines for `create_and_assign_cleaners`, with `p_company_ids` and `p_middle_name` optional.
+
+**10d. Web.**
+- `src/features/cleaners/api.ts` (new, full file in commit `a507bd3`). It has `createCleanerWithCompanies(client, input)`, which calls `client.rpc('create_and_assign_cleaners', …)` and passes `p_middle_name: input.middle_name ?? undefined`, so a missing middle name becomes `null` in the database.
+- `src/features/cleaners/pages/CleanerCreate.tsx` calls that function from `save(values)`. On success it calls `useInvalidate` for the `cleaners` list and navigates to `/cleaners`. On error it shows `App.useApp().message.error(...)` and stays on the form. Full files in commit `a507bd3`.
+- `CleanerCreate.test.tsx` mocks the API function, `useInvalidate`, `useNavigate`, and `App.useApp`. It has 3 tests: success with companies, success with none, and refused save.
+
+Gate: `pnpm vitest run src/features/cleaners && pnpm exec tsc -b && pnpm exec eslint src/features/cleaners && pnpm exec prettier --check src/features/cleaners`
+Expect: 4 test files, 16 tests pass; `tsc` and ESLint print nothing; Prettier reports all files formatted. (`supabase/tests/*.sql` is not checked by Prettier, which has no SQL parser.)
+
+**10e. Browser check.** Signed in as an Admin, open `/cleaners/create`, enter a first and last name, choose a company, and press **Save**. Expect: `POST /rest/v1/rpc/create_and_assign_cleaners` returns 200 with the new id; the app goes to `/cleaners`; the new row shows the company.
+Then delete the test cleaner (`delete from public.cleaners where first_name = '…'`), because the check writes to the local seed data.
+
+Final gate: `pnpm test:all`. Expect: exit 0, with 161 unit tests, 476 pgTAP tests in 33 files, 6 Deno tests and 20 Playwright tests.
+
 ## Rollback
 
-Nothing is persisted: no migration, no data change. To undo, `git revert` the two commits (or delete the branch if unmerged). The moves are `git mv`, so the revert restores the old folders.
+The Step 9 changes need no migration. Undo them with `git revert` of the Step 9 code commit (`f19efac`) and its docs commit.
+
+Migration `0042` is a function, so `git revert` does not drop it from a database that has already applied it. To undo it there, add a new migration that runs `drop function if exists public.create_and_assign_cleaners(text, text, text, uuid[]);`, then revert commit `a507bd3` (web) so the form no longer calls it. Reverting `9fccdf5` (the migration) alone leaves the function in place, so revert it only together with the new drop migration. The moves are `git mv`, so reverting the code commit restores the old folders.
 
 ## Conventional commits
 
@@ -727,6 +794,16 @@ Branch: `feat/T3C-NNN-Merge-Cleaners-Screens` (from `main`).
    Files staged: `README.md`, `docs/architecture/0007-Color-Motifs.md`
    Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
 4. Subject: `docs(plans): add the Merge Cleaners Screens plan`
+   Files staged: `.claude/plans/T3C-NNN-Merge-Cleaners-Screens.md`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+
+5. Subject: `feat(db): add create_and_assign_cleaners for one-step cleaner saves` (Step 10, done in `9fccdf5`)
+   Files staged: `supabase/migrations/0042_create_and_assign_cleaners.sql`, `supabase/tests/database/create_and_assign_cleaners.test.sql`, `src/types/database.types.ts`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+6. Subject: `refactor(web): save new cleaners through create_and_assign_cleaners` (Step 10, done in `a507bd3`)
+   Files staged: `src/features/cleaners/api.ts`, `src/features/cleaners/pages/CleanerCreate.tsx`, `src/features/cleaners/pages/CleanerCreate.test.tsx`
+   Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
+7. Subject: `docs(plans): record the create RPC in the Merge Cleaners plan`
    Files staged: `.claude/plans/T3C-NNN-Merge-Cleaners-Screens.md`
    Footer: `Refs: T3C-NNN` then the `Co-Authored-By` line.
 
