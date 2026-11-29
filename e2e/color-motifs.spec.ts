@@ -81,9 +81,7 @@ test.describe('Color motifs', () => {
     }
   })
 
-  test('the Clients and Company cleaners lists show companies as coloured pills', async ({
-    page,
-  }) => {
+  test('the Clients and Cleaners lists show companies as coloured pills', async ({ page }) => {
     await signIn(page, 'user@example.com', 'user-password-123')
 
     // The seed puts Sam Newbie under The Tidy Team, which is red. The seed has hundreds of clients,
@@ -95,7 +93,7 @@ test.describe('Color motifs', () => {
     )
 
     // Every seeded cleaner works for The Tidy Team (red) and Total Home Care (cyan).
-    await page.goto('/company-cleaners')
+    await page.goto('/cleaners')
     const cleaner = page.locator('tbody tr.ant-table-row').first()
     await expect(cleaner.locator('.ant-tag', { hasText: /^The Tidy Team$/ })).toHaveClass(
       /ant-tag-red/,
