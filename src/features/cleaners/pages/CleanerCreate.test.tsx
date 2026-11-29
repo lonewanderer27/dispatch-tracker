@@ -4,10 +4,22 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleanerCreate } from '@/features/cleaners/pages/CleanerCreate'
 
-const createCleaner = vi.fn()
-const createLinks = vi.fn()
+const createCleanerWithCompanies = vi.fn()
+const invalidate = vi.fn()
 const navigate = vi.fn()
+const { messageError } = vi.hoisted(() => ({ messageError: vi.fn() }))
 
+// The error toast comes from App.useApp(); the test checks what it is asked to show.
+vi.mock('antd', async (importOriginal) => {
+  const antd = await importOriginal<typeof import('antd')>()
+  return { ...antd, App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) } }
+})
+
+vi.mock('@/features/cleaners/api', () => ({
+  createCleanerWithCompanies: (...args: unknown[]) =>
+    createCleanerWithCompanies(...args) as unknown,
+}))
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 vi.mock('@refinedev/antd', () => ({
   Create: ({
     children,
@@ -31,13 +43,14 @@ vi.mock('@refinedev/antd', () => ({
   }),
 }))
 vi.mock('@refinedev/core', () => ({
-  useCreate: () => ({ mutate: createCleaner, mutation: { isPending: false } }),
-  useCreateMany: () => ({ mutate: createLinks, mutation: { isPending: false } }),
+  useInvalidate: () => invalidate,
 }))
 vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 
 beforeEach(() => {
   vi.clearAllMocks()
+  invalidate.mockResolvedValue(undefined)
+  createCleanerWithCompanies.mockResolvedValue('k9')
 })
 
 async function fillName() {
@@ -46,7 +59,7 @@ async function fillName() {
 }
 
 describe('CleanerCreate', () => {
-  it('creates the cleaner, then one link per chosen company, then returns to the list', async () => {
+  it('saves the cleaner and its companies in one call, then refreshes and returns to the list', async () => {
     render(<CleanerCreate />)
     await fillName()
     await userEvent.click(screen.getByLabelText('Companies'))
@@ -55,46 +68,46 @@ describe('CleanerCreate', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
-      expect(createCleaner).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
     })
-    const [cleanerRequest, cleanerCallbacks] = createCleaner.mock.calls[0] as [
-      unknown,
-      { onSuccess: (result: { data: { id: string } }) => void },
-    ]
-    // company_ids is a form field, not a column, so it must not reach the cleaners insert.
-    expect(cleanerRequest).toEqual({
-      resource: 'cleaners',
-      values: { first_name: 'Tina', last_name: 'Moran' },
-    })
-
-    cleanerCallbacks.onSuccess({ data: { id: 'k9' } })
-    expect(createLinks).toHaveBeenCalledWith(
-      {
-        resource: 'company_cleaners',
-        values: [
-          { cleaner_id: 'k9', company_id: 'co1' },
-          { cleaner_id: 'k9', company_id: 'co2' },
-        ],
-      },
-      expect.any(Object),
+    expect(createCleanerWithCompanies).toHaveBeenCalledTimes(1)
+    expect(createCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        first_name: 'Tina',
+        last_name: 'Moran',
+        company_ids: ['co1', 'co2'],
+      }),
     )
+    expect(invalidate).toHaveBeenCalledWith({ resource: 'cleaners', invalidates: ['list'] })
   })
 
-  it('saves a cleaner with no companies without creating any links', async () => {
+  it('saves a cleaner with no companies', async () => {
     render(<CleanerCreate />)
     await fillName()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
-      expect(createCleaner).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
     })
-    const [, cleanerCallbacks] = createCleaner.mock.calls[0] as [
-      unknown,
-      { onSuccess: (result: { data: { id: string } }) => void },
-    ]
-    cleanerCallbacks.onSuccess({ data: { id: 'k9' } })
+    expect(createCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ company_ids: [] }),
+    )
+  })
 
-    expect(createLinks).not.toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/cleaners')
+  it('stays on the form and shows the error when the save is refused', async () => {
+    createCleanerWithCompanies.mockRejectedValueOnce(
+      new Error('new row violates row-level security'),
+    )
+    render(<CleanerCreate />)
+    await fillName()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(messageError).toHaveBeenCalledWith('new row violates row-level security')
+    })
+    expect(navigate).not.toHaveBeenCalled()
+    expect(invalidate).not.toHaveBeenCalled()
   })
 })

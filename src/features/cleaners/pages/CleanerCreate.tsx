@@ -1,21 +1,49 @@
-import { useCreate, useCreateMany } from '@refinedev/core'
+import { useState } from 'react'
+import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
-import { Form, Input, Select } from 'antd'
+import { App, Form, Input, Select } from 'antd'
 import { useNavigate } from 'react-router'
-import type { Company, TablesInsert } from '@/types/db'
+import { createCleanerWithCompanies } from '@/features/cleaners/api'
+import { supabase } from '@/shared/supabase'
+import type { Company } from '@/types/db'
 
-type FormValues = TablesInsert<'cleaners'> & { company_ids?: string[] }
+interface FormValues {
+  first_name: string
+  middle_name?: string | null
+  last_name: string
+  company_ids?: string[]
+}
 
 export function CleanerCreate() {
   const [form] = Form.useForm<FormValues>()
   const navigate = useNavigate()
-  const { mutate: createCleaner, mutation: cleanerMutation } = useCreate()
-  const { mutate: createLinks, mutation: linkMutation } = useCreateMany()
+  const invalidate = useInvalidate()
+  // Static message.error does not render under React 19 (see CleanerList for the same fix).
+  const { message } = App.useApp()
+  const [saving, setSaving] = useState(false)
   const { selectProps: companySelectProps } = useSelect<Company>({
     resource: 'companies',
     optionLabel: 'name',
     optionValue: 'id',
   })
+
+  const save = async (values: FormValues) => {
+    setSaving(true)
+    try {
+      await createCleanerWithCompanies(supabase, {
+        first_name: values.first_name,
+        middle_name: values.middle_name,
+        last_name: values.last_name,
+        company_ids: values.company_ids ?? [],
+      })
+      await invalidate({ resource: 'cleaners', invalidates: ['list'] })
+      void navigate('/cleaners')
+    } catch (err) {
+      void message.error(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <Create
@@ -24,35 +52,14 @@ export function CleanerCreate() {
         onClick: () => {
           form.submit()
         },
-        loading: cleanerMutation.isPending || linkMutation.isPending,
+        loading: saving,
       }}
     >
       <Form
         form={form}
         layout="vertical"
-        onFinish={({ company_ids = [], ...cleaner }) => {
-          createCleaner(
-            { resource: 'cleaners', values: cleaner },
-            {
-              onSuccess: ({ data }) => {
-                if (company_ids.length === 0) {
-                  void navigate('/cleaners')
-                  return
-                }
-                createLinks(
-                  {
-                    resource: 'company_cleaners',
-                    values: company_ids.map((company_id) => ({ cleaner_id: data.id, company_id })),
-                  },
-                  {
-                    onSuccess: () => {
-                      void navigate('/cleaners')
-                    },
-                  },
-                )
-              },
-            },
-          )
+        onFinish={(values) => {
+          void save(values)
         }}
       >
         <Form.Item
