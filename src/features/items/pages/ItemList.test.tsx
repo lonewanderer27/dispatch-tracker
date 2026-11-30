@@ -34,6 +34,7 @@ describe('ItemList', () => {
     }
     expect(onSearch({ q: 'kit' })).toEqual([
       {
+        key: 'search-0',
         operator: 'or',
         value: [
           { field: 'name', operator: 'contains', value: 'kit' },

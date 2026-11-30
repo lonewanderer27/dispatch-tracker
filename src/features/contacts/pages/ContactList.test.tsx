@@ -33,6 +33,7 @@ describe('ContactList', () => {
     }
     expect(onSearch({ q: 'kit' })).toEqual([
       {
+        key: 'search-0',
         operator: 'or',
         value: [
           { field: 'first_name', operator: 'contains', value: 'kit' },

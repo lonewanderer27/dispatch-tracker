@@ -57,7 +57,11 @@ describe('ClientList', () => {
       onSearch: (values: { q?: string }) => unknown
     }
     expect(onSearch({ q: 'harbour' })).toEqual([
-      { operator: 'or', value: [{ field: 'name', operator: 'contains', value: 'harbour' }] },
+      {
+        key: 'search-0',
+        operator: 'or',
+        value: [{ field: 'name', operator: 'contains', value: 'harbour' }],
+      },
     ])
   })
 })

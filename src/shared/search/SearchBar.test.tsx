@@ -3,10 +3,17 @@ import userEvent from '@testing-library/user-event'
 import { Form } from 'antd'
 import { describe, expect, it, vi } from 'vitest'
 import { SearchBar } from '@/shared/search/SearchBar'
+import { searchFilters } from '@/shared/search/searchFilters'
 
-function WithForm({ onFinish }: { onFinish: (values: { q?: string }) => void }) {
+function WithForm({
+  onFinish,
+  filters,
+}: {
+  onFinish: (values: { q?: string }) => void
+  filters?: ReturnType<typeof searchFilters>
+}) {
   const [form] = Form.useForm()
-  return <SearchBar formProps={{ form, onFinish }} placeholder="Search areas" />
+  return <SearchBar formProps={{ form, onFinish }} filters={filters} placeholder="Search areas" />
 }
 
 describe('SearchBar', () => {
@@ -27,6 +34,20 @@ describe('SearchBar', () => {
     await userEvent.clear(box)
     await waitFor(() => {
       expect(onFinish).toHaveBeenLastCalledWith({ q: '' })
+    })
+  })
+
+  it('shows the searched words again when the filters are restored', async () => {
+    const onFinish = vi.fn()
+    const { rerender } = render(<WithForm onFinish={onFinish} />)
+    const box = screen.getByRole('textbox', { name: 'Search areas' })
+    expect(box).toHaveValue('')
+
+    // What a reload does: the filters come back from the URL and the box has to show them.
+    rerender(<WithForm onFinish={onFinish} filters={searchFilters('ann lee', ['name'])} />)
+
+    await waitFor(() => {
+      expect(box).toHaveValue('ann lee')
     })
   })
 })
