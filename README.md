@@ -75,7 +75,7 @@ src/
     features.ts                the feature list (its order is the sidebar order)
     providers/                 Refine data/live, auth and access control providers
   features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
-                               cleaning-types, clients, companies, company-cleaners, contacts, dashboard,
+                               cleaning-types, clients, companies, contacts, dashboard,
                                items, users. Never imports another feature.
     routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
     pages/                     only List, Create, Edit and Show pages, and their tests

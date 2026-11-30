@@ -51,4 +51,4 @@ to validate.
 
 ## Company pills
 
-- `src/shared/company/CompanyTag.tsx` is the one place that draws a company as a pill in its colour. It takes `{ name, color_motif }` and is used by the Companies, Clients, Company cleaners and Cleaning Jobs lists. A missing company is a grey "Unknown" pill. Any list that shows a company through another table selects `companies(name, color_motif)`.
+- `src/shared/company/CompanyTag.tsx` is the one place that draws a company as a pill in its colour. It takes `{ name, color_motif }` and is used by the Companies, Clients, Cleaners and Cleaning Jobs lists. A missing company is a grey "Unknown" pill. Any list that shows a company through another table selects `companies(name, color_motif)`.

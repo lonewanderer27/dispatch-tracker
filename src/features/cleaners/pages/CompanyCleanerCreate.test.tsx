@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CompanyCleanerCreate } from '@/features/company-cleaners/pages/CompanyCleanerCreate'
+import { CompanyCleanerCreate } from '@/features/cleaners/pages/CompanyCleanerCreate'
 
 const createLinks = vi.fn()
 const navigate = vi.fn()
@@ -84,7 +84,7 @@ describe('CompanyCleanerCreate', () => {
       ],
     })
     callbacks.onSuccess()
-    expect(navigate).toHaveBeenCalledWith('/company-cleaners')
+    expect(navigate).toHaveBeenCalledWith('/cleaners')
   })
 
   it('does not save until a company is chosen', async () => {

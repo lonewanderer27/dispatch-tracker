@@ -455,6 +455,9 @@ isOneToOne: false
 "color_motifs":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"create_and_assign_cleaners":
+{ Args: { "p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: string
+                           },
 "get_cleaners_for_cleaning_job_id":
 { Args: { "p_cleaning_job_id": string }; Returns: {
               "cleaner_id": string,"full_name": string
@@ -484,6 +487,9 @@ isOneToOne: false
                            },
 "is_valid_time_zone":
 { Args: { "tz": string }; Returns: boolean
+                           },
+"update_cleaner_and_companies":
+{ Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
                            }
           }
           Enums: {

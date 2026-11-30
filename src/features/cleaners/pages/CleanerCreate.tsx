@@ -1,13 +1,67 @@
-import { Create, useForm } from '@refinedev/antd'
-import { Form, Input } from 'antd'
-import type { TablesInsert } from '@/types/db'
+import { useState } from 'react'
+import { useInvalidate } from '@refinedev/core'
+import { Create, useSelect } from '@refinedev/antd'
+import { App, Form, Input, Select } from 'antd'
+import { useNavigate } from 'react-router'
+import { createCleanerWithCompanies } from '@/features/cleaners/api'
+import { supabase } from '@/shared/supabase'
+import type { Company } from '@/types/db'
+
+interface FormValues {
+  first_name: string
+  middle_name?: string | null
+  last_name: string
+  company_ids?: string[]
+}
 
 export function CleanerCreate() {
-  const { formProps, saveButtonProps } = useForm<TablesInsert<'cleaners'>>({ action: 'create' })
+  const [form] = Form.useForm<FormValues>()
+  const navigate = useNavigate()
+  const invalidate = useInvalidate()
+  // Static message.error does not render under React 19 (see CleanerList for the same fix).
+  const { message } = App.useApp()
+  const [saving, setSaving] = useState(false)
+  const { selectProps: companySelectProps } = useSelect<Company>({
+    resource: 'companies',
+    optionLabel: 'name',
+    optionValue: 'id',
+  })
+
+  const save = async (values: FormValues) => {
+    setSaving(true)
+    try {
+      await createCleanerWithCompanies(supabase, {
+        first_name: values.first_name,
+        middle_name: values.middle_name,
+        last_name: values.last_name,
+        company_ids: values.company_ids ?? [],
+      })
+      await invalidate({ resource: 'cleaners', invalidates: ['list'] })
+      void navigate('/cleaners')
+    } catch (err) {
+      void message.error(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <Create saveButtonProps={saveButtonProps}>
-      <Form {...formProps} layout="vertical">
+    <Create
+      resource="cleaners"
+      saveButtonProps={{
+        onClick: () => {
+          form.submit()
+        },
+        loading: saving,
+      }}
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={(values) => {
+          void save(values)
+        }}
+      >
         <Form.Item
           label="First name"
           name="first_name"
@@ -35,6 +89,9 @@ export function CleanerCreate() {
           ]}
         >
           <Input placeholder="Last name" />
+        </Form.Item>
+        <Form.Item label="Companies" name="company_ids">
+          <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
         </Form.Item>
       </Form>
     </Create>

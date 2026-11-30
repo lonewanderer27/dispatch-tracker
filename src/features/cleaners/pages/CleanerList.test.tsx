@@ -1,16 +1,34 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Modal } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CompanyCleanerList } from '@/features/company-cleaners/pages/CompanyCleanerList'
+import { CleanerList } from '@/features/cleaners/pages/CleanerList'
 import type { CleanerWithCompanies } from '@/types/db'
+
+const { confirm } = vi.hoisted(() => ({
+  confirm: vi.fn<(options: { title: string; onOk?: () => void }) => void>(),
+}))
+// The dialog comes from App.useApp(); the test checks what it is asked to show.
+vi.mock('antd', async (importOriginal) => {
+  const antd = await importOriginal<typeof import('antd')>()
+  return { ...antd, App: { ...antd.App, useApp: () => ({ modal: { confirm } }) } }
+})
 
 const useTable = vi.fn()
 const removeLink = vi.fn()
 
 vi.mock('@refinedev/antd', () => ({
-  List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  List: ({ children, headerButtons }: { children: ReactNode; headerButtons?: () => ReactNode }) => (
+    <div>
+      {headerButtons?.()}
+      {children}
+    </div>
+  ),
+  CreateButton: () => <button>Create</button>,
+  EditButton: ({ recordItemId }: { recordItemId: string }) => <button>Edit {recordItemId}</button>,
+  DeleteButton: ({ recordItemId }: { recordItemId: string }) => (
+    <button>Delete {recordItemId}</button>
+  ),
   useTable: (options: unknown) => useTable(options) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
@@ -43,40 +61,45 @@ const rows: CleanerWithCompanies[] = [
 ]
 
 beforeEach(() => {
+  vi.clearAllMocks()
   useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
 })
 
-describe('CompanyCleanerList', () => {
+describe('CleanerList', () => {
   it('asks for the company name and colour with each link', () => {
-    render(<CompanyCleanerList />)
+    render(<CleanerList />)
     expect(useTable).toHaveBeenCalledWith(
       expect.objectContaining({
+        resource: 'cleaners',
         meta: { select: '*, company_cleaners(id, company_id, companies(name, color_motif))' },
       }),
     )
   })
 
   it('shows each company of a cleaner as a pill in its colour', () => {
-    render(<CompanyCleanerList />)
+    render(<CleanerList />)
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
     expect(within(row).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
   })
 
   it('says so when a cleaner works for no company', () => {
-    render(<CompanyCleanerList />)
+    render(<CleanerList />)
     expect(
       within(screen.getByRole('row', { name: /Amy Brown/ })).getByText('No company'),
     ).toBeInTheDocument()
   })
 
+  it('gives every cleaner Edit and Delete buttons in the Actions column', () => {
+    render(<CleanerList />)
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
+    const row = screen.getByRole('row', { name: /Zed Adams/ })
+    expect(within(row).getByRole('button', { name: 'Edit k1' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Delete k1' })).toBeInTheDocument()
+  })
+
   it('asks for confirmation before removing a company link, then removes it', async () => {
-    // antd's static Modal.confirm does not render under React 19 in jsdom, so check what it is given.
-    const confirm = vi.spyOn(Modal, 'confirm').mockReturnValue({
-      destroy: vi.fn(),
-      update: vi.fn(),
-    })
-    render(<CompanyCleanerList />)
+    render(<CleanerList />)
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     const pill = within(row).getByText('The Tidy Team').closest('.ant-tag')
     expect(pill).not.toBeNull()
@@ -84,7 +107,7 @@ describe('CompanyCleanerList', () => {
 
     expect(removeLink).not.toHaveBeenCalled()
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Remove The Tidy Team from Zed Adams?', okText: 'Remove' }),
+      expect.objectContaining({ title: 'Remove Zed Adams from The Tidy Team?', okText: 'Remove' }),
     )
     const options = confirm.mock.calls[0]?.[0]
     options?.onOk?.()
