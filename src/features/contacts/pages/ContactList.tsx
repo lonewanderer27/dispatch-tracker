@@ -1,16 +1,24 @@
 import { DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
+import type { HttpError } from '@refinedev/core'
 import { Space, Table } from 'antd'
 import type { ContactRow } from '@/types/db'
+import { SearchBar } from '@/shared/search/SearchBar'
+import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 
 export function ContactList() {
-  const { tableProps } = useTable<ContactRow>({
+  const { tableProps, searchFormProps } = useTable<ContactRow, HttpError, SearchValues>({
     syncWithLocation: true,
+    // A new search replaces the old one, so an empty search clears the filter.
+    filters: { defaultBehavior: 'replace' },
+    onSearch: (values: SearchValues) =>
+      searchFilters(values.q, ['first_name', 'last_name', 'contact_no']),
     meta: { select: '*, clients(name)' },
     sorters: { initial: [{ field: 'last_name', order: 'asc' }] },
   })
 
   return (
     <List>
+      <SearchBar formProps={searchFormProps} placeholder="Search contacts" />
       <Table {...tableProps} rowKey="id">
         <Table.Column<ContactRow>
           title="Name"
