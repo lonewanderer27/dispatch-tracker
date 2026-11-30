@@ -15,7 +15,11 @@ export function CleanerList() {
   // Static Modal.confirm has no antd context, so its dialog never shows. The hook uses the <AntApp> in App.tsx.
   const { modal } = App.useApp()
   const [companyFilter, setCompanyFilter] = useState<string[]>([])
-  const { tableProps, searchFormProps } = useTable<CleanerWithCompanies, HttpError, SearchValues>({
+  const { tableProps, searchFormProps, filters } = useTable<
+    CleanerWithCompanies,
+    HttpError,
+    SearchValues
+  >({
     resource: 'cleaners',
     syncWithLocation: true,
     pagination: { mode: 'off' },
@@ -55,7 +59,7 @@ export function CleanerList() {
   return (
     <List headerButtons={() => <CreateButton resource="cleaners" />}>
       <Space align="start" wrap>
-        <SearchBar formProps={searchFormProps} placeholder="Search cleaners" />
+        <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search cleaners" />
         <Select
           mode="multiple"
           allowClear

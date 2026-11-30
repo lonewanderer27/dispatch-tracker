@@ -7,7 +7,7 @@ import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 
 export function ClientList() {
-  const { tableProps, searchFormProps } = useTable<ClientRow, HttpError, SearchValues>({
+  const { tableProps, searchFormProps, filters } = useTable<ClientRow, HttpError, SearchValues>({
     syncWithLocation: true,
     // A new search replaces the old one, so an empty search clears the filter.
     filters: { defaultBehavior: 'replace' },
@@ -18,7 +18,7 @@ export function ClientList() {
 
   return (
     <List>
-      <SearchBar formProps={searchFormProps} placeholder="Search clients" />
+      <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search clients" />
       <Table {...tableProps} rowKey="id">
         <Table.Column<ClientRow> dataIndex="name" title="Name" sorter />
         <Table.Column<ClientRow>

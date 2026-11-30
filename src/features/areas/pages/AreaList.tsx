@@ -6,7 +6,7 @@ import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 
 export function AreaList() {
-  const { tableProps, searchFormProps } = useTable<Area, HttpError, SearchValues>({
+  const { tableProps, searchFormProps, filters } = useTable<Area, HttpError, SearchValues>({
     syncWithLocation: true,
     // A new search replaces the old one, so an empty search clears the filter.
     filters: { defaultBehavior: 'replace' },
@@ -16,7 +16,7 @@ export function AreaList() {
 
   return (
     <List headerButtons={() => <CreateButton />}>
-      <SearchBar formProps={searchFormProps} placeholder="Search areas" />
+      <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search areas" />
       <Table
         {...tableProps}
         rowKey="id"

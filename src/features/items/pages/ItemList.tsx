@@ -6,7 +6,7 @@ import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 
 export function ItemList() {
-  const { tableProps, searchFormProps } = useTable<Item, HttpError, SearchValues>({
+  const { tableProps, searchFormProps, filters } = useTable<Item, HttpError, SearchValues>({
     syncWithLocation: true,
     // A new search replaces the old one, so an empty search clears the filter.
     filters: { defaultBehavior: 'replace' },
@@ -16,7 +16,7 @@ export function ItemList() {
 
   return (
     <List headerButtons={() => <CreateButton />}>
-      <SearchBar formProps={searchFormProps} placeholder="Search items" />
+      <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search items" />
       <Table
         {...tableProps}
         rowKey="id"
