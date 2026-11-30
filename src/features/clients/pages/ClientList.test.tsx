@@ -45,4 +45,19 @@ describe('ClientList', () => {
     const second = screen.getByRole('row', { name: /Yara Bexley/ })
     expect(within(second).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
   })
+
+  it('shows a search box and searches the client name', () => {
+    useTable.mockReturnValue({
+      tableProps: { dataSource: rows, pagination: false },
+      searchFormProps: {},
+    })
+    render(<ClientList />)
+    expect(screen.getByRole('textbox', { name: 'Search clients' })).toBeInTheDocument()
+    const { onSearch } = useTable.mock.lastCall?.[0] as {
+      onSearch: (values: { q?: string }) => unknown
+    }
+    expect(onSearch({ q: 'harbour' })).toEqual([
+      { operator: 'or', value: [{ field: 'name', operator: 'contains', value: 'harbour' }] },
+    ])
+  })
 })

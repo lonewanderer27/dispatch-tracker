@@ -62,7 +62,10 @@ const rows: CleanerWithCompanies[] = [
 
 beforeEach(() => {
   vi.clearAllMocks()
-  useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
+  useTable.mockReturnValue({
+    tableProps: { dataSource: rows, pagination: false },
+    searchFormProps: {},
+  })
 })
 
 describe('CleanerList', () => {
@@ -116,5 +119,28 @@ describe('CleanerList', () => {
       id: 'l1',
       invalidates: ['all'],
     })
+  })
+
+  it('shows a search box', () => {
+    render(<CleanerList />)
+    expect(screen.getByRole('textbox', { name: 'Search cleaners' })).toBeInTheDocument()
+  })
+
+  it('searches the first, middle and last name', () => {
+    render(<CleanerList />)
+    const { onSearch } = useTable.mock.lastCall?.[0] as {
+      onSearch: (values: { q?: string }) => unknown
+    }
+    expect(onSearch({ q: 'kit' })).toEqual([
+      {
+        operator: 'or',
+        value: [
+          { field: 'first_name', operator: 'contains', value: 'kit' },
+          { field: 'middle_name', operator: 'contains', value: 'kit' },
+          { field: 'last_name', operator: 'contains', value: 'kit' },
+        ],
+      },
+    ])
+    expect(onSearch({ q: '' })).toEqual([])
   })
 })
