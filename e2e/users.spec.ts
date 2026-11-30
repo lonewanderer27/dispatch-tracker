@@ -24,3 +24,15 @@ test('a Super Admin sees Users and changes a display name', async ({ page }) => 
     await renameUser(page, 'Local User') // leave the seeded user as we found it
   }
 })
+
+test.describe('as a normal user', () => {
+  test.use({ storageState: AUTH.user })
+  test('the Users menu item is hidden and /users redirects home', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByText(/welcome/i)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Companies' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0)
+    await page.goto('/users')
+    await expect(page).toHaveURL(/\/$/)
+  })
+})
