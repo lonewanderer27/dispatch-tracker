@@ -1,15 +1,22 @@
 import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
+import type { HttpError } from '@refinedev/core'
 import { Space, Table } from 'antd'
 import type { Area } from '@/types/db'
+import { SearchBar } from '@/shared/search/SearchBar'
+import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 
 export function AreaList() {
-  const { tableProps } = useTable<Area>({
+  const { tableProps, searchFormProps, filters } = useTable<Area, HttpError, SearchValues>({
     syncWithLocation: true,
+    // A new search replaces the old one, so an empty search clears the filter.
+    filters: { defaultBehavior: 'replace' },
+    onSearch: (values: SearchValues) => searchFilters(values.q, ['name', 'description']),
     sorters: { initial: [{ field: 'name', order: 'asc' }] },
   })
 
   return (
     <List headerButtons={() => <CreateButton />}>
+      <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search areas" />
       <Table
         {...tableProps}
         rowKey="id"

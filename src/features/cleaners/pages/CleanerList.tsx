@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useDelete, useList } from '@refinedev/core'
+import type { HttpError } from '@refinedev/core'
 import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
 import { App, Select, Space, Table, Typography } from 'antd'
 import type { CleanerCompanyLink, CleanerWithCompanies, Company } from '@/types/db'
 import { CompanyTag } from '@/shared/company/CompanyTag'
+import { SearchBar } from '@/shared/search/SearchBar'
+import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/companyFilter'
 
 // One row per cleaner. Each company a cleaner works for is a tag, and removing the tag removes
@@ -12,9 +15,18 @@ export function CleanerList() {
   // Static Modal.confirm has no antd context, so its dialog never shows. The hook uses the <AntApp> in App.tsx.
   const { modal } = App.useApp()
   const [companyFilter, setCompanyFilter] = useState<string[]>([])
-  const { tableProps } = useTable<CleanerWithCompanies>({
+  const { tableProps, searchFormProps, filters } = useTable<
+    CleanerWithCompanies,
+    HttpError,
+    SearchValues
+  >({
     resource: 'cleaners',
+    syncWithLocation: true,
     pagination: { mode: 'off' },
+    // A new search replaces the old one, so an empty search clears the filter.
+    filters: { defaultBehavior: 'replace' },
+    onSearch: (values: SearchValues) =>
+      searchFilters(values.q, ['first_name', 'middle_name', 'last_name']),
     meta: { select: '*, company_cleaners(id, company_id, companies(name, color_motif))' },
     sorters: { initial: [{ field: 'last_name', order: 'asc' }] },
   })
@@ -46,7 +58,8 @@ export function CleanerList() {
 
   return (
     <List headerButtons={() => <CreateButton resource="cleaners" />}>
-      <Space style={{ marginBottom: 16 }} wrap>
+      <Space align="start" wrap>
+        <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search cleaners" />
         <Select
           mode="multiple"
           allowClear

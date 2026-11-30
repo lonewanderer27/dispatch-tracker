@@ -87,6 +87,7 @@ src/
     ui/                        generic UI wrappers (Card)
     color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
     company/                   CompanyTag, the company pill
+    search/                    the list search box and filter helper (SearchBar, searchFilters)
   types/                       generated DB types + helpers (db.ts)
   test/setup.ts                Vitest setup
 e2e/                           Playwright specs and the Frankfurter stub
