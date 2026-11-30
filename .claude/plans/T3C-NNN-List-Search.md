@@ -4,6 +4,8 @@
 >
 > The search shipped without the Search button (Enter submits, and emptying the box submits on its own), and the separate Company Cleaners screen was merged into Cleaners before the branch landed, so its search is part of the Cleaners list. The steps below are updated to match the code.
 >
+> The plan's open question is closed: a reload keeps the search box filled, because `SearchBar` reads the words back out of the table's `filters`. Every filter also carries a `key`, which Refine needs to keep more than one top-level `or` filter.
+>
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked. Stage explicit paths only.
 
 ## Why
@@ -12,6 +14,7 @@ Source: owner request in conversation (2026-11-28). No ticket yet, so the number
 
 - Each of the five lists has a search box above the table: Clients, Contacts, Cleaners, Areas, Items.
 - Typing text and pressing Enter keeps only rows that match. Clearing the box and searching again shows every row.
+- The search is part of the URL, so a reload, a bookmark or a shared link keeps the box filled and the rows filtered.
 - The match is case-insensitive and "contains". The text is split into words; a row must match **every** word, and a word may match any of the fields listed below. So `ann lee` finds first name Ann, last name Lee.
 - Searching goes back to page 1 and works with the existing sort.
 - The filtering runs in the database (PostgREST), so it covers rows on other pages, not only the loaded page.
@@ -31,11 +34,13 @@ Branch at the time of writing: `main`. Untracked files are only `.claude/plans/T
 1. **Lists.** Each page is `src/features/<feature>/pages/<Name>List.tsx` and calls `useTable` from `@refinedev/antd`: `ClientList.tsx` (`useTable<ClientRow, HttpError, SearchValues>`, meta select `'*, companies(name, color_motif)'`), `ContactList.tsx` (`useTable<ContactRow>`, select `'*, clients(name)'`), `CleanerList.tsx` (`useTable<CleanerWithCompanies>`, `resource: 'cleaners'`, `pagination: { mode: 'off' }`, meta select `'*, company_cleaners(id, company_id, companies(name, color_motif))'`, company filter applied **in the browser** by `matchesCompanyFilter`), `AreaList.tsx` and `ItemList.tsx` (`useTable<Area>` / `useTable<Item>`, `<List headerButtons={() => <CreateButton />}>`). None has search today.
 2. **Columns.** `clients(name)`; `contacts(first_name, last_name, contact_no)`, all `text not null` (`0008_contacts.sql`); `cleaners(first_name, middle_name null, last_name)`; `areas` and `items` `(name, description null)` (`src/types/database.types.ts`). All are `text`, so `ilike` works. No database change is needed, and at this size no index either.
 3. **Data provider.** `src/app/providers/dataProvider.ts` is `@refinedev/supabase`. Its `contains` filter becomes `ilike '%value%'`. Its `or` filter (`node_modules/@refinedev/supabase/dist/index.mjs:92-115`) builds `field.ilike."%value%",field.ilike."%value%"` for `query.or(...)`, quoting the value. **A `"` or `\` inside the value would break that quoting**, so the helper below strips them. Several top-level `or` filters are ANDed. The provider throws on `and`, so do not use it.
-4. **Refine search form.** `useTable` from `@refinedev/antd` takes `onSearch(values)` returning `CrudFilters` and returns `searchFormProps` (`{ form, onFinish }`). `onFinish` resets to page 1 and calls `setFilters` (`node_modules/@refinedev/antd/dist/index.mjs:1246-1252`). It does **not** put the form values back after a reload: with `syncWithLocation: true` the filter stays in the URL and the table stays filtered, but the box is empty. Accepted, see "Open question".
-5. **Existing tests mock `useTable`** and return only `{ tableProps }` (`ClientList.test.tsx`, `CleanerList.test.tsx`). `searchFormProps` is then `undefined`; spreading `undefined` into `<Form>` is valid, so those tests keep passing without edits. Confirm in Step 3. The search cases added in Step 4 add `searchFormProps: {}` to the mock.
+4. **Refine search form.** `useTable` from `@refinedev/antd` takes `onSearch(values)` returning `CrudFilters` and returns `searchFormProps` (`{ form, onFinish }`) and `filters`. `onFinish` resets to page 1 and calls `setFilters` (`node_modules/@refinedev/antd/dist/index.mjs:1246-1252`). Refine does not put the form values back after a reload; with `syncWithLocation: true` the filters stay in the URL and the table stays filtered, so `SearchBar` reads the words back out of `filters` and fills the box itself.
+5. **Existing tests mock `useTable`** and return only `{ tableProps }` (`ClientList.test.tsx`, `CleanerList.test.tsx`). `searchFormProps` is then `undefined`; spreading `undefined` into `<Form>` is valid and `SearchBar` reads `formProps?.form`, so those tests keep passing without edits. Confirm in Step 3. The search cases added in Step 4 add `searchFormProps: {}` to the mock.
 6. **Layout rules** (`AGENTS.md`, [0008](../../docs/architecture/0008-Feature-Folders.md)): code used by two or more features goes in `src/shared/`; features never import each other; import with `@/`. `src/shared/ui/Card.tsx` already holds shared Ant Design UI. The new helper and component are used by five features, so they go in `src/shared/search/`.
 7. **Tests** sit next to the file they test. Lists with a test file today: `ClientList`, `CleanerList`. `ContactList`, `AreaList`, `ItemList` have none.
 8. `e2e/color-motifs.spec.ts` opens `/clients` and `/cleaners` to check the company pills, but it does not touch a search box, and `T3C-NNN-Lean-E2E-Suite.md` aims to keep Playwright small, so this plan adds **no** e2e test.
+9. **Filter keys.** Refine compares top-level filters with `compareFilters` (`node_modules/@refinedev/core/dist/index.mjs:169-176`): for `or`/`and` it matches on `key` and operator only. Two keyless `or` filters compare equal, so `setFilters` merges them and **only the first word is kept**; the console warns that multiple conditional filters need a `key`. `searchFilters` therefore gives each word `key: 'search-<index>'`. Confirmed in the browser before the fix: `harbour build` sent one `or` filter and the box fell back to `harbour`.
+10. **Filters in the URL.** `stringifyTableParams` and `parseTableParams` (`node_modules/@refinedev/core/dist/index.mjs:129-160`) use `qs` at depth 10 with `arrayFormat: 'indices'`, so an `or` filter with an array of `{ field, operator, value }` round-trips through the query, `key` included.
 
 ## Decisions already made (do not reopen)
 
@@ -45,11 +50,9 @@ Branch at the time of writing: `main`. Untracked files are only `.claude/plans/T
 - **Submit-based**, not search-as-you-type: one `Input` in a Refine-driven `Form`. Enter submits, which avoids a request per keystroke. There is no Search button; emptying the box submits on its own so every row returns without a key press.
 - **Own columns only.** No search through relations (a contact by its client's name, a client by its company's name). It would need `!inner` embeds and is more than the ask.
 - **Cleaners keeps its company filter.** The `cleaners` list searches the resource it already lists, and its browser-side company filter still applies on top of the search result.
+- **The URL is the record of the search.** `syncWithLocation: true` already puts the filters in the query, so a reload must fill the box from them rather than add a second source of truth. `SearchBar` takes the table's `filters` and writes `searchText(filters)` into the form when they change. No extra `q` query parameter, so nothing to keep in step by hand.
+- **Every word filter gets a key.** Refine merges keyless top-level `or` filters (Fact 9), so without keys a two-word search silently searches the first word only.
 - No migration, no new dependency, no new index.
-
-### Open question (does not block)
-
-After a reload the URL keeps the search but the box is empty (Fact 4). Fixing it means reading the filter back from `useTable().filters` into the form, in `SearchBar`. Do not do it in this plan.
 
 ## Out of scope
 
