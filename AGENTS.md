@@ -30,6 +30,15 @@ The local stack needs Docker (`pnpm db:start`). `supabase/functions/.env` and `.
 - Prettier and ESLint are the formatters; apply them only to files you touch (`pnpm format:check`), never reformat untouched files.
 - Update `README.md` when a script, the layout or a setup step changes. Edit `AGENTS.md` only when a convention or command changes.
 
+## E2E Test Convention
+
+- The lean e2e suite runs in `fullyParallel: true` with `workers: 4` (see `playwright.config.ts`).
+- **Global setup signs in once per seeded role** (User, Admin, Super Admin) and stores sessions in `e2e/.auth/`. Tests reuse these via `storageState`.
+- **Do not sign in inside individual tests**; use the pre-saved sessions from `e2e/constants.ts` (e.g., `AUTH.user`, `AUTH.admin`, `AUTH.superAdmin`).
+- **Find rows via URL filters**, not by loading all rows. Use the `listWhere(table, column, value)` helper from `e2e/constants.ts` which builds a URL like `/table?current=1&pageSize=10&filters[0][field]=column&filters[0][operator]=eq&filters[0][value]=value`.
+- **Keep the suite small** (target ≤ 12 tests + 3 setup sign-ins). Only journeys that require a real browser on the real stack belong here; logic that can be unit-tested stays in vitest.
+- When adding a new e2e test, prefer `test.use({ storageState: AUTH.<role> })` at the `test.describe` level. Use `test.skip` for tests not yet ready rather than commenting them out.
+
 ## Plans
 
 - Plans are tracked in `.claude/plans/` with no subfolders, one per ticket, named `<TICKET>-Short-Name.md`. When a plan covers several tickets the name lists every number (`T3C-B7-S8-Short-Name.md`). Work with no ticket yet uses `NNN` (`T3C-NNN-Short-Name.md`). An implemented plan is a record of what was done: its code paths may predate a later restructure, so check the code and `docs/architecture/` before reusing them.
