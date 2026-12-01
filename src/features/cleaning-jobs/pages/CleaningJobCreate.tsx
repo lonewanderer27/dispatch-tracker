@@ -1,5 +1,6 @@
 import { Create, useSelect } from '@refinedev/antd'
 import { Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
+import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
 import {
   dependentFieldsToClear,
@@ -19,6 +20,11 @@ export function CleaningJobCreate() {
     optionValue: 'id',
     sorters: [{ field: 'name', order: 'asc' }],
   })
+  // The chosen company's name for the cleaners hint; empty until a company is chosen.
+  const companyLabel = companySelectProps.options?.find(
+    (option) => option.value === companyId,
+  )?.label
+  const companyName = typeof companyLabel === 'string' ? companyLabel : undefined
   const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({
     resource: 'cleaning_types',
     optionLabel: 'name',
@@ -113,6 +119,25 @@ export function CleaningJobCreate() {
               rules={[{ max: 2000, message: 'Keep it under 2000 characters' }]}
             >
               <Input.TextArea rows={3} placeholder="Optional" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Divider orientation="left" orientationMargin={0}>
+          Cleaners (optional)
+        </Divider>
+        <Row gutter={[24, 0]}>
+          <Col span={24}>
+            <Form.Item
+              label="Assign cleaners"
+              name="cleaner_ids"
+              extra={
+                companyName
+                  ? `Shows the cleaners who work for ${companyName}.`
+                  : 'Choose a company first.'
+              }
+            >
+              <CleanerAssignment companyId={companyId} />
             </Form.Item>
           </Col>
         </Row>
