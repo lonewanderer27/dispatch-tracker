@@ -9,6 +9,7 @@ import { companiesFeature } from '@/features/companies/routes'
 import { contactsFeature } from '@/features/contacts/routes'
 import { dashboardFeature } from '@/features/dashboard/routes'
 import { itemsFeature } from '@/features/items/routes'
+import { profileFeature } from '@/features/profile/routes'
 import { usersFeature } from '@/features/users/routes'
 
 // Every feature the app mounts. The sidebar shows them in this order.
@@ -24,4 +25,5 @@ export const features: FeatureModule[] = [
   areasFeature,
   itemsFeature,
   cleaningJobsFeature,
+  profileFeature,
 ]

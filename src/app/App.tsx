@@ -16,6 +16,7 @@ import { authProvider } from '@/app/providers/authProvider'
 import { refineDataProvider, refineLiveProvider } from '@/app/providers/dataProvider'
 import { BrandTitle } from '@/shared/brand/BrandTitle'
 import { brandTheme } from '@/shared/brand/theme'
+import { AppHeader } from '@/shared/ui/AppHeader'
 
 const resources = features.map((feature) => feature.resource)
 
@@ -45,7 +46,7 @@ export default function App() {
                   key="authenticated-inner"
                   fallback={<CatchAllNavigate to="/login" />}
                 >
-                  <ThemedLayout Title={BrandTitle}>
+                  <ThemedLayout Title={BrandTitle} Header={AppHeader}>
                     <div className="app-content">
                       <RoleOutlet />
                     </div>

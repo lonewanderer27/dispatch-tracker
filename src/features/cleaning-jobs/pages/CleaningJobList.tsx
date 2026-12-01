@@ -23,11 +23,11 @@ import {
 import { firstName } from '@/features/cleaning-jobs/cleanerName'
 import { useCleaningJobs } from '@/features/cleaning-jobs/hooks'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
+import '@/features/cleaning-jobs/pages/CleaningJobList.css'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { CleaningJobListRow } from '@/types/db'
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
-import { TimeZonePicker } from '@/shared/time-zone/TimeZonePicker'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
@@ -46,7 +46,7 @@ function isSortKey(key: unknown): key is CleaningJobSortKey {
 }
 
 export function CleaningJobList() {
-  const { timeZone, isLoaded, save, isSaving } = usePreferredTimeZone()
+  const { timeZone, isLoaded } = usePreferredTimeZone()
   const [query, setQuery] = useState<CleaningJobQuery>(DEFAULT_QUERY)
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
@@ -110,7 +110,6 @@ export function CleaningJobList() {
 
   return (
     <List>
-      <TimeZonePicker value={timeZone} saving={isSaving} onChange={save} />
       <CleaningJobFilterBar value={query.filters} onChange={setFilters} />
       {error && (
         <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
@@ -128,6 +127,8 @@ export function CleaningJobList() {
           total: data?.total ?? 0,
           showSizeChanger: true,
           pageSizeOptions: [10, 25, 50],
+          className: 'cleaning-jobs-pagination',
+          showTotal: () => `Times in ${timeZone}`,
         }}
       >
         <Table.Column<CleaningJobListRow>
