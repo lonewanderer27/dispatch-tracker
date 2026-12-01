@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Create, useSelect } from '@refinedev/antd'
 import { App, Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
 import { useNavigate } from 'react-router'
@@ -21,6 +21,8 @@ export function CleaningJobCreate() {
   // Static message.error does not render under React 19; use the App instance (as CleanerCreate does).
   const { message } = App.useApp()
   const { mutate: createJob, isPending } = useCreateCleaningJob()
+  // True from the moment a save starts until it settles (success or failure).
+  const savingRef = useRef(false)
   // Save stays disabled until every field that has to be filled in is valid.
   const formValues = Form.useWatch([], form)
   const [canSave, setCanSave] = useState(false)
@@ -69,13 +71,21 @@ export function CleaningJobCreate() {
         form={form}
         layout="vertical"
         onFinish={(values) => {
-          createJob(buildCreateJobPayload(values, timeZone), {
+          // Enter in a text field also submits the form, and two quick clicks can both pass validation
+          // before the button shows its loading state. A ref is set at once, so only one save runs.
+          if (savingRef.current) return
+          const payload = buildCreateJobPayload(values, timeZone)
+          savingRef.current = true
+          createJob(payload, {
             onSuccess: () => {
               void message.success('Cleaning job created')
               void navigate('/cleaning-jobs')
             },
             onError: (error) => {
               void message.error(error.message)
+            },
+            onSettled: () => {
+              savingRef.current = false
             },
           })
         }}

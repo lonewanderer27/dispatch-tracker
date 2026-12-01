@@ -179,6 +179,23 @@ describe('CleaningJobCreate: save', () => {
     expect(createJob.mock.calls[0]?.[0]).toEqual(EXPECTED_PAYLOAD)
   })
 
+  it('starts one save for a double click', async () => {
+    render(<CleaningJobCreate />)
+    await fillRequiredFields()
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => {
+      expect(createJob).toHaveBeenCalledTimes(1)
+    })
+    // Give a second submit time to arrive before checking the count again.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300)
+    })
+    expect(createJob).toHaveBeenCalledTimes(1)
+  })
+
   it('sends the assigned cleaners', async () => {
     render(<CleaningJobCreate />)
     await fillRequiredFields()
