@@ -1,0 +1,66 @@
+import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { MemoryRouter, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleaningJobsFeature } from '@/features/cleaning-jobs/routes'
+
+// Whether the signed-in user may create a cleaning job, set per test.
+const access = vi.hoisted(() => ({ allowed: false, calls: [] as unknown[] }))
+
+vi.mock('@refinedev/core', () => ({
+  // Stands in for Refine's CanAccess: shows the children when access is allowed, else the fallback.
+  CanAccess: (props: {
+    resource?: string
+    action?: string
+    children: ReactNode
+    fallback: ReactNode
+  }) => {
+    access.calls.push({ resource: props.resource, action: props.action })
+    return access.allowed ? props.children : props.fallback
+  },
+}))
+vi.mock('@/features/cleaning-jobs/pages/CleaningJobList', () => ({
+  CleaningJobList: () => <h1>Cleaning Jobs list</h1>,
+}))
+vi.mock('@/features/cleaning-jobs/pages/CleaningJobCreate', () => ({
+  CleaningJobCreate: () => <h1>Create cleaning job form</h1>,
+}))
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>{cleaningJobsFeature.routes}</Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('cleaning jobs routes: create page access', () => {
+  beforeEach(() => {
+    access.calls = []
+  })
+
+  it('checks create access on the cleaning_jobs resource', () => {
+    access.allowed = true
+    renderAt('/cleaning-jobs/create')
+    expect(access.calls).toContainEqual({ resource: 'cleaning_jobs', action: 'create' })
+  })
+
+  it('shows the form to someone who may create jobs', () => {
+    access.allowed = true
+    renderAt('/cleaning-jobs/create')
+    expect(screen.getByRole('heading', { name: 'Create cleaning job form' })).toBeInTheDocument()
+  })
+
+  it('sends someone who may not create jobs back to the list, without showing the form', () => {
+    access.allowed = false
+    renderAt('/cleaning-jobs/create')
+    expect(screen.queryByRole('heading', { name: 'Create cleaning job form' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
+  })
+
+  it('leaves the list itself open to everyone', () => {
+    access.allowed = false
+    renderAt('/cleaning-jobs')
+    expect(screen.getByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
+  })
+})
