@@ -30,6 +30,7 @@ import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal
 import { TimeZonePicker } from '@/features/cleaning-jobs/components/TimeZonePicker'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
+import { AddressLink } from '@/shared/maps/AddressLink'
 
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
 const SORT_KEYS: readonly CleaningJobSortKey[] = [
@@ -183,7 +184,7 @@ export function CleaningJobList() {
         <Table.Column<CleaningJobListRow>
           title="Address"
           dataIndex="address"
-          render={(value: string | null) => value ?? '-'}
+          render={(value: string | null) => <AddressLink address={value} />}
         />
         <Table.Column<CleaningJobListRow>
           key="cleaning_type"
