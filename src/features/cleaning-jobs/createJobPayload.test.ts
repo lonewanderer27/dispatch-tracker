@@ -1,0 +1,143 @@
+import dayjs from 'dayjs'
+import { describe, expect, it } from 'vitest'
+import type { CleaningJobFormValues } from '@/features/cleaning-jobs/createJobForm'
+import { buildCreateJobPayload, scheduleToIso } from '@/features/cleaning-jobs/createJobPayload'
+
+describe('scheduleToIso', () => {
+  it('reads the picked time as wall-clock time in the given zone', () => {
+    const nineAm = dayjs('2026-12-01T09:00:00')
+    expect(scheduleToIso(nineAm, 'America/Edmonton')).toBe('2026-12-01T16:00:00.000Z')
+    expect(scheduleToIso(nineAm, 'UTC')).toBe('2026-12-01T09:00:00.000Z')
+    expect(scheduleToIso(nineAm, 'Australia/Sydney')).toBe('2026-11-30T22:00:00.000Z')
+  })
+
+  it('follows daylight saving time', () => {
+    expect(scheduleToIso(dayjs('2026-07-01T09:00:00'), 'America/Edmonton')).toBe(
+      '2026-07-01T15:00:00.000Z',
+    )
+  })
+})
+
+const base: CleaningJobFormValues = {
+  schedule: dayjs('2026-12-01T09:00:00'),
+  company_id: 'co1',
+  cleaning_type_ids: ['ct1', 'ct2'],
+  est_hours: 3,
+  rate: 150,
+}
+
+describe('buildCreateJobPayload: existing client', () => {
+  it('sends ids for the client, contact and property', () => {
+    expect(
+      buildCreateJobPayload(
+        {
+          ...base,
+          client_id: 'cl1',
+          contact_id: 'k1',
+          property_id: 'p1',
+          cleaner_ids: ['z1'],
+          notes: '  Bring ladder ',
+        },
+        'America/Edmonton',
+      ),
+    ).toEqual({
+      schedule: '2026-12-01T16:00:00.000Z',
+      company_id: 'co1',
+      cleaning_type_ids: ['ct1', 'ct2'],
+      est_hours: 3,
+      rate: 150,
+      notes: 'Bring ladder',
+      cleaner_ids: ['z1'],
+      client: { id: 'cl1' },
+      contact: { id: 'k1' },
+      property: { id: 'p1' },
+    })
+  })
+
+  it('sends no cleaners and null notes when none were given', () => {
+    const payload = buildCreateJobPayload(
+      { ...base, client_id: 'cl1', contact_id: 'k1', property_id: 'p1', notes: '   ' },
+      'UTC',
+    )
+    expect(payload.cleaner_ids).toEqual([])
+    expect(payload.notes).toBeNull()
+  })
+
+  it('ignores typed-in new client values that are left over', () => {
+    const payload = buildCreateJobPayload(
+      {
+        ...base,
+        client_id: 'cl1',
+        contact_id: 'k1',
+        property_id: 'p1',
+        new_contact: { contact_no: '555-0000' },
+      },
+      'UTC',
+    )
+    expect(payload.client).toEqual({ id: 'cl1' })
+    expect(payload.contact).toEqual({ id: 'k1' })
+  })
+})
+
+describe('buildCreateJobPayload: new client', () => {
+  it('sends the client name, contact and property, trimmed, with blanks as null', () => {
+    const payload = buildCreateJobPayload(
+      {
+        ...base,
+        new_client: { first_name: ' Nia ', last_name: ' Fox ' },
+        new_contact: { contact_no: '555-0199' },
+        new_property: {
+          property_type_id: 'pt1',
+          sqft: 1200,
+          address_line_1: ' 9 New St ',
+          address_line_2: '  ',
+          city: 'Edmonton',
+          province_state: 'AB',
+          postal_code: 'T5J 0N3',
+          country_code: 'ca',
+          parking_instructions: '',
+        },
+      },
+      'UTC',
+    )
+    expect(payload.client).toEqual({ name: 'Nia Fox' })
+    expect(payload.contact).toEqual({
+      first_name: 'Nia',
+      last_name: 'Fox',
+      contact_no: '555-0199',
+    })
+    expect(payload.property).toEqual({
+      property_type_id: 'pt1',
+      sqft: 1200,
+      address_line_1: '9 New St',
+      address_line_2: null,
+      city: 'Edmonton',
+      province_state: 'AB',
+      postal_code: 'T5J 0N3',
+      country_code: 'CA',
+      parking_instructions: null,
+    })
+  })
+})
+
+describe('buildCreateJobPayload: incomplete form', () => {
+  it('throws when a required value is missing', () => {
+    expect(() => buildCreateJobPayload({ ...base, client_id: 'cl1' }, 'UTC')).toThrow(
+      'Missing contact',
+    )
+    expect(() =>
+      buildCreateJobPayload({ ...base, company_id: undefined, client_id: 'cl1' }, 'UTC'),
+    ).toThrow('Missing company')
+    expect(() =>
+      buildCreateJobPayload(
+        {
+          ...base,
+          new_client: { first_name: 'Nia' },
+          new_contact: { contact_no: '555-0199' },
+          new_property: {},
+        },
+        'UTC',
+      ),
+    ).toThrow('Missing last name')
+  })
+})
