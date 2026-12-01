@@ -249,14 +249,14 @@ isOneToOne: false
                   ]
                 },"cleaning_statuses": {
                   Row: {
-                    "color_motif": string,"id": string,"name": string
+                    "color_motif": string,"id": string,"name": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"id"?: string,"name": string
+                    "color_motif"?: string,"id"?: string,"name": string,"sort_order"?: number
                   }
                   Update: {
-                    "color_motif"?: string,"id"?: string,"name"?: string
+                    "color_motif"?: string,"id"?: string,"name"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
