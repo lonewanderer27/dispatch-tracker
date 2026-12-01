@@ -75,3 +75,29 @@ test('sort order column is visible and table sorts by it by default', async ({ p
   const firstStatusNameCell = page.locator('tbody tr.ant-table-row').first().locator('td').nth(1)
   await expect(firstStatusNameCell).toContainText('Booked')
 })
+
+test('Reorder shows Save and Cancel, and Cancel restores the saved order', async ({ page }) => {
+  await gotoList(page)
+  const names = page.locator('tbody tr.ant-table-row td:nth-child(2)')
+  const before = await names.allTextContents()
+  expect(before.length).toBeGreaterThan(1)
+
+  await page.getByRole('button', { name: /reorder/i }).click()
+  await expect(page.getByRole('button', { name: /save/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /cancel/i })).toBeVisible()
+
+  // Keyboard drag: focus the first row, lift it, move it down one slot and drop it.
+  const firstRow = page.locator('tbody tr.ant-table-row').first()
+  await firstRow.focus()
+  // dnd-kit attaches its key listeners on the next tick, so pause between presses.
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('ArrowDown')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Space')
+  await expect(names.first()).not.toHaveText(before[0] ?? '')
+
+  await page.getByRole('button', { name: /cancel/i }).click()
+  await expect(page.getByRole('button', { name: /reorder/i })).toBeVisible()
+  expect(await names.allTextContents()).toEqual(before)
+})
