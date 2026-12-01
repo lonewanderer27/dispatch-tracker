@@ -38,107 +38,121 @@ export function CleaningJobCreate() {
       <Form
         form={form}
         layout="vertical"
-        style={{ maxWidth: 1200 }}
+        style={{ maxWidth: 1600 }}
         onValuesChange={(changed: Partial<CleaningJobFormValues>) => {
           // setFieldsValue does not call onValuesChange again, so this cannot loop.
           const current = form.getFieldsValue(true) as Partial<CleaningJobFormValues>
           form.setFieldsValue(dependentFieldsToClear(changed, current))
         }}
       >
-        <Divider orientation="left" orientationMargin={0}>
-          When and what
-        </Divider>
+        {/* Two columns only at xxl (1600px and up); below that everything stacks, cleaners last. */}
         <Row gutter={[24, 0]}>
-          <Col {...FIELD_COL}>
-            <Form.Item
-              label="Date and time"
-              name="schedule"
-              extra={`Times are in ${timeZone}.`}
-              rules={[{ required: true, message: 'Choose the date and time' }]}
-            >
-              <DatePicker
-                showTime={{ minuteStep: 15 }}
-                format="ddd D MMM YYYY, h:mm A"
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-          <Col {...FIELD_COL}>
-            <Form.Item
-              label="Company"
-              name="company_id"
-              rules={[{ required: true, message: 'Choose a company' }]}
-            >
-              <Select {...companySelectProps} placeholder="Company" />
-            </Form.Item>
-          </Col>
-          <Col {...FIELD_COL}>
-            <Form.Item
-              label="Cleaning type"
-              name="cleaning_type_ids"
-              rules={[{ required: true, message: 'Choose at least one cleaning type' }]}
-            >
-              <Select {...cleaningTypeSelectProps} mode="multiple" placeholder="Cleaning type" />
-            </Form.Item>
-          </Col>
-        </Row>
+          <Col xs={24} xxl={15}>
+            <Divider orientation="left" orientationMargin={0}>
+              When and what
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Date and time"
+                  name="schedule"
+                  extra={`Times are in ${timeZone}.`}
+                  rules={[{ required: true, message: 'Choose the date and time' }]}
+                >
+                  <DatePicker
+                    showTime={{ minuteStep: 15 }}
+                    format="ddd D MMM YYYY, h:mm A"
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Company"
+                  name="company_id"
+                  rules={[{ required: true, message: 'Choose a company' }]}
+                >
+                  <Select {...companySelectProps} placeholder="Company" />
+                </Form.Item>
+              </Col>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Cleaning type"
+                  name="cleaning_type_ids"
+                  rules={[{ required: true, message: 'Choose at least one cleaning type' }]}
+                >
+                  <Select
+                    {...cleaningTypeSelectProps}
+                    mode="multiple"
+                    placeholder="Cleaning type"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
 
-        <Divider orientation="left" orientationMargin={0}>
-          Client
-        </Divider>
-        <Row gutter={[24, 0]}>
-          <ClientContactPropertyFields form={form} companyId={companyId} />
-        </Row>
+            <Divider orientation="left" orientationMargin={0}>
+              Client
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <ClientContactPropertyFields form={form} companyId={companyId} />
+            </Row>
 
-        <Divider orientation="left" orientationMargin={0}>
-          Job details
-        </Divider>
-        <Row gutter={[24, 0]}>
-          <Col {...FIELD_COL}>
-            <Form.Item
-              label="Estimated hours"
-              name="est_hours"
-              rules={[{ required: true, type: 'number', min: 1, message: 'Enter at least 1 hour' }]}
-            >
-              <InputNumber min={1} precision={0} style={{ width: '100%' }} />
-            </Form.Item>
+            <Divider orientation="left" orientationMargin={0}>
+              Job details
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Estimated hours"
+                  name="est_hours"
+                  rules={[
+                    { required: true, type: 'number', min: 1, message: 'Enter at least 1 hour' },
+                  ]}
+                >
+                  <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Rate (CAD)"
+                  name="rate"
+                  rules={[{ required: true, type: 'number', min: 0, message: 'Enter the rate' }]}
+                >
+                  <InputNumber min={0} precision={2} prefix="$" style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+              <Col span={24}>
+                <Form.Item
+                  label="Notes"
+                  name="notes"
+                  rules={[{ max: 2000, message: 'Keep it under 2000 characters' }]}
+                >
+                  <Input.TextArea rows={3} placeholder="Optional" />
+                </Form.Item>
+              </Col>
+            </Row>
           </Col>
-          <Col {...FIELD_COL}>
-            <Form.Item
-              label="Rate (CAD)"
-              name="rate"
-              rules={[{ required: true, type: 'number', min: 0, message: 'Enter the rate' }]}
-            >
-              <InputNumber min={0} precision={2} prefix="$" style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-          <Col span={24}>
-            <Form.Item
-              label="Notes"
-              name="notes"
-              rules={[{ max: 2000, message: 'Keep it under 2000 characters' }]}
-            >
-              <Input.TextArea rows={3} placeholder="Optional" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Divider orientation="left" orientationMargin={0}>
-          Cleaners (optional)
-        </Divider>
-        <Row gutter={[24, 0]}>
-          <Col span={24}>
-            <Form.Item
-              label="Assign cleaners"
-              name="cleaner_ids"
-              extra={
-                companyName
-                  ? `Shows the cleaners who work for ${companyName}.`
-                  : 'Choose a company first.'
-              }
-            >
-              <CleanerAssignment companyId={companyId} />
-            </Form.Item>
+          <Col xs={24} xxl={9}>
+            <div style={{ position: 'sticky', top: 24 }}>
+              <Divider orientation="left" orientationMargin={0}>
+                Cleaners (optional)
+              </Divider>
+              <Row gutter={[24, 0]}>
+                <Col span={24}>
+                  <Form.Item
+                    label="Assign cleaners"
+                    name="cleaner_ids"
+                    extra={
+                      companyName
+                        ? `Shows the cleaners who work for ${companyName}.`
+                        : 'Choose a company first.'
+                    }
+                  >
+                    <CleanerAssignment companyId={companyId} />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
           </Col>
         </Row>
       </Form>
