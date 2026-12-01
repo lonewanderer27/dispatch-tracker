@@ -5,6 +5,7 @@ import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refined
 import { App, Select, Space, Table, Typography } from 'antd'
 import type { CleanerCompanyLink, CleanerWithCompanies, Company } from '@/types/db'
 import { CompanyTag } from '@/shared/company/CompanyTag'
+import { CLEANER_SORT } from '@/shared/cleaner/cleanerOrder'
 import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
 import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/companyFilter'
@@ -28,7 +29,7 @@ export function CleanerList() {
     onSearch: (values: SearchValues) =>
       searchFilters(values.q, ['first_name', 'middle_name', 'last_name']),
     meta: { select: '*, company_cleaners(id, company_id, companies(name, color_motif))' },
-    sorters: { initial: [{ field: 'last_name', order: 'asc' }] },
+    sorters: { initial: [...CLEANER_SORT] },
   })
   const { result: companies } = useList<Company>({
     resource: 'companies',
