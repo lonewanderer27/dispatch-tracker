@@ -32,7 +32,7 @@ describe('accessControlProvider', () => {
     expect(signedOut.can).toBe(false)
   })
 
-  it.each(['clients', 'contacts', 'cleaners', 'company_cleaners'])(
+  it.each(['clients', 'contacts', 'cleaners', 'company_cleaners', 'cleaning_jobs'])(
     'lets a User read %s without asking who they are',
     async (resource) => {
       getIdentity.mockClear()
@@ -42,7 +42,7 @@ describe('accessControlProvider', () => {
     },
   )
 
-  it.each(['clients', 'contacts', 'cleaners', 'company_cleaners'])(
+  it.each(['clients', 'contacts', 'cleaners', 'company_cleaners', 'cleaning_jobs'])(
     'lets an Admin change %s',
     async (resource) => {
       getIdentity.mockResolvedValue({ id: 'u3', roleId: ADMIN_ROLE_ID })
@@ -52,7 +52,7 @@ describe('accessControlProvider', () => {
     },
   )
 
-  it.each(['clients', 'contacts', 'cleaners', 'company_cleaners'])(
+  it.each(['clients', 'contacts', 'cleaners', 'company_cleaners', 'cleaning_jobs'])(
     'denies a User changing %s',
     async (resource) => {
       getIdentity.mockResolvedValue({ id: 'u2', roleId: USER_ROLE_ID })
