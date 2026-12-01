@@ -16,9 +16,15 @@ export interface CleaningJobFormValues {
 /** Column span for each field: three across from lg, two from md, one below. */
 export const FIELD_COL = { xs: 24, md: 12, lg: 8 } as const
 
-/** A contact's name as shown in a select. */
-export function contactLabel(contact: { first_name: string; last_name: string }): string {
-  return `${contact.first_name} ${contact.last_name}`
+/** A contact's name and phone number as shown in a select. The number is skipped when blank. */
+export function contactLabel(contact: {
+  first_name: string
+  last_name: string
+  contact_no: string
+}): string {
+  const name = `${contact.first_name} ${contact.last_name}`
+  const phone = contact.contact_no.trim()
+  return phone === '' ? name : `${name} · ${phone}`
 }
 
 /** A property's address as shown in a select. Blank parts are skipped. */

@@ -1,4 +1,4 @@
-import { useSelect } from '@refinedev/antd'
+import type { CrudFilters } from '@refinedev/core'
 import { Col, Form, Select, type FormInstance } from 'antd'
 import {
   contactLabel,
@@ -6,6 +6,7 @@ import {
   propertyLabel,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/createJobForm'
+import { useInfiniteSelect } from '@/features/cleaning-jobs/useInfiniteSelect'
 import type { Client, Contact, Tables } from '@/types/db'
 
 interface Props {
@@ -14,49 +15,68 @@ interface Props {
   companyId: string | undefined
 }
 
+function clientLabel(client: Client): string {
+  return client.name
+}
+
+function clientSearch(text: string): CrudFilters {
+  return text ? [{ field: 'name', operator: 'contains', value: text }] : []
+}
+
+// The label is built from two columns, so Refine has no single field to search. Match either name.
+function contactSearch(text: string): CrudFilters {
+  return text
+    ? [
+        {
+          operator: 'or',
+          value: [
+            { field: 'first_name', operator: 'contains', value: text },
+            { field: 'last_name', operator: 'contains', value: text },
+          ],
+        },
+      ]
+    : []
+}
+
+function propertySearch(text: string): CrudFilters {
+  return text ? [{ field: 'address_line_1', operator: 'contains', value: text }] : []
+}
+
 /**
  * Client, Contact and Property. Contact and Property are disabled until a client is chosen, and
- * then list only that client's records.
+ * then list only that client's records. Each list loads more records as the user scrolls.
  */
 export function ClientContactPropertyFields({ form, companyId }: Props) {
   const clientId = Form.useWatch('client_id', form)
+  const contactId = Form.useWatch('contact_id', form)
+  const propertyId = Form.useWatch('property_id', form)
 
-  const { selectProps: clientSelectProps } = useSelect<Client>({
+  const { selectProps: clientSelectProps } = useInfiniteSelect<Client>({
     resource: 'clients',
-    optionLabel: 'name',
-    optionValue: 'id',
+    permanentFilters: companyId ? [{ field: 'company_id', operator: 'eq', value: companyId }] : [],
     sorters: [{ field: 'name', order: 'asc' }],
-    filters: companyId ? [{ field: 'company_id', operator: 'eq', value: companyId }] : [],
+    label: clientLabel,
+    searchFilters: clientSearch,
+    selectedId: clientId,
+    enabled: true,
   })
-  const { selectProps: contactSelectProps } = useSelect<Contact>({
+  const { selectProps: contactSelectProps } = useInfiniteSelect<Contact>({
     resource: 'contacts',
-    optionLabel: contactLabel,
-    optionValue: 'id',
+    permanentFilters: clientId ? [{ field: 'client_id', operator: 'eq', value: clientId }] : [],
     sorters: [{ field: 'last_name', order: 'asc' }],
-    filters: clientId ? [{ field: 'client_id', operator: 'eq', value: clientId }] : [],
-    queryOptions: { enabled: Boolean(clientId) },
-    // The label is built from two columns, so Refine has no single field to search. Match either name.
-    onSearch: (value) =>
-      value
-        ? [
-            {
-              operator: 'or',
-              value: [
-                { field: 'first_name', operator: 'contains', value },
-                { field: 'last_name', operator: 'contains', value },
-              ],
-            },
-          ]
-        : [],
+    label: contactLabel,
+    searchFilters: contactSearch,
+    selectedId: contactId,
+    enabled: Boolean(clientId),
   })
-  const { selectProps: propertySelectProps } = useSelect<Tables<'properties'>>({
+  const { selectProps: propertySelectProps } = useInfiniteSelect<Tables<'properties'>>({
     resource: 'properties',
-    optionLabel: propertyLabel,
-    optionValue: 'id',
+    permanentFilters: clientId ? [{ field: 'client_id', operator: 'eq', value: clientId }] : [],
     sorters: [{ field: 'address_line_1', order: 'asc' }],
-    filters: clientId ? [{ field: 'client_id', operator: 'eq', value: clientId }] : [],
-    queryOptions: { enabled: Boolean(clientId) },
-    onSearch: (value) => (value ? [{ field: 'address_line_1', operator: 'contains', value }] : []),
+    label: propertyLabel,
+    searchFilters: propertySearch,
+    selectedId: propertyId,
+    enabled: Boolean(clientId),
   })
 
   return (
@@ -67,7 +87,7 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
           name="client_id"
           rules={[{ required: true, message: 'Choose a client' }]}
         >
-          <Select {...clientSelectProps} placeholder="Search client by name" />
+          <Select {...clientSelectProps} allowClear placeholder="Search client by name" />
         </Form.Item>
       </Col>
       <Col {...FIELD_COL}>
@@ -78,6 +98,7 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
         >
           <Select
             {...contactSelectProps}
+            allowClear
             disabled={!clientId}
             placeholder={clientId ? 'Search contact' : 'Choose a client first'}
           />
@@ -91,6 +112,7 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
         >
           <Select
             {...propertySelectProps}
+            allowClear
             disabled={!clientId}
             placeholder={clientId ? 'Search property' : 'Choose a client first'}
           />

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
 
 const useSelect = vi.fn()
+const useInfiniteList = vi.fn()
 
 vi.mock('@refinedev/antd', () => ({
   Create: ({ children, title }: { children: ReactNode; title?: string }) => (
@@ -16,7 +17,10 @@ vi.mock('@refinedev/antd', () => ({
   useSelect: (args: unknown) => useSelect(args) as unknown,
 }))
 // Not used yet; T3C-F47 adds a cleaner list that reads through useList.
-vi.mock('@refinedev/core', () => ({ useList: () => ({ result: { data: [] } }) }))
+vi.mock('@refinedev/core', () => ({
+  useList: () => ({ result: { data: [] } }),
+  useInfiniteList: (args: unknown) => useInfiniteList(args) as unknown,
+}))
 vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({
     timeZone: 'America/Edmonton',
@@ -26,33 +30,55 @@ vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
   }),
 }))
 
-const OPTIONS: Record<string, { label: string; value: string }[]> = {
+// Company and cleaning type still use useSelect.
+const SELECT_OPTIONS: Record<string, { label: string; value: string }[]> = {
   companies: [
     { label: 'The Tidy Team', value: 'co1' },
     { label: 'Total Home Care', value: 'co2' },
   ],
   cleaning_types: [{ label: 'Deep', value: 'ct1' }],
-  clients: [{ label: 'Xavier Ashby', value: 'cl1' }],
-  contacts: [{ label: 'Pat Lee', value: 'k1' }],
-  properties: [{ label: '12 Maple Ridge Crescent, Edmonton, AB', value: 'p1' }],
 }
 
-interface SelectArgs {
+// Records for the infinite lists. The label functions read these fields.
+const RECORDS: Record<string, object[]> = {
+  clients: [{ id: 'cl1', name: 'Xavier Ashby' }],
+  contacts: [{ id: 'k1', first_name: 'Pat', last_name: 'Lee', contact_no: '780-555-0100' }],
+  properties: [
+    {
+      id: 'p1',
+      address_line_1: '12 Maple Ridge Crescent',
+      address_line_2: null,
+      city: 'Edmonton',
+      province_state: 'AB',
+    },
+  ],
+}
+
+interface ListArgs {
   resource: string
   filters?: unknown
   queryOptions?: { enabled?: boolean }
 }
 
-function lastArgsFor(resource: string): SelectArgs | undefined {
-  return useSelect.mock.calls
-    .map(([args]) => args as SelectArgs)
+function lastListArgsFor(resource: string): ListArgs | undefined {
+  return useInfiniteList.mock.calls
+    .map(([args]) => args as ListArgs)
     .filter((args) => args.resource === resource)
     .at(-1)
 }
 
 beforeEach(() => {
   useSelect.mockImplementation((args: { resource: string }) => ({
-    selectProps: { options: OPTIONS[args.resource] ?? [], showSearch: true },
+    selectProps: { options: SELECT_OPTIONS[args.resource] ?? [], showSearch: true },
+  }))
+  useInfiniteList.mockImplementation((args: { resource: string }) => ({
+    query: {
+      data: { pages: [{ data: RECORDS[args.resource] ?? [] }] },
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isFetching: false,
+      fetchNextPage: vi.fn(),
+    },
   }))
 })
 
@@ -96,23 +122,23 @@ describe('CleaningJobCreate', () => {
     })
     expect(screen.getByLabelText('Property')).toBeEnabled()
     const expected = [{ field: 'client_id', operator: 'eq', value: 'cl1' }]
-    expect(lastArgsFor('contacts')?.filters).toEqual(expected)
-    expect(lastArgsFor('properties')?.filters).toEqual(expected)
-    expect(lastArgsFor('contacts')?.queryOptions?.enabled).toBe(true)
+    expect(lastListArgsFor('contacts')?.filters).toEqual(expected)
+    expect(lastListArgsFor('properties')?.filters).toEqual(expected)
+    expect(lastListArgsFor('contacts')?.queryOptions?.enabled).toBe(true)
   })
 
   it('does not load contacts or properties before a client is chosen', () => {
     render(<CleaningJobCreate />)
-    expect(lastArgsFor('contacts')?.queryOptions?.enabled).toBe(false)
-    expect(lastArgsFor('properties')?.queryOptions?.enabled).toBe(false)
+    expect(lastListArgsFor('contacts')?.queryOptions?.enabled).toBe(false)
+    expect(lastListArgsFor('properties')?.queryOptions?.enabled).toBe(false)
   })
 
   it('lists only the clients of the chosen company', async () => {
     render(<CleaningJobCreate />)
-    expect(lastArgsFor('clients')?.filters).toEqual([])
+    expect(lastListArgsFor('clients')?.filters).toEqual([])
     await choose('Company', 'The Tidy Team')
     await vi.waitFor(() => {
-      expect(lastArgsFor('clients')?.filters).toEqual([
+      expect(lastListArgsFor('clients')?.filters).toEqual([
         { field: 'company_id', operator: 'eq', value: 'co1' },
       ])
     })
@@ -130,5 +156,38 @@ describe('CleaningJobCreate', () => {
       expect(screen.getByLabelText('Contact')).toBeDisabled()
     })
     expect(screen.getByLabelText('Property')).toBeDisabled()
+  })
+
+  it('unselects a client with the clear button, which also clears Contact and Property', async () => {
+    render(<CleaningJobCreate />)
+    await choose('Client', 'Xavier Ashby')
+    await vi.waitFor(() => {
+      expect(screen.getByLabelText('Contact')).toBeEnabled()
+    })
+    const clientField = screen.getByLabelText('Client').closest('.ant-select')
+    const clear = clientField?.querySelector('.ant-select-clear')
+    if (!clear) throw new Error('clear button not found')
+    await userEvent.click(clear)
+    await vi.waitFor(() => {
+      expect(screen.getByLabelText('Contact')).toBeDisabled()
+    })
+    expect(screen.getByLabelText('Property')).toBeDisabled()
+    expect(screen.getByText('Search client by name')).toBeInTheDocument()
+  })
+
+  it('sends the typed text to the server, and drops it when the dropdown closes', async () => {
+    render(<CleaningJobCreate />)
+    await userEvent.click(screen.getByLabelText('Client'))
+    await userEvent.type(screen.getByLabelText('Client'), 'Ash')
+    await vi.waitFor(() => {
+      expect(lastListArgsFor('clients')?.filters).toEqual([
+        { field: 'name', operator: 'contains', value: 'Ash' },
+      ])
+    })
+    // Click outside the select, which closes the dropdown the way a user does.
+    await userEvent.click(document.body)
+    await vi.waitFor(() => {
+      expect(lastListArgsFor('clients')?.filters).toEqual([])
+    })
   })
 })

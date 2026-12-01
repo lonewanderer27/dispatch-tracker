@@ -6,8 +6,16 @@ import {
 } from '@/features/cleaning-jobs/createJobForm'
 
 describe('contactLabel', () => {
-  it('joins first and last name', () => {
-    expect(contactLabel({ first_name: 'Xavier', last_name: 'Ashby' })).toBe('Xavier Ashby')
+  it('joins the name and the phone number', () => {
+    expect(
+      contactLabel({ first_name: 'Xavier', last_name: 'Ashby', contact_no: '780-555-0100' }),
+    ).toBe('Xavier Ashby · 780-555-0100')
+  })
+
+  it('shows only the name when the phone number is blank', () => {
+    expect(contactLabel({ first_name: 'Xavier', last_name: 'Ashby', contact_no: ' ' })).toBe(
+      'Xavier Ashby',
+    )
   })
 })
 
