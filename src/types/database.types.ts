@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"cleaning_jobs": {
                   Row: {
-                    "cleaners_needed": number,"cleaning_status_id": string,"client_id": string,"created_at": string,"description": string | null,"est_hours": number,"id": string,"pets": string | null,"property_id": string,"rate": number,"schedule": string
+                    "cleaners_needed": number,"cleaning_status_id": string,"client_id": string,"contact_id": string | null,"created_at": string,"description": string | null,"est_hours": number,"id": string,"pets": string | null,"property_id": string,"rate": number,"schedule": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cleaners_needed": number,"cleaning_status_id"?: string,"client_id": string,"created_at"?: string,"description"?: string | null,"est_hours": number,"id"?: string,"pets"?: string | null,"property_id": string,"rate": number,"schedule": string
+                    "cleaners_needed": number,"cleaning_status_id"?: string,"client_id": string,"contact_id"?: string | null,"created_at"?: string,"description"?: string | null,"est_hours": number,"id"?: string,"pets"?: string | null,"property_id": string,"rate": number,"schedule": string
                   }
                   Update: {
-                    "cleaners_needed"?: number,"cleaning_status_id"?: string,"client_id"?: string,"created_at"?: string,"description"?: string | null,"est_hours"?: number,"id"?: string,"pets"?: string | null,"property_id"?: string,"rate"?: number,"schedule"?: string
+                    "cleaners_needed"?: number,"cleaning_status_id"?: string,"client_id"?: string,"contact_id"?: string | null,"created_at"?: string,"description"?: string | null,"est_hours"?: number,"id"?: string,"pets"?: string | null,"property_id"?: string,"rate"?: number,"schedule"?: string
                   }
                   Relationships: [
                     {
@@ -238,6 +238,12 @@ isOneToOne: false
       columns: ["client_id"]
 isOneToOne: false
       referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cleaning_jobs_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "cleaning_jobs_property_id_fkey"
@@ -457,6 +463,9 @@ isOneToOne: false
                            },
 "create_and_assign_cleaners":
 { Args: { "p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: string
+                           },
+"create_cleaning_job":
+{ Args: { "p_payload": Json }; Returns: string
                            },
 "get_cleaners_for_cleaning_job_id":
 { Args: { "p_cleaning_job_id": string }; Returns: {
