@@ -3,7 +3,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(29);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -205,7 +205,84 @@ select throws_ok(
   null,
   'a cleaner who works for another company is rejected'
 );
+
+-- An existing client can get a new contact and a new property in the same call (0046).
+select lives_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-06T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case new contact",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"first_name": "Nia", "last_name": "Fox", "contact_no": "555-0199"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  'an Admin can add a new contact under an existing client'
+);
+
+select lives_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-07T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case new property",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 800,
+      "address_line_1": "44 Side St", "address_line_2": null, "city": "Edmonton",
+      "province_state": "AB", "postal_code": "T5J 0N3", "country_code": "CA",
+      "parking_instructions": null}
+  }'::jsonb)$$,
+  'an Admin can add a new property under an existing client'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-08T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case blank contact",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"first_name": " ", "last_name": "Fox", "contact_no": "555-0199"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '22023',
+  null,
+  'a new contact needs a name and a number'
+);
 reset role;
+
+-- The new contact and property are stored under the existing client, and the jobs use them.
+select is(
+  (select count(*) from public.contacts
+    where client_id = 'c1000000-0000-0000-0000-000000000001'
+      and first_name = 'Nia' and last_name = 'Fox' and contact_no = '555-0199'),
+  1::bigint,
+  'the new contact is stored under the existing client'
+);
+
+select is(
+  (select count(*) from public.cleaning_jobs j
+     join public.contacts c on c.id = j.contact_id
+    where j.description = 'case new contact' and c.client_id = 'c1000000-0000-0000-0000-000000000001'),
+  1::bigint,
+  'the job uses the new contact'
+);
+
+select is(
+  (select count(*) from public.properties
+    where client_id = 'c1000000-0000-0000-0000-000000000001' and address_line_1 = '44 Side St'),
+  1::bigint,
+  'the new property is stored under the existing client'
+);
+
+select is(
+  (select count(*) from public.cleaning_jobs j
+     join public.properties p on p.id = j.property_id
+    where j.description = 'case new property' and p.client_id = 'c1000000-0000-0000-0000-000000000001'),
+  1::bigint,
+  'the job uses the new property'
+);
 
 -- What the three good calls stored.
 select is(
