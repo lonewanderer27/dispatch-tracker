@@ -1,6 +1,6 @@
 import { EnvironmentOutlined } from '@ant-design/icons'
 import { useSelect } from '@refinedev/antd'
-import { Button, Col, Form, Input, InputNumber, Select, Tooltip } from 'antd'
+import { Button, Col, Form, Input, InputNumber, Select, Typography } from 'antd'
 import {
   FIELD_COL,
   newPropertyMapUrl,
@@ -23,6 +23,7 @@ export function NewPropertyFields() {
     optionLabel: 'name',
     optionValue: 'id',
     sorters: [{ field: 'name', order: 'asc' }],
+    pagination: { mode: 'off' },
   })
 
   return (
@@ -40,9 +41,17 @@ export function NewPropertyFields() {
         <Form.Item
           label="Square feet"
           name={['new_property', 'sqft']}
-          rules={[{ required: true, type: 'number', min: 0, message: 'Enter the square feet' }]}
+          rules={[
+            {
+              required: true,
+              type: 'number',
+              min: 1,
+              max: 1000000,
+              message: 'Enter square feet from 1 to 1,000,000',
+            },
+          ]}
         >
-          <InputNumber min={0} style={{ width: '100%' }} />
+          <InputNumber min={1} max={1000000} style={{ width: '100%' }} />
         </Form.Item>
       </Col>
       <Col {...FIELD_COL}>
@@ -118,20 +127,21 @@ export function NewPropertyFields() {
       </Col>
       <Col span={24}>
         <Form.Item>
-          <Tooltip title={mapUrl ? undefined : 'Fill in the address to preview'}>
-            {/* A disabled button swallows hover, so the tooltip sits on a wrapper. */}
-            <span>
-              <Button
-                icon={<EnvironmentOutlined />}
-                disabled={!mapUrl}
-                onClick={() => {
-                  if (mapUrl) window.open(mapUrl, '_blank', 'noopener,noreferrer')
-                }}
-              >
-                Preview in Google Maps
-              </Button>
-            </span>
-          </Tooltip>
+          <Button
+            icon={<EnvironmentOutlined />}
+            disabled={!mapUrl}
+            onClick={() => {
+              if (mapUrl) window.open(mapUrl, '_blank', 'noopener,noreferrer')
+            }}
+          >
+            Preview in Google Maps
+          </Button>
+          {/* Visible text, not a tooltip: a disabled button cannot be reached by keyboard. */}
+          {mapUrl ? null : (
+            <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
+              Fill in the address to preview.
+            </Typography.Paragraph>
+          )}
         </Form.Item>
       </Col>
       <Col span={24}>
