@@ -1,7 +1,11 @@
 import dayjs, { type Dayjs } from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
-import type { CleaningJobFormValues } from '@/features/cleaning-jobs/createJobForm'
+import type {
+  CleaningJobFormValues,
+  NewContactValues,
+  NewPropertyValues,
+} from '@/features/cleaning-jobs/createJobForm'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -77,11 +81,19 @@ export function buildCreateJobPayload(
   }
 
   if (values.new_client === undefined) {
+    // Existing client. A typed-in contact or property (New contact / New property) is created under
+    // the client; otherwise the chosen one is sent by id.
     return {
       ...base,
       client: { id: need(values.client_id, 'client') },
-      contact: { id: need(values.contact_id, 'contact') },
-      property: { id: need(values.property_id, 'property') },
+      contact:
+        values.new_contact === undefined
+          ? { id: need(values.contact_id, 'contact') }
+          : contactDetails(values.new_contact),
+      property:
+        values.new_property === undefined
+          ? { id: need(values.property_id, 'property') }
+          : propertyDetails(values.new_property),
     }
   }
 
@@ -99,16 +111,44 @@ export function buildCreateJobPayload(
       last_name: lastName,
       contact_no: trimmed(contact.contact_no, 'contact number'),
     },
-    property: {
-      property_type_id: need(property.property_type_id, 'property type'),
-      sqft: need(property.sqft, 'square feet'),
-      address_line_1: trimmed(property.address_line_1, 'address line 1'),
-      address_line_2: blankToNull(property.address_line_2),
-      city: trimmed(property.city, 'city'),
-      province_state: trimmed(property.province_state, 'province or state'),
-      postal_code: trimmed(property.postal_code, 'postal code'),
-      country_code: trimmed(property.country_code, 'country code').toUpperCase(),
-      parking_instructions: blankToNull(property.parking_instructions),
-    },
+    property: propertyDetails(property),
+  }
+}
+
+/** A typed-in contact's name and number, trimmed. */
+function contactDetails(contact: NewContactValues): {
+  first_name: string
+  last_name: string
+  contact_no: string
+} {
+  return {
+    first_name: trimmed(contact.first_name, 'first name'),
+    last_name: trimmed(contact.last_name, 'last name'),
+    contact_no: trimmed(contact.contact_no, 'contact number'),
+  }
+}
+
+/** A typed-in property's address and details, trimmed; blanks become null where optional. */
+function propertyDetails(property: NewPropertyValues): {
+  property_type_id: string
+  sqft: number
+  address_line_1: string
+  address_line_2: string | null
+  city: string
+  province_state: string
+  postal_code: string
+  country_code: string
+  parking_instructions: string | null
+} {
+  return {
+    property_type_id: need(property.property_type_id, 'property type'),
+    sqft: need(property.sqft, 'square feet'),
+    address_line_1: trimmed(property.address_line_1, 'address line 1'),
+    address_line_2: blankToNull(property.address_line_2),
+    city: trimmed(property.city, 'city'),
+    province_state: trimmed(property.province_state, 'province or state'),
+    postal_code: trimmed(property.postal_code, 'postal code'),
+    country_code: trimmed(property.country_code, 'country code').toUpperCase(),
+    parking_instructions: blankToNull(property.parking_instructions),
   }
 }

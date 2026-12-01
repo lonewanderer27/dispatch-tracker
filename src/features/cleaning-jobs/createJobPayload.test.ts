@@ -63,19 +63,52 @@ describe('buildCreateJobPayload: existing client', () => {
     expect(payload.notes).toBeNull()
   })
 
-  it('ignores typed-in new client values that are left over', () => {
+  it('sends a typed-in new contact and property under the existing client', () => {
     const payload = buildCreateJobPayload(
       {
         ...base,
         client_id: 'cl1',
-        contact_id: 'k1',
-        property_id: 'p1',
-        new_contact: { contact_no: '555-0000' },
+        new_contact: { first_name: ' Nia ', last_name: 'Fox ', contact_no: ' 555-0199 ' },
+        new_property: {
+          property_type_id: 'pt1',
+          sqft: 800,
+          address_line_1: ' 44 Side St ',
+          address_line_2: '',
+          city: 'Edmonton',
+          province_state: 'AB',
+          postal_code: 'T5J 0N3',
+          country_code: 'ca',
+          parking_instructions: ' Gate 4 ',
+        },
       },
       'UTC',
     )
     expect(payload.client).toEqual({ id: 'cl1' })
+    expect(payload.contact).toEqual({
+      first_name: 'Nia',
+      last_name: 'Fox',
+      contact_no: '555-0199',
+    })
+    expect(payload.property).toEqual({
+      property_type_id: 'pt1',
+      sqft: 800,
+      address_line_1: '44 Side St',
+      address_line_2: null,
+      city: 'Edmonton',
+      province_state: 'AB',
+      postal_code: 'T5J 0N3',
+      country_code: 'CA',
+      parking_instructions: 'Gate 4',
+    })
+  })
+
+  it('sends the chosen contact and property by id when no new ones are typed', () => {
+    const payload = buildCreateJobPayload(
+      { ...base, client_id: 'cl1', contact_id: 'k1', property_id: 'p1' },
+      'UTC',
+    )
     expect(payload.contact).toEqual({ id: 'k1' })
+    expect(payload.property).toEqual({ id: 'p1' })
   })
 })
 
