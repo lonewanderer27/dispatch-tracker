@@ -2,7 +2,7 @@
 
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked. Stage explicit paths only.
 
-> **Run order for the Create Cleaning Job tickets: F45 → F46 → F47 → F48.** This plan is **first** and needs nothing before it. F46, F47 and F48 each need the one before them to be done (committed on the same branch or merged). Do not start F46 until every Gate in this plan passes.
+> **Branching for the Create Cleaning Job tickets: one ticket, one branch, one PR, in order F45 → F46 → F47 → F48.** This plan is **first** and needs nothing before it. Each later ticket starts from `main` after the previous ticket's PR is merged. Do not start F46 until this plan's PR is merged.
 
 ## Why
 
@@ -58,7 +58,7 @@ Out of scope for this ticket: saving to the database (T3C-F48), cleaner selectio
 
 ```bash
 git switch main
-git switch -c feat/T3C-F45-F46-F47-F48-Create-Cleaning-Job
+git switch -c feat/T3C-F45-Create-Cleaning-Job-Existing-Clients
 git status --short
 ```
 
@@ -658,11 +658,11 @@ pnpm exec prettier --check src/features/cleaning-jobs src/app/providers
 
 ## Rollback
 
-Code only, no migration. If the branch was never pushed: `git switch main && git branch -D feat/T3C-F45-F46-F47-F48-Create-Cleaning-Job`. If pushed, `git revert` the commits.
+Code only, no migration. If the branch was never pushed: `git switch main && git branch -D feat/T3C-F45-Create-Cleaning-Job-Existing-Clients`. If pushed, `git revert` the commits.
 
 ## Conventional commits
 
-Branch: `feat/T3C-F45-F46-F47-F48-Create-Cleaning-Job` (one branch for the four tickets, one commit group per ticket, in plan order).
+Branch: `feat/T3C-F45-Create-Cleaning-Job-Existing-Clients` (one branch and one PR for this ticket, cut from `main`).
 
 1. `feat(web): add create cleaning job form helpers`
    Stage: `src/features/cleaning-jobs/createJobForm.ts`, `src/features/cleaning-jobs/createJobForm.test.ts`
@@ -683,4 +683,4 @@ Branch: `feat/T3C-F45-F46-F47-F48-Create-Cleaning-Job` (one branch for the four 
 
 Commit 2 builds only after Step 3 and 4 and 6 and 7 exist; the page test (commit 3) is a separate commit that follows. The suites are green at every commit because the test file arrives after the code it covers.
 
-PR title (for the whole branch, set when F48 is done): `feat(web): create cleaning jobs from the Cleaning Jobs screen`
+PR title (this ticket's PR): `feat(web): add the create cleaning job screen for existing clients`
