@@ -21,6 +21,10 @@ vi.mock('@refinedev/core', () => ({
   useList: () => ({ result: { data: [] } }),
   useInfiniteList: (args: unknown) => useInfiniteList(args) as unknown,
 }))
+vi.mock('@/features/cleaning-jobs/hooks', () => ({
+  useCreateCleaningJob: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({
     timeZone: 'America/Edmonton',
@@ -106,12 +110,11 @@ describe('CleaningJobCreate', () => {
     expect(screen.getByText('Times are in America/Edmonton.')).toBeInTheDocument()
   })
 
-  it('starts with Contact and Property disabled and no Save button', () => {
+  it('starts with Contact and Property disabled', () => {
     render(<CleaningJobCreate />)
     expect(screen.getByLabelText('Contact')).toBeDisabled()
     expect(screen.getByLabelText('Property')).toBeDisabled()
     expect(screen.getByLabelText('Client')).toBeEnabled()
-    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument()
   })
 
   it('enables Contact and Property once a client is chosen, and limits them to that client', async () => {

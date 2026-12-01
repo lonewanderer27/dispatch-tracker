@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Create, useSelect } from '@refinedev/antd'
-import { Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
+import { App, Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
+import { useNavigate } from 'react-router'
 import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
 import {
@@ -7,12 +9,31 @@ import {
   FIELD_COL,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/createJobForm'
+import { buildCreateJobPayload } from '@/features/cleaning-jobs/createJobPayload'
+import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks'
 import { usePreferredTimeZone } from '@/features/cleaning-jobs/usePreferredTimeZone'
 import type { CleaningType, Company } from '@/types/db'
 
 export function CleaningJobCreate() {
   const [form] = Form.useForm<CleaningJobFormValues>()
   const { timeZone } = usePreferredTimeZone()
+  const navigate = useNavigate()
+  // Static message.error does not render under React 19; use the App instance (as CleanerCreate does).
+  const { message } = App.useApp()
+  const { mutate: createJob, isPending } = useCreateCleaningJob()
+  // Save stays disabled until every field that has to be filled in is valid.
+  const formValues = Form.useWatch([], form)
+  const [canSave, setCanSave] = useState(false)
+  useEffect(() => {
+    form.validateFields({ validateOnly: true }).then(
+      () => {
+        setCanSave(true)
+      },
+      () => {
+        setCanSave(false)
+      },
+    )
+  }, [form, formValues])
   const companyId = Form.useWatch('company_id', form)
   const { selectProps: companySelectProps } = useSelect<Company>({
     resource: 'companies',
@@ -33,11 +54,31 @@ export function CleaningJobCreate() {
   })
 
   return (
-    // No Save button yet: saving arrives with T3C-F48.
-    <Create resource="cleaning_jobs" title="Create cleaning job" footerButtons={<></>}>
+    <Create
+      resource="cleaning_jobs"
+      title="Create cleaning job"
+      saveButtonProps={{
+        onClick: () => {
+          form.submit()
+        },
+        disabled: !canSave,
+        loading: isPending,
+      }}
+    >
       <Form
         form={form}
         layout="vertical"
+        onFinish={(values) => {
+          createJob(buildCreateJobPayload(values, timeZone), {
+            onSuccess: () => {
+              void message.success('Cleaning job created')
+              void navigate('/cleaning-jobs')
+            },
+            onError: (error) => {
+              void message.error(error.message)
+            },
+          })
+        }}
         style={{ maxWidth: 1600 }}
         onValuesChange={(changed: Partial<CleaningJobFormValues>) => {
           // setFieldsValue does not call onValuesChange again, so this cannot loop.
