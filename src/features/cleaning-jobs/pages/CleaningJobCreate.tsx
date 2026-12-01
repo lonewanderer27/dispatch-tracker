@@ -133,26 +133,24 @@ export function CleaningJobCreate() {
             </Row>
           </Col>
           <Col xs={24} xxl={9}>
-            <div style={{ position: 'sticky', top: 24 }}>
-              <Divider orientation="left" orientationMargin={0}>
-                Cleaners (optional)
-              </Divider>
-              <Row gutter={[24, 0]}>
-                <Col span={24}>
-                  <Form.Item
-                    label="Assign cleaners"
-                    name="cleaner_ids"
-                    extra={
-                      companyName
-                        ? `Shows the cleaners who work for ${companyName}.`
-                        : 'Choose a company first.'
-                    }
-                  >
-                    <CleanerAssignment companyId={companyId} />
-                  </Form.Item>
-                </Col>
-              </Row>
-            </div>
+            <Divider orientation="left" orientationMargin={0}>
+              Cleaners (optional)
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <Col span={24}>
+                <Form.Item
+                  label="Assign cleaners"
+                  name="cleaner_ids"
+                  extra={
+                    companyName
+                      ? `Shows the cleaners who work for ${companyName}.`
+                      : 'Choose a company first.'
+                  }
+                >
+                  <CleanerAssignment companyId={companyId} />
+                </Form.Item>
+              </Col>
+            </Row>
           </Col>
         </Row>
       </Form>
