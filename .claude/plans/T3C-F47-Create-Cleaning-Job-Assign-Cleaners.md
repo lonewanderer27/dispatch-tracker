@@ -57,7 +57,7 @@ Facts 1 and 2 describe what the earlier plans create. Step 0 checks them.
 - Use antd `Transfer`. It gives the two side-by-side lists, search and move buttons.
 - The search box appears on both lists (a limit of `Transfer`); filters come later, as the ticket says.
 - The form value is `cleaner_ids: string[]` (cleaner ids). No validation rule: it may be empty.
-- **The list depends on the Company field.** Available shows only the cleaners linked to the chosen company in `company_cleaners`, sorted by last name. With no company chosen nothing is loaded and the list says "Choose a company first"; with a company that has no cleaners it says "No cleaners work for this company".
+- **The list depends on the Company field.** Available shows only the cleaners linked to the chosen company in `company_cleaners`, sorted by first name, then last name (changed after implementation; see the implementation notes at the end). With no company chosen nothing is loaded and the list says "Choose a company first"; with a company that has no cleaners it says "No cleaners work for this company".
 - Changing the Company clears `cleaner_ids` (added to the company branch of `dependentFieldsToClear`).
 - The form has one Company field, so the list follows that one company.
 - The move buttons read **Add** and **Remove**.
@@ -291,9 +291,11 @@ pnpm vitest run src/features/cleaning-jobs/createJobForm.test.ts
 
 ```tsx
 import { useList } from '@refinedev/core'
-import { Transfer } from 'antd'
+import { Grid, Transfer } from 'antd'
 import { cleanerLabel } from '@/features/cleaning-jobs/createJobForm'
+import { compareCleaners } from '@/shared/cleaner/cleanerOrder'
 import type { Cleaner } from '@/types/db'
+import './CleanerAssignment.css'
 
 interface Props {
   /** The ids of the assigned cleaners. Form.Item passes this in. */
@@ -304,7 +306,10 @@ interface Props {
 }
 
 /** A company_cleaners row with the cleaner it links to. */
-type CompanyCleanerLink = { cleaner_id: string; cleaners: Cleaner | null }
+interface CompanyCleanerLink {
+  cleaner_id: string
+  cleaners: Cleaner | null
+}
 
 /**
  * Two lists side by side: the cleaners who can be assigned (Available) and the ones who are
@@ -313,6 +318,9 @@ type CompanyCleanerLink = { cleaner_id: string; cleaners: Cleaner | null }
  * ticket.
  */
 export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
+  // Below md the two lists stack vertically: side by side they overflow a phone-width screen.
+  const screens = Grid.useBreakpoint()
+  const stacked = !screens.md
   // The chosen company's cleaners: its company_cleaners links, each with the cleaner embedded.
   // Loaded once (no paging); search runs in the browser. Nothing is loaded until a company is chosen.
   const { result } = useList<CompanyCleanerLink>({
@@ -322,12 +330,9 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
     meta: { select: 'cleaner_id, cleaners(id, first_name, middle_name, last_name)' },
     queryOptions: { enabled: Boolean(companyId) },
   })
+  // Sorted by first name, then last name (shared order in src/shared/cleaner/cleanerOrder.ts).
   const cleaners = companyId
-    ? result.data
-        .flatMap((link) => (link.cleaners ? [link.cleaners] : []))
-        .sort(
-          (a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name),
-        )
+    ? result.data.flatMap((link) => (link.cleaners ? [link.cleaners] : [])).sort(compareCleaners)
     : []
   const dataSource = cleaners.map((cleaner) => ({
     key: cleaner.id,
@@ -336,16 +341,15 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
 
   return (
     <Transfer
+      className={stacked ? 'cleaner-transfer-stacked' : undefined}
       dataSource={dataSource}
       targetKeys={value}
       onChange={(nextTargetKeys) => {
         onChange?.(nextTargetKeys.map(String))
       }}
       showSearch
-      filterOption={(input, item) =>
-        (item.title ?? '').toLowerCase().includes(input.trim().toLowerCase())
-      }
-      render={(item) => item.title ?? ''}
+      filterOption={(input, item) => item.title.toLowerCase().includes(input.trim().toLowerCase())}
+      render={(item) => item.title}
       titles={['Available', 'Assigned']}
       operations={['Add', 'Remove']}
       listStyle={{ width: '100%', minHeight: 280 }}
@@ -361,6 +365,26 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
 }
 ```
 
+#### Step 4b: the stacked styles (added after the first version)
+
+Below `md` the Transfer stacks, with room between the lists and the Add/Remove pair. Create `src/features/cleaning-jobs/components/CleanerAssignment.css` (the component imports it and sets `className="cleaner-transfer-stacked"` below `md`):
+
+```css
+/* Below md the Transfer stacks: Available, the Add/Remove buttons, then Assigned. */
+.cleaner-transfer-stacked {
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Breathing room above and below the Add/Remove pair, so it does not touch either list. */
+.cleaner-transfer-stacked .ant-transfer-operation {
+  margin: 8px 0;
+  padding: 8px 0;
+}
+```
+
+The component's Step 4 code above now matches the file: `Grid.useBreakpoint()` decides `stacked`, and `filterOption` and `render` read `item.title` directly (the title is always a string).
+
 #### Step 5: create `src/features/cleaning-jobs/components/CleanerAssignment.test.tsx`
 
 ```tsx
@@ -374,7 +398,7 @@ const useList = vi.fn()
 
 vi.mock('@refinedev/core', () => ({ useList: (args: unknown) => useList(args) as unknown }))
 
-// Brown is listed before Adams, to check the list is sorted by last name.
+// Zed Adams is listed before Amy Brown, to check the list is sorted by first name.
 beforeEach(() => {
   useList.mockReturnValue({
     result: {
@@ -433,13 +457,13 @@ describe('CleanerAssignment', () => {
     expect(screen.queryByText('Zed Adams')).not.toBeInTheDocument()
   })
 
-  it('shows two lists, each cleaner by full name sorted by last name, and says when nobody is assigned', () => {
+  it('shows two lists, each cleaner by full name sorted by first name, and says when nobody is assigned', () => {
     render(<CleanerAssignment companyId="co1" />)
     expect(screen.getByText('Available')).toBeInTheDocument()
     expect(screen.getByText('Assigned')).toBeInTheDocument()
     expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
-      'Zed Adams',
       'Amy Lee Brown',
+      'Zed Adams',
     ])
     expect(screen.getByText('No cleaners assigned yet')).toBeInTheDocument()
   })
@@ -526,50 +550,19 @@ import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAs
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
 ```
 
-#### Step 7: render it as its own section at the end of the form
+#### Step 7: render it in a right-hand column at `xxl`, and name the company in the hint
 
-Placement (decided after consulting a second model, then revised): the cleaners section sits in a right-hand column at `xxl` (1600px and up), beside the form sections, in a sticky wrapper. Below `xxl` the page stacks as before: form sections, then the "Cleaners (optional)" section last. The form cap is `maxWidth: 1600`. The code in the page is the source of truth: the form sections are `<Col xs={24} xxl={15}>`, and the cleaners section is `<Col xs={24} xxl={9}><div style={{ position: 'sticky', top: 24 }}>`. The `extra` text names the chosen company, or says to choose one first. The step below shows the earlier stacked version; the page now uses the two-column structure.
+The final placement (decided after consulting a second model, then revised for two columns): from 1600px (`xxl`) the form sections sit on the left (`xs={24} xxl={15}`) and the **Cleaners (optional)** section on the right (`xs={24} xxl={9}`). Below `xxl` everything stacks and Cleaners comes last. The form cap is `maxWidth: 1600`. An earlier sticky wrapper on the right column was removed (commit `d99ca36`): the app shell's content box clips horizontally, so sticky did not work.
 
-In the same file, find (the end of the Job details row and the form):
+The hint under the field names the chosen company, or says to choose one first.
 
-```tsx
-              <Input.TextArea rows={3} placeholder="Optional" />
-            </Form.Item>
-          </Col>
-        </Row>
-      </Form>
-```
-
-Replace with:
+In the same file, find:
 
 ```tsx
-              <Input.TextArea rows={3} placeholder="Optional" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Divider orientation="left" orientationMargin={0}>
-          Cleaners (optional)
-        </Divider>
-        <Row gutter={[24, 0]}>
-          <Col span={24}>
-            <Form.Item
-              label="Assign cleaners"
-              name="cleaner_ids"
-              extra={
-                companyName
-                  ? `Shows the cleaners who work for ${companyName}.`
-                  : 'Choose a company first.'
-              }
-            >
-              <CleanerAssignment companyId={companyId} />
-            </Form.Item>
-          </Col>
-        </Row>
-      </Form>
+  const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({
 ```
 
-Also add, after the `const companyId = Form.useWatch('company_id', form)` block (after the `useSelect` for companies), the company name lookup. Find `  const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({` and replace it with:
+Replace with (the company name comes from the company options already loaded):
 
 ```tsx
   // The chosen company's name for the cleaners hint; empty until a company is chosen.
@@ -579,6 +572,136 @@ Also add, after the `const companyId = Form.useWatch('company_id', form)` block 
   const companyName = typeof companyLabel === 'string' ? companyLabel : undefined
   const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({
 ```
+
+Then replace the whole `return (...)` block of `CleaningJobCreate.tsx` with the block below. It is the page as committed in `65f6b7d` and `d99ca36`, with the Divider/Row sections unchanged.
+
+```tsx
+  return (
+    // No Save button yet: saving arrives with T3C-F48.
+    <Create resource="cleaning_jobs" title="Create cleaning job" footerButtons={<></>}>
+      <Form
+        form={form}
+        layout="vertical"
+        style={{ maxWidth: 1600 }}
+        onValuesChange={(changed: Partial<CleaningJobFormValues>) => {
+          // setFieldsValue does not call onValuesChange again, so this cannot loop.
+          const current = form.getFieldsValue(true) as Partial<CleaningJobFormValues>
+          form.setFieldsValue(dependentFieldsToClear(changed, current))
+        }}
+      >
+        {/* Two columns only at xxl (1600px and up); below that everything stacks, cleaners last. */}
+        <Row gutter={[24, 0]}>
+          <Col xs={24} xxl={15}>
+            <Divider orientation="left" orientationMargin={0}>
+              When and what
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Date and time"
+                  name="schedule"
+                  extra={`Times are in ${timeZone}.`}
+                  rules={[{ required: true, message: 'Choose the date and time' }]}
+                >
+                  <DatePicker
+                    showTime={{ minuteStep: 15 }}
+                    format="ddd D MMM YYYY, h:mm A"
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Company"
+                  name="company_id"
+                  rules={[{ required: true, message: 'Choose a company' }]}
+                >
+                  <Select {...companySelectProps} placeholder="Company" />
+                </Form.Item>
+              </Col>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Cleaning type"
+                  name="cleaning_type_ids"
+                  rules={[{ required: true, message: 'Choose at least one cleaning type' }]}
+                >
+                  <Select
+                    {...cleaningTypeSelectProps}
+                    mode="multiple"
+                    placeholder="Cleaning type"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Divider orientation="left" orientationMargin={0}>
+              Client
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <ClientContactPropertyFields form={form} companyId={companyId} />
+            </Row>
+
+            <Divider orientation="left" orientationMargin={0}>
+              Job details
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Estimated hours"
+                  name="est_hours"
+                  rules={[
+                    { required: true, type: 'number', min: 1, message: 'Enter at least 1 hour' },
+                  ]}
+                >
+                  <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+              <Col {...FIELD_COL}>
+                <Form.Item
+                  label="Rate (CAD)"
+                  name="rate"
+                  rules={[{ required: true, type: 'number', min: 0, message: 'Enter the rate' }]}
+                >
+                  <InputNumber min={0} precision={2} prefix="$" style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+              <Col span={24}>
+                <Form.Item
+                  label="Notes"
+                  name="notes"
+                  rules={[{ max: 2000, message: 'Keep it under 2000 characters' }]}
+                >
+                  <Input.TextArea rows={3} placeholder="Optional" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Col>
+          <Col xs={24} xxl={9}>
+            <Divider orientation="left" orientationMargin={0}>
+              Cleaners (optional)
+            </Divider>
+            <Row gutter={[24, 0]}>
+              <Col span={24}>
+                <Form.Item
+                  label="Assign cleaners"
+                  name="cleaner_ids"
+                  extra={
+                    companyName
+                      ? `Shows the cleaners who work for ${companyName}.`
+                      : 'Choose a company first.'
+                  }
+                >
+                  <CleanerAssignment companyId={companyId} />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Col>
+        </Row>
+      </Form>
+    </Create>
+  )
+```
+
 
 #### Step 8: a page test for the new section
 
@@ -664,6 +787,8 @@ describe('CleaningJobCreate: assign cleaners', () => {
     await choose('Company', 'The Tidy Team')
     expect(await screen.findByText('Zed Adams')).toBeInTheDocument()
     expect(screen.getByText('No cleaners assigned yet')).toBeInTheDocument()
+    expect(screen.getByText('Shows the cleaners who work for The Tidy Team.')).toBeInTheDocument()
+    expect(screen.queryByText('Choose a company first.')).not.toBeInTheDocument()
   })
 
   it('clears the assigned cleaners when the company changes', async () => {
@@ -707,6 +832,10 @@ Code only, no migration. Revert this plan's commits (`git revert`), or delete th
 
 ## Conventional commits
 
+**As pushed (PR #22, on `feat/T3C-F47-Create-Cleaning-Job-Assign-Cleaners`).** The planned commits below were made, plus three more after the review rounds: `d8ad95b` (plan), `bbcf3ec` (shared first-name order helper and its use in the cleaners list), `dcf003f` (first-name order in the job picker, and phone stacking with its stylesheet), `d99ca36` (sticky wrapper removed). Commit `65f6b7d` moved the cleaners to the right at `xxl`. The plan's commit 4 and 5 messages match `72c8466` and `1604475`, with the two-column change in `65f6b7d`.
+
+Planned order:
+
 Own branch: `feat/T3C-F47-Create-Cleaning-Job-Assign-Cleaners`, cut from `main` after T3C-F46 is merged. One PR for this ticket. Commit 1 pairs a small code change with its test; AGENTS.md allows squashing such a pair, so either keep them in one commit or split them.
 
 1. `feat(web): add cleaner ids and full name helper to the create job form`
@@ -727,3 +856,16 @@ Own branch: `feat/T3C-F47-Create-Cleaning-Job-Assign-Cleaners`, cut from `main` 
 6. `docs(plans): add the T3C-F47 plan`
    Stage: `.claude/plans/T3C-F47-Create-Cleaning-Job-Assign-Cleaners.md`
    Footer: `Refs: T3C-F47`, then the `Co-Authored-By` line.
+
+## Implementation notes (what changed from this plan, and why)
+
+Recorded after the PR (#22) was opened, so the plan above matches the code.
+
+1. **Sort order is by first name, then last name** (was: last name). The list shows full names, so surname order looked unordered. One helper, `compareCleaners` and `CLEANER_SORT` in `src/shared/cleaner/cleanerOrder.ts`, is used by the job picker (client sort) and the cleaners list (server sort, `first_name` then `last_name`). Commits `bbcf3ec` and `dcf003f`.
+2. **Two columns at `xxl` (1600px and up), form cap 1600.** The cleaners section sits on the right, beside the form sections. Below `xxl` it stacks, Cleaners last. Commit `65f6b7d`.
+3. **Sticky column removed.** The app shell's `.app-content` clips horizontally (`overflow-x: hidden`), which makes it a scroll container that never scrolls, so `position: sticky` did not work. Commit `d99ca36`. Changing `.app-content` to `overflow-x: clip` would allow sticky, but it changes every page; not done.
+4. **Phone stacking.** Below `md` (768px) the Transfer lists stack with the Add/Remove pair between them, with spacing (`CleanerAssignment.css`). Side by side they overflowed a 390px screen. Commits `dcf003f`.
+5. **Hint names the company.** Under the field: "Shows the cleaners who work for <company>." Or "Choose a company first." when none is chosen.
+6. **Page test mock.** The page test also mocks `useInfiniteList` (the client, contact and property selects use it). Without it the page test fails with "No useInfiniteList export".
+7. **Open items.** Full parallel test runs hit intermittent 5-second timeouts in several test files (they pass serially). Not yet fixed. Saving and the database guard that a cleaner works for the job's company belong to T3C-F48.
+
