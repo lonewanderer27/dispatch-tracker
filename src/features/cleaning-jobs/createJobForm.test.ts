@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   contactLabel,
   dependentFieldsToClear,
+  newPropertyAddress,
+  newPropertyMapUrl,
   propertyLabel,
+  splitClientSearch,
 } from '@/features/cleaning-jobs/createJobForm'
 
 describe('contactLabel', () => {
@@ -51,13 +54,67 @@ describe('propertyLabel', () => {
   })
 })
 
+describe('splitClientSearch', () => {
+  it('splits at the first space', () => {
+    expect(splitClientSearch('  Nia  Fox Jr ')).toEqual({ first_name: 'Nia', last_name: 'Fox Jr' })
+  })
+
+  it('leaves the last name empty for a single word', () => {
+    expect(splitClientSearch('Acme')).toEqual({ first_name: 'Acme', last_name: '' })
+  })
+})
+
+describe('newPropertyAddress', () => {
+  it('joins the parts in database order and skips blank ones', () => {
+    expect(
+      newPropertyAddress({
+        address_line_1: '1 Main St',
+        address_line_2: ' ',
+        city: 'Edmonton',
+        province_state: 'AB',
+        postal_code: 'T5J 0N3',
+        country_code: 'CA',
+      }),
+    ).toBe('1 Main St, Edmonton, AB, T5J 0N3, CA')
+  })
+
+  it('is empty when nothing is typed', () => {
+    expect(newPropertyAddress(undefined)).toBe('')
+    expect(newPropertyAddress({})).toBe('')
+  })
+})
+
+describe('newPropertyMapUrl', () => {
+  const complete = {
+    address_line_1: '1 Main St',
+    city: 'Edmonton',
+    province_state: 'AB',
+    postal_code: 'T5J 0N3',
+    country_code: 'CA',
+  }
+
+  it('builds a Google Maps link once the address is complete', () => {
+    expect(newPropertyMapUrl(complete)).toBe(
+      'https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Edmonton%2C%20AB%2C%20T5J%200N3%2C%20CA',
+    )
+  })
+
+  it('is null while any required address part is missing or blank', () => {
+    expect(newPropertyMapUrl(undefined)).toBeNull()
+    expect(newPropertyMapUrl({ ...complete, address_line_1: '' })).toBeNull()
+    expect(newPropertyMapUrl({ ...complete, city: '  ' })).toBeNull()
+    expect(newPropertyMapUrl({ ...complete, province_state: undefined })).toBeNull()
+    expect(newPropertyMapUrl({ ...complete, postal_code: undefined })).toBeNull()
+    expect(newPropertyMapUrl({ ...complete, country_code: '' })).toBeNull()
+  })
+
+  it('does not need the second line', () => {
+    expect(newPropertyMapUrl({ ...complete, address_line_2: undefined })).not.toBeNull()
+  })
+})
+
 describe('dependentFieldsToClear', () => {
   it('clears client, contact and property when the company changes', () => {
-    expect(dependentFieldsToClear({ company_id: 'co1' })).toEqual({
-      client_id: undefined,
-      contact_id: undefined,
-      property_id: undefined,
-    })
     expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' })).sort()).toEqual([
       'client_id',
       'contact_id',
@@ -65,11 +122,18 @@ describe('dependentFieldsToClear', () => {
     ])
   })
 
-  it('clears contact and property, not the client, when the client changes', () => {
+  it('clears contact, property and any new-client input when an existing client is picked', () => {
     expect(Object.keys(dependentFieldsToClear({ client_id: 'c1' })).sort()).toEqual([
       'contact_id',
+      'new_client',
+      'new_contact',
+      'new_property',
       'property_id',
     ])
+  })
+
+  it('keeps the typed-in new client while the name is being typed', () => {
+    expect(dependentFieldsToClear({ new_client: { first_name: 'Acme' } })).toEqual({})
   })
 
   it('clears nothing for any other field', () => {

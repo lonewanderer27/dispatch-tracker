@@ -1,4 +1,29 @@
 import type { Dayjs } from 'dayjs'
+import { googleMapsSearchUrl } from '@/shared/maps/googleMapsUrl'
+
+/** The client typed in for someone who is not in the system yet. Also the new contact's name. */
+export interface NewClientValues {
+  first_name?: string
+  last_name?: string
+}
+
+/** The contact number typed in for a new client. The contact is named after the client. */
+export interface NewContactValues {
+  contact_no?: string
+}
+
+/** The property typed in for a client who is not in the system yet. */
+export interface NewPropertyValues {
+  property_type_id?: string
+  sqft?: number
+  address_line_1?: string
+  address_line_2?: string
+  city?: string
+  province_state?: string
+  postal_code?: string
+  country_code?: string
+  parking_instructions?: string
+}
 
 /** What the Create Cleaning Job form holds. Every field starts empty. */
 export interface CleaningJobFormValues {
@@ -8,6 +33,10 @@ export interface CleaningJobFormValues {
   client_id?: string
   contact_id?: string
   property_id?: string
+  /** Set only in new-client mode: the first and last name of the client being enrolled. */
+  new_client?: NewClientValues
+  new_contact?: NewContactValues
+  new_property?: NewPropertyValues
   est_hours?: number
   rate?: number
   notes?: string
@@ -39,6 +68,43 @@ export function propertyLabel(property: {
     .join(', ')
 }
 
+/** Splits what was typed in the Client search at the first space into a first and last name. */
+export function splitClientSearch(text: string): NewClientValues {
+  const [first = '', ...rest] = text.trim().split(/\s+/)
+  return { first_name: first, last_name: rest.join(' ') }
+}
+
+/** The typed-in address on one line, in the order the database builds it. Blank parts are skipped. */
+export function newPropertyAddress(property: NewPropertyValues | undefined): string {
+  if (!property) return ''
+  return [
+    property.address_line_1,
+    property.address_line_2,
+    property.city,
+    property.province_state,
+    property.postal_code,
+    property.country_code,
+  ]
+    .map((part) => part?.trim() ?? '')
+    .filter((part) => part !== '')
+    .join(', ')
+}
+
+/**
+ * The Google Maps link for the typed-in property, or null until the address is complete: address
+ * line 1, city, province / state, postal code and country code must all have a value.
+ */
+export function newPropertyMapUrl(property: NewPropertyValues | undefined): string | null {
+  const complete = [
+    property?.address_line_1,
+    property?.city,
+    property?.province_state,
+    property?.postal_code,
+    property?.country_code,
+  ].every((part) => (part?.trim() ?? '') !== '')
+  return complete ? googleMapsSearchUrl(newPropertyAddress(property)) : null
+}
+
 /**
  * The fields that must be emptied when `changed` is edited, so a contact or property never belongs
  * to a different client than the one on screen. Pass the result to `form.setFieldsValue`.
@@ -46,11 +112,19 @@ export function propertyLabel(property: {
 export function dependentFieldsToClear(
   changed: Partial<CleaningJobFormValues>,
 ): Partial<CleaningJobFormValues> {
+  // A new company only invalidates the existing-client picks; typed-in new client details stay.
   if ('company_id' in changed) {
     return { client_id: undefined, contact_id: undefined, property_id: undefined }
   }
+  // Picking an existing client leaves new-client mode and drops what was typed for the new client.
   if ('client_id' in changed) {
-    return { contact_id: undefined, property_id: undefined }
+    return {
+      contact_id: undefined,
+      property_id: undefined,
+      new_client: undefined,
+      new_contact: undefined,
+      new_property: undefined,
+    }
   }
   return {}
 }
