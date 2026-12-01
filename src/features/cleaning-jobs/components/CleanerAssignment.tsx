@@ -31,7 +31,7 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
   const stacked = !screens.md
   // The chosen company's cleaners: its company_cleaners links, each with the cleaner embedded.
   // Loaded once (no paging); search runs in the browser. Nothing is loaded until a company is chosen.
-  const { result } = useList<CompanyCleanerLink>({
+  const { result, query } = useList<CompanyCleanerLink>({
     resource: 'company_cleaners',
     pagination: { mode: 'off' },
     filters: companyId ? [{ field: 'company_id', operator: 'eq', value: companyId }] : [],
@@ -63,7 +63,11 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
       locale={{
         searchPlaceholder: 'Search cleaners',
         notFoundContent: [
-          companyId ? 'No cleaners work for this company' : 'Choose a company first',
+          !companyId
+            ? 'Choose a company first'
+            : query.isLoading
+              ? 'Loading cleaners…'
+              : 'No cleaners work for this company',
           'No cleaners assigned yet',
         ],
       }}

@@ -17,9 +17,13 @@ vi.mock('@refinedev/antd', () => ({
   useSelect: (args: unknown) => useSelect(args) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
-  useList: () => ({ result: { data: [] } }),
+  useList: () => ({ query: { isLoading: false }, result: { data: [] } }),
   useInfiniteList: (args: unknown) => useInfiniteList(args) as unknown,
 }))
+vi.mock('@/features/cleaning-jobs/hooks', () => ({
+  useCreateCleaningJob: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({
     timeZone: 'America/Edmonton',

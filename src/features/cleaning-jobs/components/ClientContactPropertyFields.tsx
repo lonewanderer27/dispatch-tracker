@@ -8,7 +8,6 @@ import {
   Form,
   Input,
   Select,
-  Tooltip,
   Typography,
   type FormInstance,
 } from 'antd'
@@ -83,13 +82,10 @@ function ModeHeader({
     <Col span={24}>
       <Flex justify="space-between" align="center" wrap gap={8}>
         <Flex vertical gap={2} style={{ minWidth: 0 }}>
-          {top ? (
-            <Typography.Title level={5} style={{ margin: 0 }}>
-              {title}
-            </Typography.Title>
-          ) : (
-            <Typography.Text strong>{title}</Typography.Text>
-          )}
+          {/* A real heading, so a screen reader can jump between the sections. */}
+          <Typography.Title level={5} style={{ margin: 0 }}>
+            {title}
+          </Typography.Title>
           <Typography.Text type="secondary">{description}</Typography.Text>
         </Flex>
         <Button size="small" icon={<SwapOutlined />} onClick={onAction}>
@@ -260,7 +256,9 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
           </Form.Item>
         </Col>
         <Col span={24}>
-          <Typography.Text strong>Property details</Typography.Text>
+          <Typography.Title level={5} style={{ margin: 0 }}>
+            Property details
+          </Typography.Title>
         </Col>
         <NewPropertyFields />
       </>
@@ -380,20 +378,21 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
               popupRender={addFooter('New property', startNewProperty)}
             />
           </Form.Item>
-          <Tooltip title={propertyMapUrl ? undefined : 'Choose a property to preview'}>
-            {/* A disabled button swallows hover, so the tooltip sits on a wrapper. */}
-            <span>
-              <Button
-                icon={<EnvironmentOutlined />}
-                disabled={!propertyMapUrl}
-                onClick={() => {
-                  if (propertyMapUrl) window.open(propertyMapUrl, '_blank', 'noopener,noreferrer')
-                }}
-              >
-                Preview in Google Maps
-              </Button>
-            </span>
-          </Tooltip>
+          <Button
+            icon={<EnvironmentOutlined />}
+            disabled={!propertyMapUrl}
+            onClick={() => {
+              if (propertyMapUrl) window.open(propertyMapUrl, '_blank', 'noopener,noreferrer')
+            }}
+          >
+            Preview in Google Maps
+          </Button>
+          {/* Visible text, not a tooltip: a disabled button cannot be reached by keyboard. */}
+          {propertyMapUrl ? null : (
+            <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
+              Choose a property to preview.
+            </Typography.Paragraph>
+          )}
         </Col>
       )}
     </>

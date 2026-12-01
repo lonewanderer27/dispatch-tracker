@@ -27,6 +27,7 @@ vi.mock('@refinedev/core', () => ({
     },
   }),
   useList: () => ({
+    query: { isLoading: false },
     result: {
       data: [
         {
@@ -37,6 +38,10 @@ vi.mock('@refinedev/core', () => ({
     },
   }),
 }))
+vi.mock('@/features/cleaning-jobs/hooks', () => ({
+  useCreateCleaningJob: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({
     timeZone: 'America/Edmonton',

@@ -11,6 +11,7 @@ vi.mock('@refinedev/core', () => ({ useList: (args: unknown) => useList(args) as
 // Zed Adams is listed before Amy Brown, to check the list is sorted by first name.
 beforeEach(() => {
   useList.mockReturnValue({
+    query: { isLoading: false },
     result: {
       data: [
         {
@@ -80,6 +81,7 @@ describe('CleanerAssignment', () => {
 
   it('skips a link whose cleaner is not readable', () => {
     useList.mockReturnValue({
+      query: { isLoading: false },
       result: {
         data: [
           { cleaner_id: 'k9', cleaners: null },

@@ -1,0 +1,154 @@
+import dayjs, { type Dayjs } from 'dayjs'
+import timezone from 'dayjs/plugin/timezone'
+import utc from 'dayjs/plugin/utc'
+import type {
+  CleaningJobFormValues,
+  NewContactValues,
+  NewPropertyValues,
+} from '@/features/cleaning-jobs/createJobForm'
+
+dayjs.extend(utc)
+dayjs.extend(timezone)
+
+// A `type`, not an `interface`, so it can be sent where the generated Json type is expected: an
+// interface has no index signature and is not assignable to Json.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+export type CreateCleaningJobPayload = {
+  schedule: string
+  company_id: string
+  cleaning_type_ids: string[]
+  est_hours: number
+  rate: number
+  notes: string | null
+  cleaner_ids: string[]
+  client: { id: string } | { name: string }
+  contact: { id: string } | { first_name: string; last_name: string; contact_no: string }
+  property:
+    | { id: string }
+    | {
+        property_type_id: string
+        sqft: number
+        address_line_1: string
+        address_line_2: string | null
+        city: string
+        province_state: string
+        postal_code: string
+        country_code: string
+        parking_instructions: string | null
+      }
+}
+
+/**
+ * The picked date and time is a wall-clock time, read in the time zone the user sees dates in.
+ * Returns the matching instant as an ISO string (UTC).
+ */
+export function scheduleToIso(schedule: Dayjs, timeZone: string): string {
+  return dayjs.tz(schedule.format('YYYY-MM-DD HH:mm:ss'), timeZone).toISOString()
+}
+
+function need<T>(value: T | undefined, label: string): T {
+  if (value === undefined) throw new Error(`Missing ${label}`)
+  return value
+}
+
+function trimmed(value: string | undefined, label: string): string {
+  return need(value, label).trim()
+}
+
+function blankToNull(value: string | undefined): string | null {
+  const text = value?.trim() ?? ''
+  return text === '' ? null : text
+}
+
+/**
+ * Turns the validated form values into the payload of create_cleaning_job. Existing client: ids
+ * only. New client: the typed-in first and last name (the client's name and the contact's name),
+ * contact number and property. Throws if a required value is
+ * missing, which the form's validation should already have stopped.
+ */
+export function buildCreateJobPayload(
+  values: CleaningJobFormValues,
+  timeZone: string,
+): CreateCleaningJobPayload {
+  const base = {
+    schedule: scheduleToIso(need(values.schedule, 'date and time'), timeZone),
+    company_id: need(values.company_id, 'company'),
+    cleaning_type_ids: need(values.cleaning_type_ids, 'cleaning type'),
+    est_hours: need(values.est_hours, 'estimated hours'),
+    rate: need(values.rate, 'rate'),
+    notes: blankToNull(values.notes),
+    cleaner_ids: values.cleaner_ids ?? [],
+  }
+
+  if (values.new_client === undefined) {
+    // Existing client. A typed-in contact or property (New contact / New property) is created under
+    // the client; otherwise the chosen one is sent by id.
+    return {
+      ...base,
+      client: { id: need(values.client_id, 'client') },
+      contact:
+        values.new_contact === undefined
+          ? { id: need(values.contact_id, 'contact') }
+          : contactDetails(values.new_contact),
+      property:
+        values.new_property === undefined
+          ? { id: need(values.property_id, 'property') }
+          : propertyDetails(values.new_property),
+    }
+  }
+
+  const newClient = need(values.new_client, 'client name')
+  const contact = need(values.new_contact, 'contact details')
+  const property = need(values.new_property, 'property details')
+  // The client's name and the contact's name are the same first and last name.
+  const firstName = trimmed(newClient.first_name, 'first name')
+  const lastName = trimmed(newClient.last_name, 'last name')
+  return {
+    ...base,
+    client: { name: `${firstName} ${lastName}` },
+    contact: {
+      first_name: firstName,
+      last_name: lastName,
+      contact_no: trimmed(contact.contact_no, 'contact number'),
+    },
+    property: propertyDetails(property),
+  }
+}
+
+/** A typed-in contact's name and number, trimmed. */
+function contactDetails(contact: NewContactValues): {
+  first_name: string
+  last_name: string
+  contact_no: string
+} {
+  return {
+    first_name: trimmed(contact.first_name, 'first name'),
+    last_name: trimmed(contact.last_name, 'last name'),
+    contact_no: trimmed(contact.contact_no, 'contact number'),
+  }
+}
+
+/** A typed-in property's address and details, trimmed; blanks become null where optional. */
+function propertyDetails(property: NewPropertyValues): {
+  property_type_id: string
+  sqft: number
+  address_line_1: string
+  address_line_2: string | null
+  city: string
+  province_state: string
+  postal_code: string
+  country_code: string
+  parking_instructions: string | null
+} {
+  return {
+    property_type_id: need(property.property_type_id, 'property type'),
+    sqft: need(property.sqft, 'square feet'),
+    address_line_1: trimmed(property.address_line_1, 'address line 1'),
+    address_line_2: blankToNull(property.address_line_2),
+    city: trimmed(property.city, 'city'),
+    province_state: trimmed(property.province_state, 'province or state'),
+    postal_code: trimmed(property.postal_code, 'postal code'),
+    country_code: trimmed(property.country_code, 'country code').toUpperCase(),
+    parking_instructions: blankToNull(property.parking_instructions),
+  }
+}

@@ -19,11 +19,11 @@ Source: ticket T3C-F48, Cleaning Jobs, "Create Screen (Save to Database)", High,
 5. It re-checks the input and the caller's permission, and returns the new job's id.
 6. On success the user goes to the Cleaning Jobs list with a success message. On failure the user sees the error and the form keeps its data. Save cannot be double-clicked into duplicates.
 
-## Facts (verified 2026-12-01, before T3C-F45 to T3C-F47 were implemented)
+## Facts (re-verified 2026-12-01 after T3C-F45 to T3C-F47 were merged to `main`)
 
-Facts 1 to 3 describe what the earlier plans create. Step 0 checks them.
+Facts 1 to 3 describe what the earlier plans create. Step 0 checks them. (Earlier version of these facts was written before F45 to F47 existed; the anchors below were re-checked against `main` at `c5a52d0`.)
 
-1. T3C-F45, F46 and F47 leave `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx` with, each exactly once: the line `import { Create, useSelect } from '@refinedev/antd'`; the line `import { DatePicker, Form, Input, InputNumber, Select } from 'antd'`; the line `import { usePreferredTimeZone } from '@/features/cleaning-jobs/usePreferredTimeZone'`; the line `  const { timeZone } = usePreferredTimeZone()`; the line `        layout="vertical"`; and the line `    <Create resource="cleaning_jobs" title="Create cleaning job" footerButtons={<></>}>` with the comment `// No Save button yet: saving arrives with T3C-F48.` just above it.
+1. T3C-F45, F46 and F47 leave `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx` with, each exactly once: the line `import { Create, useSelect } from '@refinedev/antd'`; the line `import { Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'`; the line `import { usePreferredTimeZone } from '@/features/cleaning-jobs/usePreferredTimeZone'`; the line `  const { timeZone } = usePreferredTimeZone()`; the line `        layout="vertical"`; and the line `    <Create resource="cleaning_jobs" title="Create cleaning job" footerButtons={<></>}>` with the comment `// No Save button yet: saving arrives with T3C-F48.` just above it. The page also imports the components `components/CleanerAssignment.tsx` and `components/ClientContactPropertyFields.tsx`, and lays the form out in `Row`/`Col` blocks (cleaners in a right-hand column from `xxl`).
 2. (T3C-F46 and T3C-F47) `createJobForm.ts` exports `CleaningJobFormValues` with these fields: `schedule` (a dayjs value), `company_id`, `cleaning_type_ids`, `client_id`, `contact_id`, `property_id`, `new_client { first_name, last_name }`, `new_contact { contact_no }`, `new_property { property_type_id, sqft, address_line_1, address_line_2, city, province_state, postal_code, country_code, parking_instructions }`, `est_hours`, `rate`, `notes`, `cleaner_ids`. New-client mode is on while `new_client` is an object.
 3. Three page tests exist: `CleaningJobCreate.test.tsx` (F45), `CleaningJobCreate.newClient.test.tsx` (F46) and `CleaningJobCreate.cleaners.test.tsx` (F47). Each contains the line `vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({` exactly once. The F45 file also contains `  it('starts with Contact and Property disabled and no Save button', () => {` and the line `    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument()`.
 4. **`cleaning_jobs` has no contact column** (`supabase/migrations/0022_cleaning_jobs.sql`: `id, schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate, pets, description, created_at`). The form asks for a contact, so this plan adds a nullable `contact_id` (see Decisions).
@@ -76,6 +76,8 @@ Facts 1 to 3 describe what the earlier plans create. Step 0 checks them.
 - Editing or deleting cleaning jobs, assigning cleaners after creation, notifications, showing the contact on the list, e2e tests.
 
 ## Steps
+
+> **Changed after this plan was written (see `docs/architecture/0011-Create-Cleaning-Job-Function.md`, "Current definition").** The function in Step 1 is now replaced twice: `0046_create_cleaning_job_new_contact_property.sql` (an existing client can take a new contact and property) and `0047_create_cleaning_job_checks.sql` (no duplicate clients or contacts, a permission check first, plain messages, and the limits). Step 1's file is kept as committed. The pgTAP file now has 47 assertions, not 23 or 29. The web code has also changed: `createJobError.ts`, `useSaveReady.ts` and the route guard in `routes.tsx` were added after this plan.
 
 ### Step 0: check the earlier plans are done, and back up
 
@@ -1136,13 +1138,13 @@ import { Create, useSelect } from '@refinedev/antd'
 (b) Find:
 
 ```tsx
-import { DatePicker, Form, Input, InputNumber, Select } from 'antd'
+import { Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
 ```
 
 Replace with:
 
 ```tsx
-import { App, DatePicker, Form, Input, InputNumber, Select } from 'antd'
+import { App, Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
 import { useNavigate } from 'react-router'
 ```
 
@@ -1286,7 +1288,7 @@ and delete it.
 pnpm vitest run src/features/cleaning-jobs/pages
 ```
 
-**Expect:** `CleaningJobCreate.test.tsx` 6 passed, `CleaningJobCreate.newClient.test.tsx` 5 passed, `CleaningJobCreate.cleaners.test.tsx` 2 passed, and `CleaningJobList.test.tsx` unchanged, all 0 failed. Act warnings in the output are fine; failures are not. If an earlier test fails, **stop and report**.
+**Expect:** `CleaningJobCreate.test.tsx` 8 passed, `CleaningJobCreate.newClient.test.tsx` 9 passed, `CleaningJobCreate.cleaners.test.tsx` 3 passed, and `CleaningJobList.test.tsx` 19 passed (counts measured on `main` at `c5a52d0`), all 0 failed. Act warnings in the output are fine; failures are not. If an earlier test fails, **stop and report**.
 
 #### Step 12: create the save test `src/features/cleaning-jobs/pages/CleaningJobCreate.save.test.tsx`
 
