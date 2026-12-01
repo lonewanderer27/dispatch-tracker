@@ -3,7 +3,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(47);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -13,11 +13,14 @@ values
   ('aaaaaaaa-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'alice@test.local', '', '{}', '{}', now(), now(), '', '', '', ''),
   ('cccccccc-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000',
-   'authenticated', 'authenticated', 'carol@test.local', '', '{}', '{}', now(), now(), '', '', '', '');
+   'authenticated', 'authenticated', 'carol@test.local', '', '{}', '{}', now(), now(), '', '', '', ''),
+  ('dddddddd-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'sam@test.local', '', '{}', '{}', now(), now(), '', '', '', '');
 
 -- A sign-up has no role (0040). Give Alice the User role and Carol the Admin role.
 update public.profiles set role_id = '30000000-0000-0000-0000-000000000002' where role_id is null;
 update public.profiles set role_id = '30000000-0000-0000-0000-000000000001' where id = 'cccccccc-0000-0000-0000-00000000000c';
+update public.profiles set role_id = '30000000-0000-0000-0000-000000000003' where id = 'dddddddd-0000-0000-0000-00000000000d';
 
 -- Fixture rows, inserted as the table owner (bypasses RLS).
 insert into public.companies (id, name) values
@@ -250,6 +253,208 @@ select throws_ok(
   null,
   'a new contact needs a name and a number'
 );
+
+-- Duplicates: a client name, or a contact with the same name and number, that already exists is
+-- refused. A contact with the same name and a different number is allowed.
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case dup client",
+    "client": {"name": "  brand NEW client "},
+    "contact": {"first_name": "Dan", "last_name": "Dup", "contact_no": "555-0300"},
+    "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 900,
+      "address_line_1": "7 Dup St", "address_line_2": null, "city": "Edmonton",
+      "province_state": "AB", "postal_code": "T5J 0N3", "country_code": "CA", "parking_instructions": null}
+  }'::jsonb)$$,
+  '23505',
+  null,
+  'a client name that already exists in the company is refused, ignoring case and spaces'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case dup contact",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"first_name": "pat", "last_name": "LEE", "contact_no": "555-0101"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '23505',
+  null,
+  'a contact with the same name and number as one of the client is refused'
+);
+
+select lives_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T17:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case same name other number",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"first_name": "Pat", "last_name": "Lee", "contact_no": "555-0999"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  'a contact with the same name and a different number is allowed'
+);
+
+-- Other refusals with plain messages.
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case contact id on new client",
+    "client": {"name": "Contact Id Client"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '23503',
+  null,
+  'a contact of another client cannot be used with a new client'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["99999999-9999-9999-9999-999999999998"],
+    "est_hours": 2, "rate": 80, "notes": "case unknown type",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '23503',
+  null,
+  'an unknown cleaning type is refused'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "not-a-uuid",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case bad id",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '22P02',
+  null,
+  'a value that is not an id is refused'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 25, "rate": 80, "notes": "case too many hours",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '22023',
+  null,
+  'more than 24 estimated hours is refused'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2.5, "rate": 80, "notes": "case fractional hours",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '22023',
+  null,
+  'fractional estimated hours are refused'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 100000000, "notes": "case rate too big",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  '22023',
+  null,
+  'a rate above 99999999.99 is refused'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case new property no address",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 900,
+      "address_line_1": " ", "address_line_2": null, "city": "Edmonton",
+      "province_state": "AB", "postal_code": "T5J 0N3", "country_code": "CA", "parking_instructions": null}
+  }'::jsonb)$$,
+  '22023',
+  null,
+  'a new property under an existing client needs an address'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case negative sqft",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": -5,
+      "address_line_1": "8 Neg St", "address_line_2": null, "city": "Edmonton",
+      "province_state": "AB", "postal_code": "T5J 0N3", "country_code": "CA", "parking_instructions": null}
+  }'::jsonb)$$,
+  '22023',
+  null,
+  'negative square feet are refused'
+);
+
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case other clients property",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000002"}
+  }'::jsonb)$$,
+  '23503',
+  null,
+  'a property of another client is refused'
+);
+
+-- The same cleaner twice is saved once.
+select lives_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-09T18:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case duplicate cleaners",
+    "cleaner_ids": ["c2000000-0000-0000-0000-000000000001", "c2000000-0000-0000-0000-000000000001"],
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  'a cleaner listed twice is assigned once'
+);
 reset role;
 
 -- The new contact and property are stored under the existing client, and the jobs use them.
@@ -387,12 +592,68 @@ select throws_ok(
   null,
   'a User cannot create a job through the function'
 );
+
+-- A User is refused before any client is created, even for a new client.
+select throws_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-06T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case user new client",
+    "client": {"name": "User New Client"},
+    "contact": {"first_name": "Uma", "last_name": "New", "contact_no": "555-0400"},
+    "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 900,
+      "address_line_1": "3 User St", "address_line_2": null, "city": "Edmonton",
+      "province_state": "AB", "postal_code": "T5J 0N3", "country_code": "CA", "parking_instructions": null}
+  }'::jsonb)$$,
+  '42501',
+  null,
+  'a User is refused for a new client too'
+);
 reset role;
 
 select is(
   (select count(*) from public.cleaning_jobs where description = 'case user'),
   0::bigint,
   'the refused User call saved no job'
+);
+
+select is(
+  (select count(*) from public.clients where name = 'User New Client'),
+  0::bigint,
+  'the refused User call saved no client'
+);
+
+-- A Super Admin can create a job.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-0000-0000-00000000000d","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'dddddddd-0000-0000-0000-00000000000d', true);
+select lives_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-10T16:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case super admin",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"id": "c6000000-0000-0000-0000-000000000001"}
+  }'::jsonb)$$,
+  'a Super Admin can create a job'
+);
+reset role;
+
+select is(
+  (select count(*) from public.cleaning_jobs where description = 'case super admin'),
+  1::bigint,
+  'the Super Admin job is saved'
+);
+
+select is(
+  (select count(*) from public.cleaning_job_assignments a
+     join public.cleaning_jobs j on j.id = a.cleaning_job_id
+    where j.description = 'case duplicate cleaners'),
+  1::bigint,
+  'the cleaner listed twice is saved once'
 );
 
 select * from finish();
