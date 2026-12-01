@@ -21,11 +21,11 @@ Source: ticket T3C-F47, Cleaning Jobs, "Create Screen (Assign Cleaners)", High, 
 
 Out of scope: filters (by availability, skill or company; they come in a later ticket), conflict checking, saving (T3C-F48), assigning after the job exists.
 
-## Facts (verified 2026-12-01, before T3C-F45 and T3C-F46 were implemented)
+## Facts (verified 2026-12-01, after T3C-F45 and T3C-F46 were merged to `main`)
 
 Facts 1 and 2 describe what the earlier plans create. Step 0 checks them.
 
-1. After T3C-F46, `src/features/cleaning-jobs/createJobForm.ts` exports `CleaningJobFormValues` (its last fields are `est_hours?: number`, `rate?: number`, `notes?: string`), `contactLabel`, `propertyLabel`, `newPropertyAddress`, `newPropertyMapUrl` and `dependentFieldsToClear`. The line `/** A contact's name as shown in a select. */` appears once. The block
+1. After T3C-F46, `src/features/cleaning-jobs/createJobForm.ts` exports `CleaningJobFormValues` (its last fields are `est_hours?: number`, `rate?: number`, `notes?: string`), `contactLabel`, `propertyLabel`, `newPropertyAddress`, `newPropertyMapUrl` and `dependentFieldsToClear`. The line `/** A contact's name and phone number as shown in a select. The number is skipped when blank. */` (directly above `contactLabel`) appears once. The block
 
    ```ts
      rate?: number
@@ -50,6 +50,7 @@ Facts 1 and 2 describe what the earlier plans create. Step 0 checks them.
 6. antd `Transfer` has two lists ("source" and "target"), `targetKeys` (the Assigned keys), `onChange(nextTargetKeys)`, `showSearch`, `filterOption`, `titles`, `operations` (text for the two move buttons) and `locale.notFoundContent` (an array: left text, right text). Its search box shows on **both** lists.
 7. T3C-F45's and T3C-F46's page tests already mock `@refinedev/core` with `useList: () => ({ result: { data: [] } })`, so the page still renders in those tests after this plan adds a `useList` call.
 8. `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx` is not wired to submit yet; `cleaner_ids` is collected in the form only. T3C-F48 sends it.
+9. `dependentFieldsToClear` in `createJobForm.ts` (after T3C-F46) has a company branch that starts `if ('company_id' in changed) {` and then `const cleared = { client_id: undefined, contact_id: undefined, property_id: undefined }`. It returns `cleared` when `current.new_client !== undefined`, otherwise `{ ...cleared, new_contact: undefined, new_property: undefined }`. Step 2b edits the `cleared` line.
 
 ## Decisions already made (do not reopen)
 
@@ -112,7 +113,7 @@ Replace with:
 In the same file, find:
 
 ```ts
-/** A contact's name as shown in a select. */
+/** A contact's name and phone number as shown in a select. The number is skipped when blank. */
 ```
 
 Replace with:
@@ -129,7 +130,7 @@ export function cleanerLabel(cleaner: {
     .join(' ')
 }
 
-/** A contact's name as shown in a select. */
+/** A contact's name and phone number as shown in a select. The number is skipped when blank. */
 ```
 
 #### Step 2b: clear the assigned cleaners when the company changes
@@ -137,26 +138,23 @@ export function cleanerLabel(cleaner: {
 In `src/features/cleaning-jobs/createJobForm.ts`, find:
 
 ```ts
-  // A new company only invalidates the existing-client picks; typed-in new client details stay.
   if ('company_id' in changed) {
-    return { client_id: undefined, contact_id: undefined, property_id: undefined }
-  }
+    const cleared = { client_id: undefined, contact_id: undefined, property_id: undefined }
 ```
 
 Replace with:
 
 ```ts
-  // A new company invalidates the existing-client picks and the assigned cleaners (cleaners are
-  // listed per company); typed-in new client details stay.
   if ('company_id' in changed) {
-    return {
+    const cleared = {
       client_id: undefined,
       contact_id: undefined,
       property_id: undefined,
       cleaner_ids: undefined,
     }
-  }
 ```
+
+The rest of the branch is unchanged: it still returns `cleared` in new-client mode, and otherwise `{ ...cleared, new_contact: undefined, new_property: undefined }`. Both now clear `cleaner_ids`.
 
 #### Step 3: test the helper
 
@@ -206,11 +204,33 @@ describe('cleanerLabel', () => {
 describe('propertyLabel', () => {
 ```
 
-(c) Find:
+(c) The three company-change tests in `describe('dependentFieldsToClear', ...)` each gain `'cleaner_ids'` as the first expected key (it sorts first). Find (all three, exact):
 
 ```ts
-  it('clears only the existing-client picks when the company changes', () => {
-    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' })).sort()).toEqual([
+  it('clears client, contact, property and any typed-in contact or property when the company changes', () => {
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, {})).sort()).toEqual([
+      'client_id',
+      'contact_id',
+      'new_contact',
+      'new_property',
+      'property_id',
+    ])
+  })
+
+  it('also clears a typed-in new contact and property when the company changes under an existing client', () => {
+    const current = { client_id: 'c1', new_contact: { first_name: 'Pat' }, new_property: {} }
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
+      'client_id',
+      'contact_id',
+      'new_contact',
+      'new_property',
+      'property_id',
+    ])
+  })
+
+  it('keeps the typed-in new client when the company changes in new-client mode', () => {
+    const current = { new_client: { first_name: 'Acme' }, new_contact: { contact_no: '1' } }
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
       'client_id',
       'contact_id',
       'property_id',
@@ -218,11 +238,35 @@ describe('propertyLabel', () => {
   })
 ```
 
-Replace with:
+Replace with (same three tests, `cleaner_ids` added first; titles changed where the cleaners now clear too):
 
 ```ts
-  it('clears the existing-client picks and the assigned cleaners when the company changes', () => {
-    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' })).sort()).toEqual([
+  it('clears client, contact, property, assigned cleaners and any typed-in contact or property when the company changes', () => {
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, {})).sort()).toEqual([
+      'cleaner_ids',
+      'client_id',
+      'contact_id',
+      'new_contact',
+      'new_property',
+      'property_id',
+    ])
+  })
+
+  it('also clears a typed-in new contact and property when the company changes under an existing client', () => {
+    const current = { client_id: 'c1', new_contact: { first_name: 'Pat' }, new_property: {} }
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
+      'cleaner_ids',
+      'client_id',
+      'contact_id',
+      'new_contact',
+      'new_property',
+      'property_id',
+    ])
+  })
+
+  it('keeps the typed-in new client when the company changes in new-client mode', () => {
+    const current = { new_client: { first_name: 'Acme' }, new_contact: { contact_no: '1' } }
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
       'cleaner_ids',
       'client_id',
       'contact_id',
@@ -230,6 +274,8 @@ Replace with:
     ])
   })
 ```
+
+The Step 3 Expect (19 tests) is unchanged: these are edits, not new tests.
 
 **Gate:**
 
@@ -480,25 +526,58 @@ import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAs
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
 ```
 
-#### Step 7: render it after the Client, Contact and Property fields
+#### Step 7: render it as its own section at the end of the form
 
-In the same file, find:
+Placement (decided after consulting a second model, then revised): the cleaners section sits in a right-hand column at `xxl` (1600px and up), beside the form sections, in a sticky wrapper. Below `xxl` the page stacks as before: form sections, then the "Cleaners (optional)" section last. The form cap is `maxWidth: 1600`. The code in the page is the source of truth: the form sections are `<Col xs={24} xxl={15}>`, and the cleaners section is `<Col xs={24} xxl={9}><div style={{ position: 'sticky', top: 24 }}>`. The `extra` text names the chosen company, or says to choose one first. The step below shows the earlier stacked version; the page now uses the two-column structure.
+
+In the same file, find (the end of the Job details row and the form):
 
 ```tsx
-        <ClientContactPropertyFields form={form} companyId={companyId} />
+              <Input.TextArea rows={3} placeholder="Optional" />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
 ```
 
 Replace with:
 
 ```tsx
-        <ClientContactPropertyFields form={form} companyId={companyId} />
-        <Form.Item
-          label="Assign cleaners"
-          name="cleaner_ids"
-          extra="Optional. Shows the cleaners who work for the chosen company."
-        >
-          <CleanerAssignment companyId={companyId} />
-        </Form.Item>
+              <Input.TextArea rows={3} placeholder="Optional" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Divider orientation="left" orientationMargin={0}>
+          Cleaners (optional)
+        </Divider>
+        <Row gutter={[24, 0]}>
+          <Col span={24}>
+            <Form.Item
+              label="Assign cleaners"
+              name="cleaner_ids"
+              extra={
+                companyName
+                  ? `Shows the cleaners who work for ${companyName}.`
+                  : 'Choose a company first.'
+              }
+            >
+              <CleanerAssignment companyId={companyId} />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+```
+
+Also add, after the `const companyId = Form.useWatch('company_id', form)` block (after the `useSelect` for companies), the company name lookup. Find `  const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({` and replace it with:
+
+```tsx
+  // The chosen company's name for the cleaners hint; empty until a company is chosen.
+  const companyLabel = companySelectProps.options?.find(
+    (option) => option.value === companyId,
+  )?.label
+  const companyName = typeof companyLabel === 'string' ? companyLabel : undefined
+  const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({
 ```
 
 #### Step 8: a page test for the new section
@@ -524,6 +603,16 @@ vi.mock('@refinedev/antd', () => ({
   useSelect: (args: unknown) => useSelect(args) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
+  // The client, contact and property selects read through useInfiniteList; none is needed here.
+  useInfiniteList: () => ({
+    query: {
+      data: { pages: [{ data: [] }] },
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isFetching: false,
+      fetchNextPage: vi.fn(),
+    },
+  }),
   useList: () => ({
     result: {
       data: [
@@ -597,7 +686,7 @@ pnpm exec prettier --write src/features/cleaning-jobs/pages/CleaningJobCreate.ts
 pnpm vitest run src/features/cleaning-jobs
 ```
 
-**Expect:** all files pass, 0 failed. `CleaningJobCreate.test.tsx` 6 passed and `CleaningJobCreate.newClient.test.tsx` 6 passed (unchanged), `CleaningJobCreate.cleaners.test.tsx` 3 passed.
+**Expect:** all files pass, 0 failed. `CleaningJobCreate.test.tsx` 8 passed and `CleaningJobCreate.newClient.test.tsx` 9 passed (unchanged), `CleaningJobCreate.cleaners.test.tsx` 3 passed. (The page test needs the `useInfiniteList` mock above: the client, contact and property selects use it, and the first run without it failed with "No useInfiniteList export".)
 
 **Commit 4 (page), commit 5 (test).**
 
@@ -608,7 +697,7 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm exec prettier --check src/features/cleaning-jobs
 ```
 
-**Expect:** ESLint clean, `tsc -b` exits 0, vitest 0 failed, `All matched files use Prettier code style!`.
+**Expect:** ESLint clean, `tsc -b` exits 0, vitest 0 failed with 15 files and 128 tests passed (baseline before this plan: 13 files, 116 tests), `All matched files use Prettier code style!`.
 
 **Manual look (does not gate commits):** `pnpm db:start && pnpm dev`, open `/cleaning-jobs/create` as `admin@example.com`. Check: the **Assign cleaners** section says "Choose a company first" until a company is picked, then lists only that company's cleaners (change the company and the assigned cleaners clear); it shows Available and Assigned; clicking a cleaner then **Add** moves them; typing in the search box narrows the list; **Remove** moves them back; the Assigned list says "No cleaners assigned yet" when empty.
 
@@ -618,11 +707,11 @@ Code only, no migration. Revert this plan's commits (`git revert`), or delete th
 
 ## Conventional commits
 
-Own branch: `feat/T3C-F47-Create-Cleaning-Job-Assign-Cleaners`, cut from `main` after T3C-F46 is merged. One PR for this ticket.
+Own branch: `feat/T3C-F47-Create-Cleaning-Job-Assign-Cleaners`, cut from `main` after T3C-F46 is merged. One PR for this ticket. Commit 1 pairs a small code change with its test; AGENTS.md allows squashing such a pair, so either keep them in one commit or split them.
 
 1. `feat(web): add cleaner ids and full name helper to the create job form`
    Stage: `src/features/cleaning-jobs/createJobForm.ts`, `src/features/cleaning-jobs/createJobForm.test.ts`
-   Footer: `Refs: T3C-F47`, then `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`
+   Footer: `Refs: T3C-F47`, then `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`
 2. `feat(web): add the cleaner assignment lists`
    Stage: `src/features/cleaning-jobs/components/CleanerAssignment.tsx`
    Footer: `Refs: T3C-F47`, then the `Co-Authored-By` line.
