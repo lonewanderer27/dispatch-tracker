@@ -79,6 +79,8 @@ test('sort order column is visible and table sorts by it by default', async ({ p
 test('Reorder shows Save and Cancel, and Cancel restores the saved order', async ({ page }) => {
   await gotoList(page)
   const names = page.locator('tbody tr.ant-table-row td:nth-child(2)')
+  // The table renders after the network is idle, so wait for a second row before reading them.
+  await expect(names.nth(1)).toBeVisible()
   const before = await names.allTextContents()
   expect(before.length).toBeGreaterThan(1)
 
