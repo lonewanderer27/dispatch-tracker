@@ -109,7 +109,7 @@ export function CleaningJobList() {
     : undefined
 
   return (
-    <List canCreate={false}>
+    <List>
       <TimeZonePicker value={timeZone} saving={isSaving} onChange={save} />
       <CleaningJobFilterBar value={query.filters} onChange={setFilters} />
       {error && (
