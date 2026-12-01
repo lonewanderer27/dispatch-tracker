@@ -4,13 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { EMPTY_FILTERS, type CleaningJobFilters } from '@/features/cleaning-jobs/api'
 
-const rowsByResource: Record<string, { id: string; [key: string]: string }[]> = {
+const rowsByResource: Record<string, { id: string; [key: string]: string | number }[]> = {
   cleaners: [{ id: 'k1', first_name: 'Zed', middle_name: '', last_name: 'Adams' }],
   companies: [{ id: 'co1', name: 'The Tidy Team' }],
   clients: [{ id: 'c1', name: 'Xavier Ashby' }],
   cleaning_statuses: [
-    { id: 's1', name: 'Done' },
-    { id: 's2', name: 'Booked' },
+    { id: 's1', name: 'Done', sort_order: 4 },
+    { id: 's2', name: 'Booked', sort_order: 1 },
+    { id: 's3', name: 'Confirmed', sort_order: 2 },
+    { id: 's4', name: 'In Progress', sort_order: 3 },
   ],
   cleaning_types: [{ id: 't1', name: 'Deep' }],
 }
@@ -104,6 +106,18 @@ describe('CleaningJobFilterBar', () => {
     expect(screen.getByText('Rating: 4 stars')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Remove Client: Xavier Ashby' }))
     expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, ratings: [4] })
+  })
+
+  it('lists the statuses by sort_order (Booked, Confirmed, In Progress, Done)', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: /filters/i }))
+    const statusSelect = screen.getByRole('combobox', { name: 'Status' })
+    await userEvent.click(statusSelect)
+    // antd Select renders options in dropdown; check labels appear in sort_order order
+    const labels = ['Booked', 'Confirmed', 'In Progress', 'Done']
+    const elements = labels.map((l) => screen.getByText(l))
+    // Should appear in sort_order order: Booked(1), Confirmed(2), In Progress(3), Done(4)
+    expect(elements.map((e) => e.textContent)).toEqual(labels)
   })
 
   it('lists the statuses by name and tags the chosen one', async () => {

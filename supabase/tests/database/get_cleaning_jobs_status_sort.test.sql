@@ -51,8 +51,9 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
 
+-- Only check seeded statuses by their fixed UUIDs (e2e tests may add other statuses with sort_order < 1000).
 select results_eq(
-  $$select name from public.cleaning_statuses where sort_order < 1000 order by sort_order$$,
+  $$select name from public.cleaning_statuses where id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004') order by sort_order$$,
   $$values ('Booked'::text), ('Confirmed'), ('In Progress'), ('Done')$$,
   'the four seeded statuses are in life-cycle order'
 );

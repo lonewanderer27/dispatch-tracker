@@ -68,11 +68,22 @@ const RATING_OPTIONS = [5, 4, 3, 2, 1, 0].map((n) => ({
   ),
 }))
 
-/** Select options sorted by label. */
-function toOptions<T extends { id: string }>(rows: T[], label: (row: T) => string): Option[] {
+/** Select options sorted by sort_order (for statuses) or label (others). */
+function toOptions<T extends { id: string; sort_order?: number }>(
+  rows: T[],
+  label: (row: T) => string,
+  sortByOrder?: boolean
+): Option[] {
   return rows
     .map((row) => ({ value: row.id, label: label(row) }))
-    .sort((a, b) => a.label.localeCompare(b.label))
+    .sort((a, b) => {
+      const ra = rows.find((r) => r.id === a.value)
+      const rb = rows.find((r) => r.id === b.value)
+      if (sortByOrder && ra?.sort_order != null && rb?.sort_order != null) {
+        return ra.sort_order - rb.sort_order
+      }
+      return a.label.localeCompare(b.label)
+    })
 }
 
 function toLookup(options: Option[]): Map<string, string> {
@@ -108,7 +119,7 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
     [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(' '),
   )
   const companies = toOptions(companyRows.data, (c) => c.name)
-  const cleaningStatuses = toOptions(statusRows.data, (s) => s.name)
+  const cleaningStatuses = toOptions(statusRows.data, (s) => s.name, true)
   const clients = toOptions(clientRows.data, (c) => c.name)
   const cleaningTypes = toOptions(typeRows.data, (c) => c.name)
 
