@@ -1,13 +1,15 @@
 // One React Query hook per database function. Each hook calls the matching fetcher in api.ts, so
 // results are cached by query key and shared by every component that asks for the same thing.
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  createCleaningJob,
   fetchCleanersForCleaningJob,
   fetchCleaningJobs,
   fetchClientFeedbacks,
   fetchCompleteAddress,
   type CleaningJobQuery,
 } from '@/features/cleaning-jobs/api'
+import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/createJobPayload'
 import { supabase } from '@/shared/supabase'
 
 /** Cached results stay fresh for 30 seconds, then refresh in the background when used again. */
@@ -53,6 +55,15 @@ export function useCleanersForCleaningJob(cleaningJobId: string | undefined) {
     queryFn: () => fetchCleanersForCleaningJob(supabase, cleaningJobId ?? ''),
     enabled: cleaningJobId !== undefined,
     staleTime: STALE_TIME_MS,
+  })
+}
+
+/** create_cleaning_job. After a save, every cached list of cleaning jobs is refreshed. */
+export function useCreateCleaningJob() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: CreateCleaningJobPayload) => createCleaningJob(supabase, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: cleaningJobKeys.all }),
   })
 }
 
