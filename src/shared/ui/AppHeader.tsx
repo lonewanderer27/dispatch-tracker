@@ -1,16 +1,17 @@
 import { useGetIdentity } from '@refinedev/core'
-import { Layout, Typography, theme } from 'antd'
-import { Link } from 'react-router'
+import { Avatar, Button, Layout, theme } from 'antd'
+import { useNavigate } from 'react-router'
 
 interface Identity {
   name?: string
 }
 
-// The top bar of the signed-in layout. Same look as Refine's default header, but the user's name
-// links to their profile page.
+// The top bar of the signed-in layout. Same look as Refine's default header. The user's avatar and
+// name form a button that opens their profile page, with the same hover as the other buttons.
 export function AppHeader() {
   const { token } = theme.useToken()
   const { data: identity } = useGetIdentity<Identity>()
+  const navigate = useNavigate()
 
   if (!identity?.name) return null
 
@@ -25,9 +26,20 @@ export function AppHeader() {
         height: 64,
       }}
     >
-      <Link to="/profile">
-        <Typography.Text strong>{identity.name}</Typography.Text>
-      </Link>
+      <Button
+        type="text"
+        size="large"
+        onClick={() => {
+          void navigate('/profile')
+        }}
+      >
+        <span aria-hidden="true">
+          <Avatar size="small" style={{ backgroundColor: token.colorFillSecondary }}>
+            🦊
+          </Avatar>
+        </span>
+        <span style={{ fontWeight: 600 }}>{identity.name}</span>
+      </Button>
     </Layout.Header>
   )
 }

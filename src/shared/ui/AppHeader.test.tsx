@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from '@/shared/ui/AppHeader'
 
@@ -11,8 +12,11 @@ vi.mock('@refinedev/core', () => ({
 
 function renderHeader() {
   return render(
-    <MemoryRouter>
-      <AppHeader />
+    <MemoryRouter initialEntries={['/cleaning-jobs']}>
+      <Routes>
+        <Route path="/cleaning-jobs" element={<AppHeader />} />
+        <Route path="/profile" element={<h1>Profile page</h1>} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -22,10 +26,11 @@ describe('AppHeader', () => {
     useGetIdentity.mockReset()
   })
 
-  it('shows the user name as a link to the profile page', () => {
+  it('shows the user name as a button that opens the profile page', async () => {
     useGetIdentity.mockReturnValue({ data: { name: 'Jane Cleaner' } })
     renderHeader()
-    expect(screen.getByRole('link', { name: 'Jane Cleaner' })).toHaveAttribute('href', '/profile')
+    await userEvent.click(screen.getByRole('button', { name: 'Jane Cleaner' }))
+    expect(screen.getByRole('heading', { name: 'Profile page' })).toBeInTheDocument()
   })
 
   it('renders nothing until the identity has a name', () => {
