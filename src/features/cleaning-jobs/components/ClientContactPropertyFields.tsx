@@ -1,27 +1,25 @@
-import { EnvironmentOutlined } from '@ant-design/icons'
-import { useSelect } from '@refinedev/antd'
+import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import type { CrudFilters } from '@refinedev/core'
 import {
   Button,
   Col,
+  Divider,
+  Flex,
   Form,
   Input,
-  InputNumber,
   Select,
-  Space,
-  Tooltip,
   Typography,
   type FormInstance,
 } from 'antd'
-import { useState } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import {
   contactLabel,
   FIELD_COL,
-  newPropertyMapUrl,
   propertyLabel,
   splitClientSearch,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/createJobForm'
+import { NewPropertyFields } from '@/features/cleaning-jobs/components/NewPropertyFields'
 import { useInfiniteSelect } from '@/features/cleaning-jobs/useInfiniteSelect'
 import type { Client, Contact, Tables } from '@/types/db'
 
@@ -58,23 +56,86 @@ function propertySearch(text: string): CrudFilters {
   return text ? [{ field: 'address_line_1', operator: 'contains', value: text }] : []
 }
 
+// A mouse press on a button inside a dropdown would move focus out of the search box and close the
+// Select before the click lands. Stopping the press keeps focus where it is.
+function keepFocus(event: MouseEvent<HTMLElement>) {
+  event.preventDefault()
+}
+
+/** The heading of a section that is in a typed-in mode, with a button to pick an existing record. */
+function ModeHeader({
+  title,
+  description,
+  actionLabel,
+  onAction,
+  top,
+}: {
+  title: string
+  description: string
+  actionLabel: string
+  onAction: () => void
+  /** The top-level section (new client) gets a larger title and a divider below. */
+  top?: boolean
+}) {
+  return (
+    <Col span={24}>
+      <Flex justify="space-between" align="center" wrap gap={8}>
+        <Flex vertical gap={2} style={{ minWidth: 0 }}>
+          {top ? (
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              {title}
+            </Typography.Title>
+          ) : (
+            <Typography.Text strong>{title}</Typography.Text>
+          )}
+          <Typography.Text type="secondary">{description}</Typography.Text>
+        </Flex>
+        <Button size="small" icon={<SwapOutlined />} onClick={onAction}>
+          {actionLabel}
+        </Button>
+      </Flex>
+      {top ? <Divider style={{ margin: '12px 0 4px' }} /> : null}
+    </Col>
+  )
+}
+
+/** A dropdown footer with one "add new" button under the list. */
+function addFooter(label: string, onAdd: () => void) {
+  return (menu: ReactNode) => (
+    <>
+      {menu}
+      <Divider style={{ margin: '4px 0' }} />
+      <Button type="link" icon={<PlusOutlined />} onMouseDown={keepFocus} onClick={onAdd}>
+        {label}
+      </Button>
+    </>
+  )
+}
+
 /**
- * Client, Contact and Property. Contact and Property are disabled until a client is chosen, and
- * then list only that client's records. Each list loads more records as the user scrolls.
+ * Client, Contact and Property.
  *
- * When the Client search finds nothing, it offers "Enroll new client". That switches to new-client
- * mode (`new_client` is set): the Client field becomes the first and last name, Contact becomes a
- * contact number, and Property becomes typed-in property details. T3C-F48 saves the names as both
- * the client's name and the contact's.
+ * Existing client: Contact and Property are disabled until a client is chosen, and then list only
+ * that client's records. Each dropdown has a "New contact" / "New property" item to type one in.
+ *
+ * New client: when the Client search finds nothing it offers "Enroll new client". That switches to
+ * new-client mode (`new_client` is set): Client becomes the first and last name, Contact becomes a
+ * contact number, and Property becomes typed-in property details.
+ *
+ * New contact / new property under an existing client: set when `new_contact` / `new_property` is
+ * set (and not in new-client mode). They are read with preserve, so they stay visible while the
+ * fields mount.
  */
 export function ClientContactPropertyFields({ form, companyId }: Props) {
   const clientId = Form.useWatch('client_id', form)
   const contactId = Form.useWatch('contact_id', form)
   const propertyId = Form.useWatch('property_id', form)
-  // preserve: a new client's fields are not mounted yet when enroll sets them, so read the whole store.
   const newClient = Form.useWatch('new_client', { form, preserve: true })
+  const newContact = Form.useWatch('new_contact', { form, preserve: true })
   const newProperty = Form.useWatch('new_property', { form, preserve: true })
   const isNewClient = newClient !== undefined
+  const isNewContact = !isNewClient && newContact !== undefined
+  const isNewProperty = !isNewClient && newProperty !== undefined
   // What is typed in the Client search, so "not found" can offer to enroll it.
   const [clientSearchText, setClientSearchText] = useState('')
   const searchedName = clientSearchText.trim()
@@ -106,19 +167,13 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
     selectedId: propertyId,
     enabled: Boolean(clientId),
   })
-  const { selectProps: propertyTypeSelectProps } = useSelect<Tables<'property_types'>>({
-    resource: 'property_types',
-    optionLabel: 'name',
-    optionValue: 'id',
-    sorters: [{ field: 'name', order: 'asc' }],
-  })
-
-  const mapUrl = newPropertyMapUrl(newProperty)
 
   const enroll = () => {
     // setFieldsValue does not call onValuesChange, so the typed name is not cleared again.
     form.setFieldsValue({
       new_client: splitClientSearch(searchedName),
+      new_contact: undefined,
+      new_property: undefined,
       client_id: undefined,
       contact_id: undefined,
       property_id: undefined,
@@ -131,17 +186,36 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
     form.setFieldsValue({ new_client: undefined, new_contact: undefined, new_property: undefined })
   }
 
+  // The new contact is prefilled with the chosen client's name, split the same way as enroll. The
+  // seed is an object even when the name is unknown, so setFieldsValue's deep merge keeps the mode on.
+  const chosenClient = clientSelectProps.options.find((option) => option.value === clientId)
+  const clientName = typeof chosenClient?.label === 'string' ? chosenClient.label : ''
+  const startNewContact = () => {
+    form.setFieldsValue({
+      contact_id: undefined,
+      new_contact: splitClientSearch(clientName),
+    })
+  }
+  const pickExistingContact = () => {
+    form.setFieldsValue({ new_contact: undefined })
+  }
+  const startNewProperty = () => {
+    form.setFieldsValue({ property_id: undefined, new_property: { address_line_1: '' } })
+  }
+  const pickExistingProperty = () => {
+    form.setFieldsValue({ new_property: undefined })
+  }
+
   if (isNewClient) {
     return (
       <>
-        <Col span={24}>
-          <Space>
-            <Typography.Text strong>New client</Typography.Text>
-            <Button type="link" onClick={leaveNewClient}>
-              Choose an existing client instead
-            </Button>
-          </Space>
-        </Col>
+        <ModeHeader
+          top
+          title="New client"
+          description="No client matched that name. Enter their details below."
+          actionLabel="Use an existing client"
+          onAction={leaveNewClient}
+        />
         <Col {...FIELD_COL}>
           <Form.Item
             label="First name"
@@ -178,126 +252,10 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
             <Input inputMode="tel" />
           </Form.Item>
         </Col>
-
         <Col span={24}>
           <Typography.Text strong>Property details</Typography.Text>
         </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Property type"
-            name={['new_property', 'property_type_id']}
-            rules={[{ required: true, message: 'Choose the property type' }]}
-          >
-            <Select {...propertyTypeSelectProps} placeholder="Property type" />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Square feet"
-            name={['new_property', 'sqft']}
-            rules={[{ required: true, type: 'number', min: 0, message: 'Enter the square feet' }]}
-          >
-            <InputNumber min={0} style={{ width: '100%' }} />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Address line 1"
-            name={['new_property', 'address_line_1']}
-            rules={[
-              { required: true, whitespace: true, message: 'Address line 1 is required' },
-              { max: 200, message: 'Keep it under 200 characters' },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Address line 2"
-            name={['new_property', 'address_line_2']}
-            rules={[{ max: 200, message: 'Keep it under 200 characters' }]}
-          >
-            <Input placeholder="Optional" />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="City"
-            name={['new_property', 'city']}
-            rules={[
-              { required: true, whitespace: true, message: 'City is required' },
-              { max: 100, message: 'Keep it under 100 characters' },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Province / state"
-            name={['new_property', 'province_state']}
-            rules={[
-              { required: true, whitespace: true, message: 'Province or state is required' },
-              { max: 100, message: 'Keep it under 100 characters' },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Postal code"
-            name={['new_property', 'postal_code']}
-            rules={[
-              { required: true, whitespace: true, message: 'Postal code is required' },
-              { max: 20, message: 'Keep it under 20 characters' },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-        </Col>
-        <Col {...FIELD_COL}>
-          <Form.Item
-            label="Country code"
-            name={['new_property', 'country_code']}
-            normalize={(value: string | undefined) => value?.toUpperCase()}
-            extra="Two letters, for example CA."
-            rules={[
-              { required: true, message: 'Country code is required' },
-              { pattern: /^[A-Z]{2}$/, message: 'Use the 2 letter country code, for example CA' },
-            ]}
-          >
-            <Input maxLength={2} />
-          </Form.Item>
-        </Col>
-        <Col span={24}>
-          <Form.Item>
-            <Tooltip title={mapUrl ? undefined : 'Fill in the address to preview'}>
-              {/* A disabled button swallows hover, so the tooltip sits on a wrapper. */}
-              <span>
-                <Button
-                  icon={<EnvironmentOutlined />}
-                  disabled={!mapUrl}
-                  onClick={() => {
-                    if (mapUrl) window.open(mapUrl, '_blank', 'noopener,noreferrer')
-                  }}
-                >
-                  Preview in Google Maps
-                </Button>
-              </span>
-            </Tooltip>
-          </Form.Item>
-        </Col>
-        <Col span={24}>
-          <Form.Item
-            label="Parking instructions"
-            name={['new_property', 'parking_instructions']}
-            rules={[{ max: 1000, message: 'Keep it under 1000 characters' }]}
-          >
-            <Input.TextArea rows={2} placeholder="Optional" />
-          </Form.Item>
-        </Col>
+        <NewPropertyFields />
       </>
     )
   }
@@ -322,51 +280,101 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
               if (!open) setClientSearchText('')
               clientSelectProps.onOpenChange(open)
             }}
-            notFoundContent={
-              searchedName ? (
-                <Button
-                  type="link"
-                  // Keep focus in the search box, or the Select closes before the click lands.
-                  onMouseDown={(event) => {
-                    event.preventDefault()
-                  }}
-                  onClick={enroll}
-                >
-                  {`Enroll new client "${searchedName}"`}
-                </Button>
-              ) : undefined
-            }
+            popupRender={addFooter('New client', enroll)}
           />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
-        <Form.Item
-          label="Contact"
-          name="contact_id"
-          rules={[{ required: true, message: 'Choose a contact' }]}
-        >
-          <Select
-            {...contactSelectProps}
-            allowClear
-            disabled={!clientId}
-            placeholder={clientId ? 'Search contact' : 'Choose a client first'}
+
+      {isNewContact ? (
+        <>
+          <ModeHeader
+            title="New contact"
+            description="Added to the client chosen above."
+            actionLabel="Pick an existing contact"
+            onAction={pickExistingContact}
           />
-        </Form.Item>
-      </Col>
-      <Col {...FIELD_COL}>
-        <Form.Item
-          label="Property"
-          name="property_id"
-          rules={[{ required: true, message: 'Choose a property' }]}
-        >
-          <Select
-            {...propertySelectProps}
-            allowClear
-            disabled={!clientId}
-            placeholder={clientId ? 'Search property' : 'Choose a client first'}
+          <Col {...FIELD_COL}>
+            <Form.Item
+              label="First name"
+              name={['new_contact', 'first_name']}
+              rules={[
+                { required: true, whitespace: true, message: 'First name is required' },
+                { max: 100, message: 'Keep it under 100 characters' },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col {...FIELD_COL}>
+            <Form.Item
+              label="Last name"
+              name={['new_contact', 'last_name']}
+              rules={[
+                { required: true, whitespace: true, message: 'Last name is required' },
+                { max: 100, message: 'Keep it under 100 characters' },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col {...FIELD_COL}>
+            <Form.Item
+              label="Contact number"
+              name={['new_contact', 'contact_no']}
+              rules={[
+                { required: true, whitespace: true, message: 'Contact number is required' },
+                { max: 50, message: 'Keep it under 50 characters' },
+              ]}
+            >
+              <Input inputMode="tel" />
+            </Form.Item>
+          </Col>
+        </>
+      ) : (
+        <Col {...FIELD_COL}>
+          <Form.Item
+            label="Contact"
+            name="contact_id"
+            rules={[{ required: true, message: 'Choose a contact' }]}
+          >
+            <Select
+              {...contactSelectProps}
+              allowClear
+              disabled={!clientId}
+              placeholder={clientId ? 'Search contact' : 'Choose a client first'}
+              popupRender={addFooter('New contact', startNewContact)}
+            />
+          </Form.Item>
+        </Col>
+      )}
+
+      {isNewProperty ? (
+        <>
+          <ModeHeader
+            title="New property"
+            description="Added to the client chosen above."
+            actionLabel="Pick an existing property"
+            onAction={pickExistingProperty}
           />
-        </Form.Item>
-      </Col>
+          <NewPropertyFields />
+        </>
+      ) : (
+        <Col {...FIELD_COL}>
+          <Form.Item
+            label="Property"
+            name="property_id"
+            rules={[{ required: true, message: 'Choose a property' }]}
+          >
+            <Select
+              {...propertySelectProps}
+              allowClear
+              disabled={!clientId}
+              placeholder={clientId ? 'Search property' : 'Choose a client first'}
+              popupRender={addFooter('New property', startNewProperty)}
+            />
+          </Form.Item>
+        </Col>
+      )}
     </>
   )
 }

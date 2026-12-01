@@ -7,8 +7,13 @@ export interface NewClientValues {
   last_name?: string
 }
 
-/** The contact number typed in for a new client. The contact is named after the client. */
+/**
+ * A contact typed in for a new contact under an existing client, or the contact number typed in for
+ * a new client (then the contact is named after the client, so only contact_no is used).
+ */
 export interface NewContactValues {
+  first_name?: string
+  last_name?: string
   contact_no?: string
 }
 
@@ -107,14 +112,19 @@ export function newPropertyMapUrl(property: NewPropertyValues | undefined): stri
 
 /**
  * The fields that must be emptied when `changed` is edited, so a contact or property never belongs
- * to a different client than the one on screen. Pass the result to `form.setFieldsValue`.
+ * to a different client than the one on screen. `current` is the whole form, read after the change.
+ * Pass the result to `form.setFieldsValue`.
  */
 export function dependentFieldsToClear(
   changed: Partial<CleaningJobFormValues>,
+  current: Partial<CleaningJobFormValues>,
 ): Partial<CleaningJobFormValues> {
-  // A new company only invalidates the existing-client picks; typed-in new client details stay.
   if ('company_id' in changed) {
-    return { client_id: undefined, contact_id: undefined, property_id: undefined }
+    const cleared = { client_id: undefined, contact_id: undefined, property_id: undefined }
+    // A new company keeps typed-in new client details. A typed-in new contact or property under an
+    // existing client belongs to the old company's client, so it goes too.
+    if (current.new_client !== undefined) return cleared
+    return { ...cleared, new_contact: undefined, new_property: undefined }
   }
   // Picking an existing client leaves new-client mode and drops what was typed for the new client.
   if ('client_id' in changed) {

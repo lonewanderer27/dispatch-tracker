@@ -35,7 +35,8 @@ export function CleaningJobCreate() {
         style={{ maxWidth: 1200 }}
         onValuesChange={(changed: Partial<CleaningJobFormValues>) => {
           // setFieldsValue does not call onValuesChange again, so this cannot loop.
-          form.setFieldsValue(dependentFieldsToClear(changed))
+          const current = form.getFieldsValue(true) as Partial<CleaningJobFormValues>
+          form.setFieldsValue(dependentFieldsToClear(changed, current))
         }}
       >
         <Divider orientation="left" orientationMargin={0}>

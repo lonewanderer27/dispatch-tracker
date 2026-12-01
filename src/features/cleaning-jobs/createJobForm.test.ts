@@ -114,8 +114,30 @@ describe('newPropertyMapUrl', () => {
 })
 
 describe('dependentFieldsToClear', () => {
-  it('clears client, contact and property when the company changes', () => {
-    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' })).sort()).toEqual([
+  it('clears client, contact, property and any typed-in contact or property when the company changes', () => {
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, {})).sort()).toEqual([
+      'client_id',
+      'contact_id',
+      'new_contact',
+      'new_property',
+      'property_id',
+    ])
+  })
+
+  it('also clears a typed-in new contact and property when the company changes under an existing client', () => {
+    const current = { client_id: 'c1', new_contact: { first_name: 'Pat' }, new_property: {} }
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
+      'client_id',
+      'contact_id',
+      'new_contact',
+      'new_property',
+      'property_id',
+    ])
+  })
+
+  it('keeps the typed-in new client when the company changes in new-client mode', () => {
+    const current = { new_client: { first_name: 'Acme' }, new_contact: { contact_no: '1' } }
+    expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
       'client_id',
       'contact_id',
       'property_id',
@@ -123,7 +145,7 @@ describe('dependentFieldsToClear', () => {
   })
 
   it('clears contact, property and any new-client input when an existing client is picked', () => {
-    expect(Object.keys(dependentFieldsToClear({ client_id: 'c1' })).sort()).toEqual([
+    expect(Object.keys(dependentFieldsToClear({ client_id: 'c1' }, {})).sort()).toEqual([
       'contact_id',
       'new_client',
       'new_contact',
@@ -133,11 +155,11 @@ describe('dependentFieldsToClear', () => {
   })
 
   it('keeps the typed-in new client while the name is being typed', () => {
-    expect(dependentFieldsToClear({ new_client: { first_name: 'Acme' } })).toEqual({})
+    expect(dependentFieldsToClear({ new_client: { first_name: 'Acme' } }, {})).toEqual({})
   })
 
   it('clears nothing for any other field', () => {
-    expect(dependentFieldsToClear({ rate: 10 })).toEqual({})
-    expect(dependentFieldsToClear({ contact_id: 'k1' })).toEqual({})
+    expect(dependentFieldsToClear({ rate: 10 }, {})).toEqual({})
+    expect(dependentFieldsToClear({ contact_id: 'k1' }, {})).toEqual({})
   })
 })
