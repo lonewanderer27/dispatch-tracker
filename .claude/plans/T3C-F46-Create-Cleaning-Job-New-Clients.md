@@ -56,7 +56,7 @@ This revision replaces the first plan, whose Facts did not match F45. The F45 co
 - The first plan's `newClientFullName` helper was dropped: saving (F48) is its only user.
 - The Preview test has a 15 s timeout. It types eight fields, and the default 5 s was exceeded when the full suite ran in parallel.
 
-**Open question (does not block):** should an existing-client property also get a preview button? Not in this ticket.
+- An existing client's chosen property also gets a **Preview in Google Maps** button under its picker. It is disabled until a property is chosen. The link uses the property's address label (line 1, line 2, city, province / state), so the postal code and country are not in the link. Loading the full record would need another query.
 
 **For F48 (saving):** an existing client with `new_contact` must create a contact (`client_id` = the chosen client), and one with `new_property` must create a property. A new client with `new_contact` uses only `contact_no`, named after the client.
 
