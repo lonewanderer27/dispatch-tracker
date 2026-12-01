@@ -13,7 +13,7 @@ export function UserList() {
 
   return (
     <List canCreate={false}>
-      <Table {...tableProps} rowKey="id">
+      <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<UserRow>
           dataIndex="display_name"
           title="Display name"

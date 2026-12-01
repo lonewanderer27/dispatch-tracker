@@ -115,6 +115,7 @@ export function CleaningJobList() {
         <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
       )}
       <Table<CleaningJobListRow>
+        size="small"
         rowKey="id"
         dataSource={data?.rows ?? []}
         loading={isFetching}
@@ -205,6 +206,8 @@ export function CleaningJobList() {
         <Table.Column<CleaningJobListRow>
           title="Notes"
           dataIndex="description"
+          width={220}
+          ellipsis
           render={(value: string | null) => value ?? '-'}
         />
         <Table.Column<CleaningJobListRow>

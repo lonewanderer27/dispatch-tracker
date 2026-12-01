@@ -19,6 +19,7 @@ export function ItemList() {
       <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search items" />
       <Table
         {...tableProps}
+        size="small"
         rowKey="id"
         pagination={{
           ...tableProps.pagination,
@@ -27,9 +28,10 @@ export function ItemList() {
         }}
       >
         <Table.Column<Item> dataIndex="name" title="Name" sorter />
-        <Table.Column<Item> dataIndex="description" title="Description" />
+        <Table.Column<Item> dataIndex="description" title="Description" ellipsis />
         <Table.Column<Item>
           title="Actions"
+          width={120}
           render={(_, record) => (
             <Space>
               <EditButton hideText size="small" recordItemId={record.id} />

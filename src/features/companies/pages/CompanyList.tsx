@@ -11,7 +11,7 @@ export function CompanyList() {
 
   return (
     <List>
-      <Table {...tableProps} rowKey="id">
+      <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<Company>
           dataIndex="name"
           title="Name"

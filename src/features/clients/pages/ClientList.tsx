@@ -19,7 +19,7 @@ export function ClientList() {
   return (
     <List>
       <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search clients" />
-      <Table {...tableProps} rowKey="id">
+      <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<ClientRow> dataIndex="name" title="Name" sorter />
         <Table.Column<ClientRow>
           title="Company"

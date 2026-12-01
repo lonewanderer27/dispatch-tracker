@@ -125,6 +125,7 @@ export function CleaningStatusList() {
         <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>
           <Table<CleaningStatus>
             {...tableProps}
+            size="small"
             dataSource={rows}
             rowKey="id"
             components={isEditing ? { body: { row: CleaningStatusRow } } : undefined}

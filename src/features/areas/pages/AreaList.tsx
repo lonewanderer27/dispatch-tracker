@@ -19,6 +19,7 @@ export function AreaList() {
       <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search areas" />
       <Table
         {...tableProps}
+        size="small"
         rowKey="id"
         pagination={{
           ...tableProps.pagination,
@@ -27,9 +28,10 @@ export function AreaList() {
         }}
       >
         <Table.Column<Area> dataIndex="name" title="Name" sorter />
-        <Table.Column<Area> dataIndex="description" title="Description" />
+        <Table.Column<Area> dataIndex="description" title="Description" ellipsis />
         <Table.Column<Area>
           title="Actions"
+          width={120}
           render={(_, record) => (
             <Space>
               <EditButton hideText size="small" recordItemId={record.id} />

@@ -19,7 +19,7 @@ export function ContactList() {
   return (
     <List>
       <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search contacts" />
-      <Table {...tableProps} rowKey="id">
+      <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<ContactRow>
           title="Name"
           render={(_, record) => `${record.first_name} ${record.last_name}`}

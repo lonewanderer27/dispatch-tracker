@@ -71,7 +71,7 @@ export function CleanerList() {
           options={filterOptions}
         />
       </Space>
-      <Table {...tableProps} dataSource={rows} pagination={false} rowKey="id">
+      <Table {...tableProps} size="small" dataSource={rows} pagination={false} rowKey="id">
         <Table.Column<CleanerWithCompanies>
           title="Name"
           render={(_, record) =>

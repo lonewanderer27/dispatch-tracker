@@ -11,7 +11,7 @@ export function CleaningTypeList() {
 
   return (
     <List headerButtons={() => <CreateButton />}>
-      <Table {...tableProps} rowKey="id">
+      <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<CleaningType>
           dataIndex="name"
           title="Name"
