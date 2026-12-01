@@ -6,8 +6,9 @@ interface Identity {
   name?: string
 }
 
-// The top bar of the signed-in layout. Same look as Refine's default header. The user's avatar and
-// name form a button that opens their profile page, with the same hover as the other buttons.
+// The top bar of the signed-in layout. A compact version of Refine's default header (48px, not 64px),
+// matching the sidebar brand row. The user's avatar and name form a button that opens their profile
+// page, with the same hover as the other buttons.
 export function AppHeader() {
   const { token } = theme.useToken()
   const { data: identity } = useGetIdentity<Identity>()
@@ -22,13 +23,13 @@ export function AppHeader() {
         display: 'flex',
         justifyContent: 'flex-end',
         alignItems: 'center',
-        padding: '0 24px',
-        height: 64,
+        padding: '0 16px',
+        height: 'var(--chrome-row-height)',
       }}
     >
       <Button
         type="text"
-        size="large"
+        size="middle"
         onClick={() => {
           void navigate('/profile')
         }}

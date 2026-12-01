@@ -21,4 +21,9 @@ export const brandTheme: ThemeConfig = {
     colorBgLayout: '#f7f7f7',
     fontFamily: "'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif",
   },
+  components: {
+    // Expanded sidebar rows: antd defaults to 40px rows with 4px gaps. Collapsed items are sized
+    // separately in src/index.css. collapsedWidth matches --sider-collapsed-width there.
+    Menu: { itemHeight: 32, itemMarginBlock: 2, collapsedWidth: 64 },
+  },
 }

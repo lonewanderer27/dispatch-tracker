@@ -52,6 +52,12 @@ h3.ant-typography {
   text-decoration: none;
 }
 
+/* Inside the sidebar the brand sits in the 48px row, so it is a little smaller and stays on one line. */
+.ant-layout-sider .brand-title {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
 .brand-title .tt-sparkle {
   width: 24px;
   height: 24px;

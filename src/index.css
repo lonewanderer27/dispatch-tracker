@@ -1,5 +1,8 @@
 :root {
   color-scheme: light;
+  /* Shared chrome sizes: the top bar (AppHeader) and the sidebar brand row share this height. */
+  --chrome-row-height: 48px;
+  --sider-collapsed-width: 64px;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -20,4 +23,58 @@ body {
   padding: 16px;
   max-width: 100%;
   overflow-x: hidden;
+}
+
+/*
+ * Sidebar overrides. Refine's ThemedSider sets the brand row, the sider width and the trigger
+ * inline, so those rules need !important. Menu sizes come from the Menu tokens in
+ * src/shared/brand/theme.ts; the collapsed menu items are sized here.
+ */
+
+/* Brand row at the top of the sider, the same height as the top bar. */
+.ant-layout-sider > .ant-layout-sider-children > div:first-child {
+  height: var(--chrome-row-height) !important;
+}
+
+/* Refine sizes the menu as calc(100% - 72px) (brand row plus padding at the old 64px). */
+.ant-layout-sider > .ant-layout-sider-children > .ant-menu {
+  height: calc(100% - var(--chrome-row-height) - 8px) !important;
+}
+
+/* Collapsed sider: square menu items, centred in the sider. */
+.ant-layout-sider-collapsed {
+  width: var(--sider-collapsed-width) !important;
+  min-width: var(--sider-collapsed-width) !important;
+  max-width: var(--sider-collapsed-width) !important;
+  flex: 0 0 var(--sider-collapsed-width) !important;
+}
+
+.ant-layout-sider-collapsed > .ant-layout-sider-children > div:first-child {
+  width: var(--sider-collapsed-width) !important;
+}
+
+/* The expand chevron at the bottom was still 80px, wider than the sider. */
+.ant-layout-sider-collapsed .ant-layout-sider-trigger {
+  width: var(--sider-collapsed-width) !important;
+}
+
+.ant-layout-sider-collapsed .ant-menu-item {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 48px !important;
+  height: 48px !important;
+  margin: 4px auto !important;
+  padding: 0 !important;
+  line-height: 48px !important;
+}
+
+/*
+ * Collapsed: the label keeps its link. Hiding it with display: none removed the link, so clicks did
+ * nothing. Taking it out of flow stops its width pushing the icon out of the box. antd's own
+ * collapsed rule already hides the text and stretches the link over the whole item.
+ */
+.ant-layout-sider-collapsed .ant-menu-title-content {
+  position: absolute !important;
+  overflow: hidden;
 }
