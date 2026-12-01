@@ -71,8 +71,9 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
   const clientId = Form.useWatch('client_id', form)
   const contactId = Form.useWatch('contact_id', form)
   const propertyId = Form.useWatch('property_id', form)
-  const newClient = Form.useWatch('new_client', form)
-  const newProperty = Form.useWatch('new_property', form)
+  // preserve: a new client's fields are not mounted yet when enroll sets them, so read the whole store.
+  const newClient = Form.useWatch('new_client', { form, preserve: true })
+  const newProperty = Form.useWatch('new_property', { form, preserve: true })
   const isNewClient = newClient !== undefined
   // What is typed in the Client search, so "not found" can offer to enroll it.
   const [clientSearchText, setClientSearchText] = useState('')
@@ -323,7 +324,14 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
             }}
             notFoundContent={
               searchedName ? (
-                <Button type="link" onClick={enroll}>
+                <Button
+                  type="link"
+                  // Keep focus in the search box, or the Select closes before the click lands.
+                  onMouseDown={(event) => {
+                    event.preventDefault()
+                  }}
+                  onClick={enroll}
+                >
                   {`Enroll new client "${searchedName}"`}
                 </Button>
               ) : undefined
