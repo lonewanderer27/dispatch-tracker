@@ -1,6 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Create, useSelect } from '@refinedev/antd'
-import { App, Col, DatePicker, Divider, Form, Input, InputNumber, Row, Select } from 'antd'
+import {
+  App,
+  Col,
+  DatePicker,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Row,
+  Select,
+  Typography,
+} from 'antd'
 import { useNavigate } from 'react-router'
 import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
@@ -9,39 +20,39 @@ import {
   FIELD_COL,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/createJobForm'
+import { createJobErrorMessage } from '@/features/cleaning-jobs/createJobError'
 import { buildCreateJobPayload } from '@/features/cleaning-jobs/createJobPayload'
 import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks'
+import { useSaveReady } from '@/features/cleaning-jobs/useSaveReady'
 import { usePreferredTimeZone } from '@/features/cleaning-jobs/usePreferredTimeZone'
 import type { CleaningType, Company } from '@/types/db'
 
+/** The most hours one job can be estimated at (the form and the database both enforce it). */
+const MAX_HOURS = 24
+/** The largest rate the database column (numeric(10,2)) can hold. */
+const MAX_RATE = 99999999.99
+
 export function CleaningJobCreate() {
   const [form] = Form.useForm<CleaningJobFormValues>()
-  const { timeZone } = usePreferredTimeZone()
+  const { timeZone, isLoaded } = usePreferredTimeZone()
   const navigate = useNavigate()
   // Static message.error does not render under React 19; use the App instance (as CleanerCreate does).
   const { message } = App.useApp()
   const { mutate: createJob, isPending } = useCreateCleaningJob()
   // True from the moment a save starts until it settles (success or failure).
   const savingRef = useRef(false)
-  // Save stays disabled until every field that has to be filled in is valid.
+  // Save stays disabled until every required field is valid and the time zone has loaded (the
+  // date is read in that zone, so saving earlier would use the default zone).
   const formValues = Form.useWatch([], form)
-  const [canSave, setCanSave] = useState(false)
-  useEffect(() => {
-    form.validateFields({ validateOnly: true }).then(
-      () => {
-        setCanSave(true)
-      },
-      () => {
-        setCanSave(false)
-      },
-    )
-  }, [form, formValues])
+  const formReady = useSaveReady(form, formValues)
+  const canSave = formReady && isLoaded
   const companyId = Form.useWatch('company_id', form)
   const { selectProps: companySelectProps } = useSelect<Company>({
     resource: 'companies',
     optionLabel: 'name',
     optionValue: 'id',
     sorters: [{ field: 'name', order: 'asc' }],
+    pagination: { mode: 'off' },
   })
   // The chosen company's name for the cleaners hint; empty until a company is chosen.
   const companyLabel = companySelectProps.options?.find(
@@ -53,6 +64,7 @@ export function CleaningJobCreate() {
     optionLabel: 'name',
     optionValue: 'id',
     sorters: [{ field: 'name', order: 'asc' }],
+    pagination: { mode: 'off' },
   })
 
   return (
@@ -74,7 +86,14 @@ export function CleaningJobCreate() {
           // Enter in a text field also submits the form, and two quick clicks can both pass validation
           // before the button shows its loading state. A ref is set at once, so only one save runs.
           if (savingRef.current) return
-          const payload = buildCreateJobPayload(values, timeZone)
+          let payload: ReturnType<typeof buildCreateJobPayload>
+          try {
+            payload = buildCreateJobPayload(values, timeZone)
+          } catch {
+            // The form's own validation should have stopped this; say so rather than do nothing.
+            void message.error('Check the form and try again.')
+            return
+          }
           savingRef.current = true
           createJob(payload, {
             onSuccess: () => {
@@ -82,7 +101,7 @@ export function CleaningJobCreate() {
               void navigate('/cleaning-jobs')
             },
             onError: (error) => {
-              void message.error(error.message)
+              void message.error(createJobErrorMessage(error))
             },
             onSettled: () => {
               savingRef.current = false
@@ -96,6 +115,12 @@ export function CleaningJobCreate() {
           form.setFieldsValue(dependentFieldsToClear(changed, current))
         }}
       >
+        {/* Shown while Save is off, so the reason is visible and read out to screen readers. */}
+        {canSave ? null : (
+          <Typography.Paragraph type="secondary" role="status" aria-live="polite">
+            Fill in the required fields to save.
+          </Typography.Paragraph>
+        )}
         {/* Two columns only at xxl (1600px and up); below that everything stacks, cleaners last. */}
         <Row gutter={[24, 0]}>
           <Col xs={24} xxl={15}>
@@ -156,20 +181,41 @@ export function CleaningJobCreate() {
                 <Form.Item
                   label="Estimated hours"
                   name="est_hours"
+                  extra={`Whole hours, from 1 to ${String(MAX_HOURS)}.`}
                   rules={[
-                    { required: true, type: 'number', min: 1, message: 'Enter at least 1 hour' },
+                    {
+                      required: true,
+                      type: 'number',
+                      min: 1,
+                      max: MAX_HOURS,
+                      message: `Enter a whole number of hours from 1 to ${String(MAX_HOURS)}`,
+                    },
                   ]}
                 >
-                  <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+                  <InputNumber min={1} max={MAX_HOURS} precision={0} style={{ width: '100%' }} />
                 </Form.Item>
               </Col>
               <Col {...FIELD_COL}>
                 <Form.Item
                   label="Rate (CAD)"
                   name="rate"
-                  rules={[{ required: true, type: 'number', min: 0, message: 'Enter the rate' }]}
+                  rules={[
+                    {
+                      required: true,
+                      type: 'number',
+                      min: 0,
+                      max: MAX_RATE,
+                      message: 'Enter a rate from 0 to 99,999,999.99',
+                    },
+                  ]}
                 >
-                  <InputNumber min={0} precision={2} prefix="$" style={{ width: '100%' }} />
+                  <InputNumber
+                    min={0}
+                    max={MAX_RATE}
+                    precision={2}
+                    prefix="$"
+                    style={{ width: '100%' }}
+                  />
                 </Form.Item>
               </Col>
               <Col span={24}>

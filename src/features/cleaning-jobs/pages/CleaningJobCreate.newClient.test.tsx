@@ -17,7 +17,7 @@ vi.mock('@refinedev/antd', () => ({
   useSelect: (args: unknown) => useSelect(args) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
-  useList: () => ({ result: { data: [] } }),
+  useList: () => ({ query: { isLoading: false }, result: { data: [] } }),
   useInfiniteList: (args: unknown) => useInfiniteList(args) as unknown,
 }))
 vi.mock('@/features/cleaning-jobs/hooks', () => ({

@@ -18,7 +18,7 @@ vi.mock('@refinedev/antd', () => ({
 }))
 // Not used yet; T3C-F47 adds a cleaner list that reads through useList.
 vi.mock('@refinedev/core', () => ({
-  useList: () => ({ result: { data: [] } }),
+  useList: () => ({ query: { isLoading: false }, result: { data: [] } }),
   useInfiniteList: (args: unknown) => useInfiniteList(args) as unknown,
 }))
 vi.mock('@/features/cleaning-jobs/hooks', () => ({

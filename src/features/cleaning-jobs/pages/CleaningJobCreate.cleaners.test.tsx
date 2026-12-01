@@ -27,6 +27,7 @@ vi.mock('@refinedev/core', () => ({
     },
   }),
   useList: () => ({
+    query: { isLoading: false },
     result: {
       data: [
         {
