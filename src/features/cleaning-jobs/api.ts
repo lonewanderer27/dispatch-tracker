@@ -1,5 +1,6 @@
 // Data access for the Cleaning Jobs list. Takes the client as an argument so tests can pass a mock.
 import type { AppSupabaseClient } from '@/shared/supabase'
+import { CreateJobError } from '@/features/cleaning-jobs/createJobError'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/createJobPayload'
 import type { CleaningJobListRow, ClientFeedback, JobCleaner } from '@/types/db'
 
@@ -165,6 +166,6 @@ export async function createCleaningJob(
   payload: CreateCleaningJobPayload,
 ): Promise<string> {
   const { data, error } = await client.rpc('create_cleaning_job', { p_payload: payload })
-  if (error) throw new Error(error.message)
+  if (error) throw new CreateJobError(error.message, error.code)
   return data
 }
