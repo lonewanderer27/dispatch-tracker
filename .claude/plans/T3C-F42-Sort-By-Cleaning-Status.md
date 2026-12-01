@@ -44,7 +44,7 @@ Branch at the time of writing: `feat/T3C-NNN-Remove-Todos`. Working tree: only u
 ### Open questions (do not block)
 
 1. The order is not editable in the app yet: the Cleaning Statuses create and edit forms and list do not show `sort_order`, so a new status always sorts after Done. A "Sort order" field on those forms is a separate ticket.
-2. The Status **filter** options (T3C-F37) are still listed by name (Booked, Confirmed, Done, In Progress). Listing them by `sort_order` is a small follow-up; it is not part of this ticket, which is about sorting the table.
+2. The Status **filter** options (T3C-F37) were listed by name; they now follow `sort_order` (commit `feat(web): sort status filter options by sort_order instead of name`).
 3. The sort is not kept in the URL, like the other sorts.
 4. The branch is based on `feat/T3C-NNN-Remove-Todos`. If that branch is merged first, retarget the PR to `feat/supabase-refine-starter`.
 
@@ -611,9 +611,60 @@ Add a read-only "Sort order" column to the table so admins can see the order.
 7. `feat(web): add sort order field to cleaning statuses create/edit forms`. Stage: `src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusEdit.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`.
 8. `test(e2e): cover cleaning statuses sort order editing`. Stage: `e2e/cleaning-statuses.spec.ts`.
 
+## Phase 5: Reorder Cleaning Statuses by drag and drop (new request)
+
+### Why
+Typing a number per status is slow and error-prone. Admins should drag rows into the life-cycle order, review it, then save or cancel.
+
+### Facts (verified 2026-12-01)
+1. `@dnd-kit/core` ^6.3.1, `@dnd-kit/sortable` ^10.0.0 and `@dnd-kit/utilities` ^3.2.2 are added to `package.json` (and `pnpm-lock.yaml`).
+2. Ant Design `Table` has no row components such as `Table.Row`; a draggable row is passed as `components={{ body: { row: CleaningStatusRow } }}`. The row receives `data-row-key` (the record id), `className` and `style` from the table.
+3. dnd-kit puts `role="button"` on a draggable element, so in edit mode rows are not `role="row"`. Tests find rows with `tbody tr.ant-table-row`.
+4. The accessible name of the Save, Cancel and Reorder buttons includes the icon label (`save Save`, `close Cancel`), so e2e uses `/save/i`, `/cancel/i`, `/reorder/i`.
+
+### Decisions already made (do not reopen)
+1. **Edit mode is state, not a route.** A **Reorder** button copies the loaded rows into a `draft` state; `draft === null` means read-only. Leaving the page drops the state, so navigating away discards the draft; **Cancel** sets it to `null`.
+2. **Dragging only reorders in state.** The existing `sort_order` values are kept as slots and reassigned to the rows in their new positions (rows 1, 2, 4 stay 1, 2, 4), so nothing is renumbered that the user did not move.
+3. **Save writes only the rows whose `sort_order` changed**, one `useUpdate` call per row (`Promise.all`), then invalidates the `cleaning_statuses` resource. `useUpdateMany` is not used: it writes the same values to every id. On failure the page stays in edit mode with an error message.
+4. **Edit and Delete are disabled in edit mode.** Mouse and keyboard (Space, arrows, Space) both drag: `PointerSensor` with an 8px activation distance, `KeyboardSensor` with `sortableKeyboardCoordinates`.
+5. The Color column is **not** shown; the colour is the tag on the Name column, as before.
+
+### Open questions (do not block)
+1. Only the rows on the current page can be reordered if the list is paginated. The table has four rows today.
+2. There is no e2e test for Save: the e2e suite runs in parallel and other specs rely on the seeded order. The Vitest test covers Save.
+
+### Steps
+
+#### Step 16. Install: `pnpm add @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities`
+**Gate:** `git diff --stat package.json pnpm-lock.yaml`
+**Expect:** both files change; `package.json` gains the three packages.
+
+#### Step 17. Create `src/features/cleaning-statuses/components/CleaningStatusRow.tsx`
+A `<tr>` using `useSortable({ id: props['data-row-key'] })` with `CSS.Translate`, `cursor: grab`, and the dnd-kit `attributes` and `listeners` spread on the row.
+
+#### Step 18. Edit `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`
+Wrap the table in `DndContext` and `SortableContext`; add the `draft` state, the Reorder, Save and Cancel buttons, the drag-end handler (Decision 2) and the save handler (Decision 3); pass `components={{ body: { row: CleaningStatusRow } }}` only in edit mode.
+
+#### Step 19. Create `src/features/cleaning-statuses/pages/CleaningStatusList.test.tsx`
+Seven Vitest tests: read-only start, edit mode buttons and disabled actions, drag keeps the order values, ignored drops, Cancel restores, Save writes only changed rows, failed save stays in edit mode. `DndContext` is mocked to capture `onDragEnd`.
+
+#### Step 20. Edit `e2e/cleaning-statuses.spec.ts`
+Add a test: Reorder shows Save and Cancel, a keyboard drag moves the first row, Cancel restores the original order.
+
+#### Step 21. Phase 5 gate
+**Gate:** `pnpm lint && pnpm typecheck && pnpm format:check && pnpm vitest run && pnpm exec playwright test e2e/cleaning-statuses.spec.ts`
+**Expect:** all pass; the Playwright spec has 2 passing tests besides setup.
+
+### Conventional commits (Phase 5)
+9. `chore(web): add dnd-kit for drag-and-drop reordering`. Stage: `package.json`, `pnpm-lock.yaml`.
+10. `feat(web): reorder cleaning statuses by drag and drop`. Stage: `src/features/cleaning-statuses/components/CleaningStatusRow.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`.
+11. `test(web): cover cleaning statuses drag-and-drop reordering`. Stage: `src/features/cleaning-statuses/pages/CleaningStatusList.test.tsx`.
+12. `test(e2e): cover cancelling a cleaning statuses reorder`. Stage: `e2e/cleaning-statuses.spec.ts`.
+13. `docs(plans): rename the plan to T3C-F42 and add the reorder phase`. Stage: `.claude/plans/T3C-F42-Sort-By-Cleaning-Status.md`, `.claude/plans/T3C-NNN-Cleaning-Jobs-Status-Sort.md` (the deletion).
+
 ## Conventional commits
 
-Branch: `feat/T3C-NNN-Status-Sort`. Stage explicit paths only. Every commit ends with the footer lines (replace `NNN` with the ticket once there is one):
+Branch: `feat/T3C-F42-Sort-By-Cleaning-Status`. Stage explicit paths only. Every commit ends with the footer lines (replace `NNN` with the ticket once there is one):
 
 ```
 Refs: T3C-NNN
