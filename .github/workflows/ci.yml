@@ -37,7 +37,9 @@ jobs:
           pnpm typecheck
 
       - name: Unit and component tests (offline)
-        run: pnpm test
+        # Capped at 2 workers: with default parallelism, component tests hit the 5s default timeout
+        # under load (the cleaning-jobs page tests). Keep this cap until those tests are fixed.
+        run: pnpm test -- --maxWorkers=2
 
       - name: Deno tests for the edge function (offline)
         run: pnpm test:fn
