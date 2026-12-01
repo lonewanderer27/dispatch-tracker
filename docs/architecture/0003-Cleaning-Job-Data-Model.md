@@ -14,6 +14,7 @@ tables, so a job can have several cleaners, several cleaning types and several f
 ## How it works
 
 - `cleaning_jobs`: `schedule` (`timestamptz`, stored in UTC by Postgres), `client_id`, `property_id`,
+  `contact_id` (nullable, added by `0045`; jobs created before that have none),
   `cleaning_status_id` (defaults to Booked, fixed id `10000000-0000-0000-0000-000000000001`),
   `est_hours` and `cleaners_needed` (integers above 0), `rate` (`numeric(10,2)`, not negative), optional
   `pets` and `description`, and `created_at`.
