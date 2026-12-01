@@ -8,7 +8,7 @@ const useList = vi.fn()
 
 vi.mock('@refinedev/core', () => ({ useList: (args: unknown) => useList(args) as unknown }))
 
-// Brown is listed before Adams, to check the list is sorted by last name.
+// Zed Adams is listed before Amy Brown, to check the list is sorted by first name.
 beforeEach(() => {
   useList.mockReturnValue({
     result: {
@@ -67,13 +67,13 @@ describe('CleanerAssignment', () => {
     expect(screen.queryByText('Zed Adams')).not.toBeInTheDocument()
   })
 
-  it('shows two lists, each cleaner by full name sorted by last name, and says when nobody is assigned', () => {
+  it('shows two lists, each cleaner by full name sorted by first name, and says when nobody is assigned', () => {
     render(<CleanerAssignment companyId="co1" />)
     expect(screen.getByText('Available')).toBeInTheDocument()
     expect(screen.getByText('Assigned')).toBeInTheDocument()
     expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
-      'Zed Adams',
       'Amy Lee Brown',
+      'Zed Adams',
     ])
     expect(screen.getByText('No cleaners assigned yet')).toBeInTheDocument()
   })

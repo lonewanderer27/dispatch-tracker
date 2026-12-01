@@ -1,0 +1,11 @@
+/* Below md the Transfer stacks: Available, the Add/Remove buttons, then Assigned. */
+.cleaner-transfer-stacked {
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Breathing room above and below the Add/Remove pair, so it does not touch either list. */
+.cleaner-transfer-stacked .ant-transfer-operation {
+  margin: 8px 0;
+  padding: 8px 0;
+}

@@ -1,7 +1,9 @@
 import { useList } from '@refinedev/core'
-import { Transfer } from 'antd'
+import { Grid, Transfer } from 'antd'
 import { cleanerLabel } from '@/features/cleaning-jobs/createJobForm'
+import { compareCleaners } from '@/shared/cleaner/cleanerOrder'
 import type { Cleaner } from '@/types/db'
+import './CleanerAssignment.css'
 
 interface Props {
   /** The ids of the assigned cleaners. Form.Item passes this in. */
@@ -24,6 +26,9 @@ interface CompanyCleanerLink {
  * ticket.
  */
 export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
+  // Below md the two lists stack vertically: side by side they overflow a phone-width screen.
+  const screens = Grid.useBreakpoint()
+  const stacked = !screens.md
   // The chosen company's cleaners: its company_cleaners links, each with the cleaner embedded.
   // Loaded once (no paging); search runs in the browser. Nothing is loaded until a company is chosen.
   const { result } = useList<CompanyCleanerLink>({
@@ -34,12 +39,7 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
     queryOptions: { enabled: Boolean(companyId) },
   })
   const cleaners = companyId
-    ? result.data
-        .flatMap((link) => (link.cleaners ? [link.cleaners] : []))
-        .sort(
-          (a, b) =>
-            a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name),
-        )
+    ? result.data.flatMap((link) => (link.cleaners ? [link.cleaners] : [])).sort(compareCleaners)
     : []
   const dataSource = cleaners.map((cleaner) => ({
     key: cleaner.id,
@@ -48,6 +48,7 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
 
   return (
     <Transfer
+      className={stacked ? 'cleaner-transfer-stacked' : undefined}
       dataSource={dataSource}
       targetKeys={value}
       onChange={(nextTargetKeys) => {
