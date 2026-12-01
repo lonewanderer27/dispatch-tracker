@@ -21,9 +21,11 @@ small, so the work moved to where the data is.
 ## How it works
 
 - `get_cleaning_jobs` takes the filters (cleaner, company, client, cleaning type, cleaning status,
-  feedback text, rating, date range), the sort (scheduled date, client, cleaning type, rating), a page and a page
+  feedback text, rating, date range), the sort (scheduled date, client, status, cleaning type, rating), a page and a page
   size. It returns one page with every display column and the total count. Sort values are computed
-  only for the sort that is chosen. The page size is capped at 100.
+  only for the sort that is chosen. The page size is capped at 100. The status sort follows the
+  life cycle (Booked, Confirmed, In Progress, Done) through `cleaning_statuses.sort_order`, not the
+  names; a status added later sorts after Done until its order is set.
 - It calls `get_complete_address_for_property_id`, `get_cleaners_for_cleaning_job_id` and
   `get_client_feedbacks_for_cleaning_job_id` for the rows of the page only. These stay public functions
   with their own tests.

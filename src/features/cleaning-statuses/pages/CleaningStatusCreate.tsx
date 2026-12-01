@@ -1,5 +1,5 @@
 import { Create, useForm } from '@refinedev/antd'
-import { Form, Input } from 'antd'
+import { Form, Input, InputNumber } from 'antd'
 import type { TablesInsert } from '@/types/db'
 import { ColorMotifSelect } from '@/shared/color-motif/ColorMotifSelect'
 import { DEFAULT_COLOR_MOTIF } from '@/shared/color-motif/colorMotif'
@@ -29,6 +29,17 @@ export function CleaningStatusCreate() {
           rules={[{ required: true, message: 'Color is required' }]}
         >
           <ColorMotifSelect />
+        </Form.Item>
+        <Form.Item
+          label="Order"
+          name="sort_order"
+          initialValue={1000}
+          rules={[
+            { required: true, message: 'Sort order is required' },
+            { type: 'number', min: 0, message: 'Must be 0 or greater' },
+          ]}
+        >
+          <InputNumber min={0} style={{ width: '100%' }} />
         </Form.Item>
       </Form>
     </Create>

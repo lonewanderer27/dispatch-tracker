@@ -2,7 +2,7 @@
 import type { AppSupabaseClient } from '@/shared/supabase'
 import type { CleaningJobListRow, ClientFeedback, JobCleaner } from '@/types/db'
 
-export type CleaningJobSortKey = 'schedule' | 'client' | 'cleaning_type' | 'rating'
+export type CleaningJobSortKey = 'schedule' | 'client' | 'status' | 'cleaning_type' | 'rating'
 type SortDirection = 'asc' | 'desc'
 export type DateRangeKey =
   | 'all'

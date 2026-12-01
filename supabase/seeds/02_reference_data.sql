@@ -23,12 +23,12 @@ on conflict (name) do update set color_motif = excluded.color_motif;
 
 -- Reference data: job statuses, in life-cycle order, coloured by life-cycle stage. Fixed ids:
 -- cleaning_jobs defaults to Booked. Safe to run more than once.
-insert into public.cleaning_statuses (id, name, color_motif) values
-  ('10000000-0000-0000-0000-000000000001', 'Booked', 'blue'),
-  ('10000000-0000-0000-0000-000000000002', 'Confirmed', 'cyan'),
-  ('10000000-0000-0000-0000-000000000003', 'In Progress', 'orange'),
-  ('10000000-0000-0000-0000-000000000004', 'Done', 'green')
-on conflict (id) do update set color_motif = excluded.color_motif;
+insert into public.cleaning_statuses (id, name, color_motif, sort_order) values
+  ('10000000-0000-0000-0000-000000000001', 'Booked', 'blue', 1),
+  ('10000000-0000-0000-0000-000000000002', 'Confirmed', 'cyan', 2),
+  ('10000000-0000-0000-0000-000000000003', 'In Progress', 'orange', 3),
+  ('10000000-0000-0000-0000-000000000004', 'Done', 'green', 4)
+on conflict (id) do update set color_motif = excluded.color_motif, sort_order = excluded.sort_order;
 
 -- Reference data: property types (House and Townhouse are in use per The Tidy Team Schedule).
 -- Safe to run more than once.

@@ -1,4 +1,4 @@
-# T3C-NNN Cleaning Jobs: sort by Status in life-cycle order
+# T3C-F42 Sort By Cleaning Status
 
 > **Status: Draft, not approved.**
 >
@@ -24,7 +24,7 @@ Branch at the time of writing: `feat/T3C-NNN-Remove-Todos`. Working tree: only u
 
 1. **The statuses have no order.** `cleaning_statuses` (`0012_cleaning_statuses.sql`) has `id uuid`, `name text unique`; `0029_color_motifs.sql` added `color_motif`. The four seed rows are in `supabase/seeds/02_reference_data.sql` (`insert into public.cleaning_statuses (id, name, color_motif) values` ... `on conflict (id) do update set color_motif = excluded.color_motif;`): Booked `10000000-0000-0000-0000-000000000001`, Confirmed `...0002`, In Progress `...0003`, Done `...0004`. Sorting by `name` gives Booked, Confirmed, Done, In Progress, which is wrong.
 2. **Admins can add and rename statuses.** The Cleaning Statuses create form (`src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`) sends only `name` and `color_motif`; the edit form the same. So the order cannot be hard-coded on the names or ids in the function; it is stored on the row (Decision 1).
-3. **Migrations present:** `0001` to `0012`, `0018` to `0029`, `0031`, `0032`, `0036`, `0040`, `0041`. The unimplemented WordPress embed plans reserve `0037` and `0038`. **This plan uses `0042`**, the next free number after the highest. If `supabase/migrations/0042_*` exists, **stop and report**.
+3. **Migrations present:** `0001` to `0012`, `0018` to `0029`, `0031`, `0032`, `0036`, `0040`, `0041`, `0042_create_and_assign_cleaners.sql`, `0043_update_cleaner_and_companies.sql`. **This plan uses `0044`**, the next free number after 0043.
 4. **`get_cleaning_jobs`** is defined in full in `supabase/migrations/0036_cleaning_job_status_filter.sql`. Its signature there has 15 arguments and does not change here (`p_sort_by` stays `text`), so `create or replace` works and the grants stay. Its sort validation is `p_sort_by not in ('schedule', 'client', 'cleaning_type', 'rating')` and the `ranked` CTE's `order by` has one pair of `case when p_sort_by = ... asc/desc` lines per sort. The `ranked` CTE does **not** join `cleaning_statuses` yet; only the final select does (`join public.cleaning_statuses s on s.id = j.cleaning_status_id`). The pgTAP test `get_cleaning_jobs.test.sql` rejects only `p_sort_by => 'feedback'`, so no existing test depends on `status` being invalid.
 5. **Web.** `CleaningJobSortKey` is `'schedule' | 'client' | 'cleaning_type' | 'rating'` (`src/features/cleaning-jobs/api.ts:5`). `SORT_KEYS` repeats it (`src/features/cleaning-jobs/pages/CleaningJobList.tsx:35`). The Status column is `<Table.Column<CleaningJobListRow> title="Status" render=...>` with no `key` and no `sorter` (`CleaningJobList.tsx:150-155`); Client Name is the model to copy (`key="client"`, `sorter`, `sortOrder={sortOrderFor('client')}`). `fetchCleaningJobs` passes `sortBy` straight through as `p_sort_by`, so `api.ts` needs only the type change. The page's sort cycle (ascend, descend, then back to the default) is in `handleChange` and needs no change.
 6. **Generated types.** `src/types/database.types.ts` is generated (`pnpm db:reset` ends with `pnpm db:types`); never hand-edit it. `CleaningStatus` is `Tables<'cleaning_statuses'>` (`src/types/db.ts:24`). The status forms' tests (`CleaningStatusForms.test.tsx`) assert `onFinish` receives only `{ name, color_motif }` and build no full row, so a new column with a default breaks neither them nor the type check.
@@ -44,7 +44,7 @@ Branch at the time of writing: `feat/T3C-NNN-Remove-Todos`. Working tree: only u
 ### Open questions (do not block)
 
 1. The order is not editable in the app yet: the Cleaning Statuses create and edit forms and list do not show `sort_order`, so a new status always sorts after Done. A "Sort order" field on those forms is a separate ticket.
-2. The Status **filter** options (T3C-F37) are still listed by name (Booked, Confirmed, Done, In Progress). Listing them by `sort_order` is a small follow-up; it is not part of this ticket, which is about sorting the table.
+2. The Status **filter** options (T3C-F37) were listed by name; they now follow `sort_order` (commit `feat(web): sort status filter options by sort_order instead of name`).
 3. The sort is not kept in the URL, like the other sorts.
 4. The branch is based on `feat/T3C-NNN-Remove-Todos`. If that branch is merged first, retarget the PR to `feat/supabase-refine-starter`.
 
@@ -77,7 +77,7 @@ git status --short && git branch --show-current && git switch -c feat/T3C-NNN-St
 Create `supabase/migrations/0042_cleaning_status_sort.sql` with exactly this content (it is `0036`'s `get_cleaning_jobs` with `status` added to the sort: the `p_sort_by` comment, the validation list, the two new `order by` lines and the one new `join` in the `ranked` CTE are the only differences; the `drop function`, `revoke` and `grant` are gone because the signature is the same):
 
 ```sql
--- 0042_cleaning_status_sort: put the cleaning statuses in life-cycle order and sort the Cleaning Jobs
+-- 0044_cleaning_status_sort: put the cleaning statuses in life-cycle order and sort the Cleaning Jobs
 -- list by it.
 
 -- The order of the life cycle belongs to the status, not to its name: an admin can rename a status or
@@ -312,7 +312,7 @@ Then reset the database, which applies the migration, runs the seeds and regener
 pnpm db:reset
 ```
 
-**Gate:** `git status --short && git diff src/types/database.types.ts | grep "^[+-] "`
+**Gate:** `git status --short && git diff src/types/database.types.ts | head -20`
 **Expect:** the status shows `?? supabase/migrations/0042_cleaning_status_sort.sql` and ` M src/types/database.types.ts` (plus the untracked plans). The diff shows exactly three added lines, all `sort_order` inside `cleaning_statuses`: `sort_order: number` in `Row`, `sort_order?: number` in `Insert` and in `Update`. Any other change in that file: stop and report.
 
 #### Step 2. Seed: give the four statuses their order (edit `supabase/seeds/02_reference_data.sql`)
@@ -573,11 +573,98 @@ Two edits. If a Find does not match exactly (line wrapping), **stop and report**
 
 ## Rollback
 
-Nothing is deployed by this plan. To undo locally before the branch is merged: `git switch feat/T3C-NNN-Remove-Todos && git branch -D feat/T3C-NNN-Status-Sort && pnpm db:reset` (the reset drops migration `0042` from the local database and regenerates `database.types.ts`). If `0042` has been applied to a shared database, do not edit it: add a later migration that recreates the `0036` version of `get_cleaning_jobs` (the same signature, so `create or replace`) and then `alter table public.cleaning_statuses drop column sort_order`, in that order.
+Nothing is deployed by this plan. To undo locally before the branch is merged: `git switch feat/T3C-NNN-Remove-Todos && git branch -D feat/T3C-NNN-Status-Sort && pnpm db:reset` (the reset drops migration `0044` from the local database and regenerates `database.types.ts`). If `0044` has been applied to a shared database, do not edit it: add a later migration that recreates the `0036` version of `get_cleaning_jobs` (the same signature, so `create or replace`) and then `alter table public.cleaning_statuses drop column sort_order`, in that order.
+
+## Phase 4: Make sort_order editable in the Cleaning Statuses UI (new request)
+
+### Why
+The current implementation hard-codes the sort_order in the seed data. Admins should be able to add new statuses and set their order via the Cleaning Statuses create/edit forms, without needing a database migration.
+
+### Decisions
+- The column remains `sort_order` (already created in Phase 1). We add it to the forms.
+- Default for new statuses: 1000 (sorts after the four core statuses).
+- The list page should also display the sort_order column (read-only) so admins can see the order at a glance.
+- No reordering UI (drag-and-drop) in this phase—just a numeric input field.
+
+### Steps
+
+#### Step 10. Migration: ensure column has the right default (already done in 0044, but verify)
+The column `sort_order integer not null default 1000` was added in 0044. No new migration needed.
+
+#### Step 11. Edit `src/features/cleaning-statuses/api.ts`
+Add `sort_order` to the `CleaningStatusInsert` and `CleaningStatusUpdate` types (they come from the generated `database.types.ts` and already include it). Just ensure the form passes it through.
+
+#### Step 12. Edit `src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`
+Add a numeric input field "Sort order" (default 1000) to the form. Include `sort_order` in the `onFinish` values.
+
+#### Step 13. Edit `src/features/cleaning-statuses/pages/CleaningStatusEdit.tsx`
+Add the same "Sort order" field, pre-filled with the current value.
+
+#### Step 14. Edit `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`
+Add a read-only "Sort order" column to the table so admins can see the order.
+
+#### Step 15. Phase 4 gate
+**Gate:** `pnpm typecheck && pnpm lint && pnpm format:check && pnpm vitest run && pnpm exec playwright test e2e/cleaning-statuses.spec.ts`
+**Expect:** all pass.
+
+### Conventional commits (Phase 4)
+7. `feat(web): add sort order field to cleaning statuses create/edit forms`. Stage: `src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusEdit.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`.
+8. `test(e2e): cover cleaning statuses sort order editing`. Stage: `e2e/cleaning-statuses.spec.ts`.
+
+## Phase 5: Reorder Cleaning Statuses by drag and drop (new request)
+
+### Why
+Typing a number per status is slow and error-prone. Admins should drag rows into the life-cycle order, review it, then save or cancel.
+
+### Facts (verified 2026-12-01)
+1. `@dnd-kit/core` ^6.3.1, `@dnd-kit/sortable` ^10.0.0 and `@dnd-kit/utilities` ^3.2.2 are added to `package.json` (and `pnpm-lock.yaml`).
+2. Ant Design `Table` has no row components such as `Table.Row`; a draggable row is passed as `components={{ body: { row: CleaningStatusRow } }}`. The row receives `data-row-key` (the record id), `className` and `style` from the table.
+3. dnd-kit puts `role="button"` on a draggable element, so in edit mode rows are not `role="row"`. Tests find rows with `tbody tr.ant-table-row`.
+4. The accessible name of the Save, Cancel and Reorder buttons includes the icon label (`save Save`, `close Cancel`), so e2e uses `/save/i`, `/cancel/i`, `/reorder/i`.
+
+### Decisions already made (do not reopen)
+1. **Edit mode is state, not a route.** A **Reorder** button copies the loaded rows into a `draft` state; `draft === null` means read-only. Leaving the page drops the state, so navigating away discards the draft; **Cancel** sets it to `null`.
+2. **Dragging only reorders in state.** The existing `sort_order` values are kept as slots and reassigned to the rows in their new positions (rows 1, 2, 4 stay 1, 2, 4), so nothing is renumbered that the user did not move.
+3. **Save writes only the rows whose `sort_order` changed**, one `useUpdate` call per row (`Promise.all`), then invalidates the `cleaning_statuses` resource. `useUpdateMany` is not used: it writes the same values to every id. On failure the page stays in edit mode with an error message.
+4. **Edit and Delete are disabled in edit mode.** Mouse and keyboard (Space, arrows, Space) both drag: `PointerSensor` with an 8px activation distance, `KeyboardSensor` with `sortableKeyboardCoordinates`.
+5. The Color column is **not** shown; the colour is the tag on the Name column, as before.
+
+### Open questions (do not block)
+1. Only the rows on the current page can be reordered if the list is paginated. The table has four rows today.
+2. There is no e2e test for Save: the e2e suite runs in parallel and other specs rely on the seeded order. The Vitest test covers Save.
+
+### Steps
+
+#### Step 16. Install: `pnpm add @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities`
+**Gate:** `git diff --stat package.json pnpm-lock.yaml`
+**Expect:** both files change; `package.json` gains the three packages.
+
+#### Step 17. Create `src/features/cleaning-statuses/components/CleaningStatusRow.tsx`
+A `<tr>` using `useSortable({ id: props['data-row-key'] })` with `CSS.Translate`, `cursor: grab`, and the dnd-kit `attributes` and `listeners` spread on the row.
+
+#### Step 18. Edit `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`
+Wrap the table in `DndContext` and `SortableContext`; add the `draft` state, the Reorder, Save and Cancel buttons, the drag-end handler (Decision 2) and the save handler (Decision 3); pass `components={{ body: { row: CleaningStatusRow } }}` only in edit mode.
+
+#### Step 19. Create `src/features/cleaning-statuses/pages/CleaningStatusList.test.tsx`
+Seven Vitest tests: read-only start, edit mode buttons and disabled actions, drag keeps the order values, ignored drops, Cancel restores, Save writes only changed rows, failed save stays in edit mode. `DndContext` is mocked to capture `onDragEnd`.
+
+#### Step 20. Edit `e2e/cleaning-statuses.spec.ts`
+Add a test: Reorder shows Save and Cancel, a keyboard drag moves the first row, Cancel restores the original order.
+
+#### Step 21. Phase 5 gate
+**Gate:** `pnpm lint && pnpm typecheck && pnpm format:check && pnpm vitest run && pnpm exec playwright test e2e/cleaning-statuses.spec.ts`
+**Expect:** all pass; the Playwright spec has 2 passing tests besides setup.
+
+### Conventional commits (Phase 5)
+9. `chore(web): add dnd-kit for drag-and-drop reordering`. Stage: `package.json`, `pnpm-lock.yaml`.
+10. `feat(web): reorder cleaning statuses by drag and drop`. Stage: `src/features/cleaning-statuses/components/CleaningStatusRow.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`.
+11. `test(web): cover cleaning statuses drag-and-drop reordering`. Stage: `src/features/cleaning-statuses/pages/CleaningStatusList.test.tsx`.
+12. `test(e2e): cover cancelling a cleaning statuses reorder`. Stage: `e2e/cleaning-statuses.spec.ts`.
+13. `docs(plans): rename the plan to T3C-F42 and add the reorder phase`. Stage: `.claude/plans/T3C-F42-Sort-By-Cleaning-Status.md`, `.claude/plans/T3C-NNN-Cleaning-Jobs-Status-Sort.md` (the deletion).
 
 ## Conventional commits
 
-Branch: `feat/T3C-NNN-Status-Sort`. Stage explicit paths only. Every commit ends with the footer lines (replace `NNN` with the ticket once there is one):
+Branch: `feat/T3C-F42-Sort-By-Cleaning-Status`. Stage explicit paths only. Every commit ends with the footer lines (replace `NNN` with the ticket once there is one):
 
 ```
 Refs: T3C-NNN
