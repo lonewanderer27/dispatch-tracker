@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CreateJobError } from '@/features/cleaning-jobs/createJobError'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
 
+// These tests type through whole forms, which takes longer than the 5s default when the suite runs
+// in parallel on a loaded machine (CI). Each test gets 20s.
+vi.setConfig({ testTimeout: 20_000 })
+
 const useSelect = vi.fn()
 const createJob = vi.fn()
 const navigate = vi.fn()
@@ -103,7 +107,7 @@ vi.mock('@/features/cleaning-jobs/hooks', () => ({
 vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({
-    timeZone: 'America/Edmonton',
+    timeZone: 'America/Denver',
     isLoaded: zone.loaded,
     save: vi.fn(),
     isSaving: false,
@@ -129,7 +133,7 @@ beforeEach(() => {
 
 async function choose(label: string, option: string) {
   await userEvent.click(screen.getByLabelText(label))
-  await userEvent.click(await screen.findByTitle(option))
+  await userEvent.click(await screen.findByTitle(option, {}, { timeout: 4000 }))
 }
 
 async function fillRequiredFields() {

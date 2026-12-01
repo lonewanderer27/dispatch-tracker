@@ -3,30 +3,33 @@ import { describe, expect, it } from 'vitest'
 import type { CleaningJobFormValues } from '@/features/cleaning-jobs/createJobForm'
 import { buildCreateJobPayload, scheduleToIso } from '@/features/cleaning-jobs/createJobPayload'
 
+// The daylight-saving cases use America/Denver, not Edmonton. Alberta stopped changing its clocks
+// in tzdata 2026c (permanent UTC-6 from 1 November 2026), so Edmonton has no November change any
+// more, and its December offset depends on the tzdata version. Denver keeps the Mountain rules.
 describe('scheduleToIso', () => {
   it('reads the picked time as wall-clock time in the given zone', () => {
     const nineAm = dayjs('2026-12-01T09:00:00')
-    expect(scheduleToIso(nineAm, 'America/Edmonton')).toBe('2026-12-01T16:00:00.000Z')
+    expect(scheduleToIso(nineAm, 'America/Denver')).toBe('2026-12-01T16:00:00.000Z')
     expect(scheduleToIso(nineAm, 'UTC')).toBe('2026-12-01T09:00:00.000Z')
     expect(scheduleToIso(nineAm, 'Australia/Sydney')).toBe('2026-11-30T22:00:00.000Z')
   })
 
   it('moves a time that does not exist on the spring-forward day forward an hour', () => {
-    // 2:30 AM does not exist on 8 March 2026 in Edmonton (the clocks jump from 2:00 to 3:00).
-    expect(scheduleToIso(dayjs('2026-03-08T02:30:00'), 'America/Edmonton')).toBe(
+    // 2:30 AM does not exist on 8 March 2026 in Denver (the clocks jump from 2:00 to 3:00).
+    expect(scheduleToIso(dayjs('2026-03-08T02:30:00'), 'America/Denver')).toBe(
       '2026-03-08T09:30:00.000Z',
     )
   })
 
-  it('takes the first of two matching times on the fall-back day', () => {
-    // 1:30 AM happens twice on 1 November 2026 in Edmonton; the earlier (daylight) one is used.
-    expect(scheduleToIso(dayjs('2026-11-01T01:30:00'), 'America/Edmonton')).toBe(
+  it('takes the later (standard-time) of two matching times on the fall-back day', () => {
+    // 1:30 AM happens twice on 1 November 2026 in Denver; the later one is used.
+    expect(scheduleToIso(dayjs('2026-11-01T01:30:00'), 'America/Denver')).toBe(
       '2026-11-01T08:30:00.000Z',
     )
   })
 
   it('follows daylight saving time', () => {
-    expect(scheduleToIso(dayjs('2026-07-01T09:00:00'), 'America/Edmonton')).toBe(
+    expect(scheduleToIso(dayjs('2026-07-01T09:00:00'), 'America/Denver')).toBe(
       '2026-07-01T15:00:00.000Z',
     )
   })
@@ -52,7 +55,7 @@ describe('buildCreateJobPayload: existing client', () => {
           cleaner_ids: ['z1'],
           notes: '  Bring ladder ',
         },
-        'America/Edmonton',
+        'America/Denver',
       ),
     ).toEqual({
       schedule: '2026-12-01T16:00:00.000Z',
