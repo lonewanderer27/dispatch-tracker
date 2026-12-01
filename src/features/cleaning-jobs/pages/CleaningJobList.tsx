@@ -32,7 +32,13 @@ import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
-const SORT_KEYS: readonly CleaningJobSortKey[] = ['schedule', 'client', 'cleaning_type', 'rating']
+const SORT_KEYS: readonly CleaningJobSortKey[] = [
+  'schedule',
+  'client',
+  'status',
+  'cleaning_type',
+  'rating',
+]
 
 function isSortKey(key: unknown): key is CleaningJobSortKey {
   return SORT_KEYS.some((sortKey) => sortKey === key)
@@ -148,7 +154,10 @@ export function CleaningJobList() {
           )}
         />
         <Table.Column<CleaningJobListRow>
+          key="status"
           title="Status"
+          sorter
+          sortOrder={sortOrderFor('status')}
           render={(_, record) => (
             <ColorMotifTag motif={record.status_color}>{record.status_name}</ColorMotifTag>
           )}

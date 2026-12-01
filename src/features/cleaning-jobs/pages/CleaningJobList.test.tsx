@@ -217,6 +217,17 @@ describe('CleaningJobList', () => {
     expect(call[2]).toBe(true)
   })
 
+  it('sorts by Status in life-cycle order, then the reverse, then back to the default', async () => {
+    render(<CleaningJobList />)
+    const header = screen.getByRole('columnheader', { name: 'Status' })
+    await userEvent.click(header)
+    expect(lastQuery()).toMatchObject({ sortBy: 'status', sortDir: 'asc', page: 1 })
+    await userEvent.click(header)
+    expect(lastQuery()).toMatchObject({ sortBy: 'status', sortDir: 'desc', page: 1 })
+    await userEvent.click(header)
+    expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'desc', page: 1 })
+  })
+
   it('sorts by a column and returns to page 1', async () => {
     render(<CleaningJobList />)
     await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
