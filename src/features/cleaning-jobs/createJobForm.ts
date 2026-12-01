@@ -45,10 +45,23 @@ export interface CleaningJobFormValues {
   est_hours?: number
   rate?: number
   notes?: string
+  /** Optional. The ids of the cleaners assigned to the job. */
+  cleaner_ids?: string[]
 }
 
 /** Column span for each field: three across from lg, two from md, one below. */
 export const FIELD_COL = { xs: 24, md: 12, lg: 8 } as const
+
+/** A cleaner's full name: first, middle and last, with a missing middle name skipped. */
+export function cleanerLabel(cleaner: {
+  first_name: string
+  middle_name: string | null
+  last_name: string
+}): string {
+  return [cleaner.first_name, cleaner.middle_name, cleaner.last_name]
+    .filter((part): part is string => part !== null && part.trim() !== '')
+    .join(' ')
+}
 
 /** A contact's name and phone number as shown in a select. The number is skipped when blank. */
 export function contactLabel(contact: {
@@ -120,7 +133,12 @@ export function dependentFieldsToClear(
   current: Partial<CleaningJobFormValues>,
 ): Partial<CleaningJobFormValues> {
   if ('company_id' in changed) {
-    const cleared = { client_id: undefined, contact_id: undefined, property_id: undefined }
+    const cleared = {
+      client_id: undefined,
+      contact_id: undefined,
+      property_id: undefined,
+      cleaner_ids: undefined,
+    }
     // A new company keeps typed-in new client details. A typed-in new contact or property under an
     // existing client belongs to the old company's client, so it goes too.
     if (current.new_client !== undefined) return cleared

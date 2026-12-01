@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cleanerLabel,
   contactLabel,
   dependentFieldsToClear,
   newPropertyAddress,
@@ -18,6 +19,23 @@ describe('contactLabel', () => {
   it('shows only the name when the phone number is blank', () => {
     expect(contactLabel({ first_name: 'Xavier', last_name: 'Ashby', contact_no: ' ' })).toBe(
       'Xavier Ashby',
+    )
+  })
+})
+
+describe('cleanerLabel', () => {
+  it('joins first, middle and last name', () => {
+    expect(cleanerLabel({ first_name: 'Amy', middle_name: 'Lee', last_name: 'Brown' })).toBe(
+      'Amy Lee Brown',
+    )
+  })
+
+  it('skips a missing or blank middle name', () => {
+    expect(cleanerLabel({ first_name: 'Zed', middle_name: null, last_name: 'Adams' })).toBe(
+      'Zed Adams',
+    )
+    expect(cleanerLabel({ first_name: 'Zed', middle_name: ' ', last_name: 'Adams' })).toBe(
+      'Zed Adams',
     )
   })
 })
@@ -114,8 +132,9 @@ describe('newPropertyMapUrl', () => {
 })
 
 describe('dependentFieldsToClear', () => {
-  it('clears client, contact, property and any typed-in contact or property when the company changes', () => {
+  it('clears client, contact, property, assigned cleaners and any typed-in contact or property when the company changes', () => {
     expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, {})).sort()).toEqual([
+      'cleaner_ids',
       'client_id',
       'contact_id',
       'new_contact',
@@ -127,6 +146,7 @@ describe('dependentFieldsToClear', () => {
   it('also clears a typed-in new contact and property when the company changes under an existing client', () => {
     const current = { client_id: 'c1', new_contact: { first_name: 'Pat' }, new_property: {} }
     expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
+      'cleaner_ids',
       'client_id',
       'contact_id',
       'new_contact',
@@ -138,6 +158,7 @@ describe('dependentFieldsToClear', () => {
   it('keeps the typed-in new client when the company changes in new-client mode', () => {
     const current = { new_client: { first_name: 'Acme' }, new_contact: { contact_no: '1' } }
     expect(Object.keys(dependentFieldsToClear({ company_id: 'co1' }, current)).sort()).toEqual([
+      'cleaner_ids',
       'client_id',
       'contact_id',
       'property_id',
