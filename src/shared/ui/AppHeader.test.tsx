@@ -33,6 +33,12 @@ describe('AppHeader', () => {
     expect(screen.getByRole('heading', { name: 'Profile page' })).toBeInTheDocument()
   })
 
+  it('is the 48px top bar that matches the sidebar brand row', () => {
+    useGetIdentity.mockReturnValue({ data: { name: 'Jane Cleaner' } })
+    renderHeader()
+    expect(screen.getByRole('banner').style.height).toBe('var(--chrome-row-height)')
+  })
+
   it('renders nothing until the identity has a name', () => {
     useGetIdentity.mockReturnValue({ data: undefined })
     const { container } = renderHeader()
