@@ -105,7 +105,7 @@ vi.mock('@/features/cleaning-jobs/hooks', () => ({
   useCreateCleaningJob: () => useCreateCleaningJob() as unknown,
 }))
 vi.mock('react-router', () => ({ useNavigate: () => navigate }))
-vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({
     timeZone: 'America/Denver',
     isLoaded: zone.loaded,

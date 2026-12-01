@@ -25,11 +25,11 @@ vi.mock('@/features/cleaning-jobs/hooks', () => ({
   }),
 }))
 // CI runs in UTC; pin the device zone so the "use my device time zone" button is enabled there too.
-vi.mock('@/features/cleaning-jobs/timeZone', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/cleaning-jobs/timeZone')>()),
+vi.mock('@/shared/time-zone/timeZone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/time-zone/timeZone')>()),
   deviceTimeZone: () => 'Australia/Sydney',
 }))
-vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true, save, isSaving: false }),
 }))
 

@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { usePreferredTimeZone } from '@/features/cleaning-jobs/usePreferredTimeZone'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 const useGetIdentity = vi.fn()
 const useOne = vi.fn()
