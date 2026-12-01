@@ -17,6 +17,7 @@ const ADMIN_WRITE_ONLY = new Set([
   'cleaning_statuses',
   'areas',
   'items',
+  'cleaning_jobs',
 ])
 const READ_ACTIONS = new Set(['list', 'show'])
 
