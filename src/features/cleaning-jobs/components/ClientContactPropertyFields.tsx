@@ -1,7 +1,8 @@
 import { useSelect } from '@refinedev/antd'
-import { Form, Select, type FormInstance } from 'antd'
+import { Col, Form, Select, type FormInstance } from 'antd'
 import {
   contactLabel,
+  FIELD_COL,
   propertyLabel,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/createJobForm'
@@ -60,35 +61,41 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
 
   return (
     <>
-      <Form.Item
-        label="Client"
-        name="client_id"
-        rules={[{ required: true, message: 'Choose a client' }]}
-      >
-        <Select {...clientSelectProps} placeholder="Search client by name" />
-      </Form.Item>
-      <Form.Item
-        label="Contact"
-        name="contact_id"
-        rules={[{ required: true, message: 'Choose a contact' }]}
-      >
-        <Select
-          {...contactSelectProps}
-          disabled={!clientId}
-          placeholder={clientId ? 'Search contact' : 'Choose a client first'}
-        />
-      </Form.Item>
-      <Form.Item
-        label="Property"
-        name="property_id"
-        rules={[{ required: true, message: 'Choose a property' }]}
-      >
-        <Select
-          {...propertySelectProps}
-          disabled={!clientId}
-          placeholder={clientId ? 'Search property' : 'Choose a client first'}
-        />
-      </Form.Item>
+      <Col {...FIELD_COL}>
+        <Form.Item
+          label="Client"
+          name="client_id"
+          rules={[{ required: true, message: 'Choose a client' }]}
+        >
+          <Select {...clientSelectProps} placeholder="Search client by name" />
+        </Form.Item>
+      </Col>
+      <Col {...FIELD_COL}>
+        <Form.Item
+          label="Contact"
+          name="contact_id"
+          rules={[{ required: true, message: 'Choose a contact' }]}
+        >
+          <Select
+            {...contactSelectProps}
+            disabled={!clientId}
+            placeholder={clientId ? 'Search contact' : 'Choose a client first'}
+          />
+        </Form.Item>
+      </Col>
+      <Col {...FIELD_COL}>
+        <Form.Item
+          label="Property"
+          name="property_id"
+          rules={[{ required: true, message: 'Choose a property' }]}
+        >
+          <Select
+            {...propertySelectProps}
+            disabled={!clientId}
+            placeholder={clientId ? 'Search property' : 'Choose a client first'}
+          />
+        </Form.Item>
+      </Col>
     </>
   )
 }

@@ -13,6 +13,9 @@ export interface CleaningJobFormValues {
   notes?: string
 }
 
+/** Column span for each field: three across from lg, two from md, one below. */
+export const FIELD_COL = { xs: 24, md: 12, lg: 8 } as const
+
 /** A contact's name as shown in a select. */
 export function contactLabel(contact: { first_name: string; last_name: string }): string {
   return `${contact.first_name} ${contact.last_name}`
