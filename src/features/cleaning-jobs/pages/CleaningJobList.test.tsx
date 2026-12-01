@@ -90,6 +90,30 @@ describe('CleaningJobList', () => {
     ])
   })
 
+  it('shows the address as a link that opens Google Maps in a new tab', () => {
+    render(<CleaningJobList />)
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    const link = within(row).getByRole('link', { name: /Open .* in Google Maps/ })
+    expect(link).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=12%20Maple%20Ridge%20Crescent%2C%20Edmonton%2C%20AB%2C%20T5J%200N3%2C%20CA',
+    )
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('shows No address, not a link, when the job has no address', () => {
+    useCleaningJobs.mockReturnValue({
+      data: { rows: [job({ address: '' })], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    render(<CleaningJobList />)
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(row).getByText('No address')).toBeInTheDocument()
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('shows a job with its cleaners, types, date in the chosen zone and rate in CAD', () => {
     render(<CleaningJobList />)
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
