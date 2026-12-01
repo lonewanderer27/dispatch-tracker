@@ -154,7 +154,20 @@ describe('CleaningJobCreate: new contact and property under an existing client',
         data: {
           pages: [
             {
-              data: args.resource === 'clients' ? [{ id: 'cl1', name: 'Xavier Ashby' }] : [],
+              data:
+                args.resource === 'clients'
+                  ? [{ id: 'cl1', name: 'Xavier Ashby' }]
+                  : args.resource === 'properties'
+                    ? [
+                        {
+                          id: 'p1',
+                          address_line_1: '1 Main St',
+                          address_line_2: null,
+                          city: 'Edmonton',
+                          province_state: 'AB',
+                        },
+                      ]
+                    : [],
             },
           ],
         },
@@ -191,6 +204,28 @@ describe('CleaningJobCreate: new contact and property under an existing client',
     await userEvent.click(screen.getByRole('button', { name: /Pick an existing contact/ }))
     expect(await screen.findByLabelText('Contact')).toBeEnabled()
     expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
+  })
+
+  it('previews the chosen existing property in Google Maps', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(<CleaningJobCreate />)
+    await chooseClient()
+    const preview = screen.getByRole('button', { name: /Preview in Google Maps/ })
+    expect(preview).toBeDisabled()
+
+    await userEvent.click(screen.getByLabelText('Property'))
+    await userEvent.click(await screen.findByTitle('1 Main St, Edmonton, AB'))
+    await vi.waitFor(() => {
+      expect(preview).toBeEnabled()
+    })
+
+    await userEvent.click(preview)
+    expect(open).toHaveBeenCalledWith(
+      'https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Edmonton%2C%20AB',
+      '_blank',
+      'noopener,noreferrer',
+    )
+    open.mockRestore()
   })
 
   it('adds a new property from the Property dropdown, and returns to the picker', async () => {

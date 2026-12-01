@@ -1,4 +1,4 @@
-import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
+import { EnvironmentOutlined, PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import type { CrudFilters } from '@refinedev/core'
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   Form,
   Input,
   Select,
+  Tooltip,
   Typography,
   type FormInstance,
 } from 'antd'
@@ -21,6 +22,7 @@ import {
 } from '@/features/cleaning-jobs/createJobForm'
 import { NewPropertyFields } from '@/features/cleaning-jobs/components/NewPropertyFields'
 import { useInfiniteSelect } from '@/features/cleaning-jobs/useInfiniteSelect'
+import { googleMapsSearchUrl } from '@/shared/maps/googleMapsUrl'
 import type { Client, Contact, Tables } from '@/types/db'
 
 interface Props {
@@ -190,6 +192,11 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
   // seed is an object even when the name is unknown, so setFieldsValue's deep merge keeps the mode on.
   const chosenClient = clientSelectProps.options.find((option) => option.value === clientId)
   const clientName = typeof chosenClient?.label === 'string' ? chosenClient.label : ''
+  // The chosen property's label is its address (line 1, line 2, city, province / state). That is
+  // what the map link searches for; postal code and country are not in the label.
+  const chosenProperty = propertySelectProps.options.find((option) => option.value === propertyId)
+  const propertyAddress = typeof chosenProperty?.label === 'string' ? chosenProperty.label : ''
+  const propertyMapUrl = googleMapsSearchUrl(propertyAddress)
   const startNewContact = () => {
     form.setFieldsValue({
       contact_id: undefined,
@@ -373,6 +380,20 @@ export function ClientContactPropertyFields({ form, companyId }: Props) {
               popupRender={addFooter('New property', startNewProperty)}
             />
           </Form.Item>
+          <Tooltip title={propertyMapUrl ? undefined : 'Choose a property to preview'}>
+            {/* A disabled button swallows hover, so the tooltip sits on a wrapper. */}
+            <span>
+              <Button
+                icon={<EnvironmentOutlined />}
+                disabled={!propertyMapUrl}
+                onClick={() => {
+                  if (propertyMapUrl) window.open(propertyMapUrl, '_blank', 'noopener,noreferrer')
+                }}
+              >
+                Preview in Google Maps
+              </Button>
+            </span>
+          </Tooltip>
         </Col>
       )}
     </>
