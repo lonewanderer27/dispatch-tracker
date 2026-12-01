@@ -24,7 +24,7 @@ Branch at the time of writing: `feat/T3C-NNN-Remove-Todos`. Working tree: only u
 
 1. **The statuses have no order.** `cleaning_statuses` (`0012_cleaning_statuses.sql`) has `id uuid`, `name text unique`; `0029_color_motifs.sql` added `color_motif`. The four seed rows are in `supabase/seeds/02_reference_data.sql` (`insert into public.cleaning_statuses (id, name, color_motif) values` ... `on conflict (id) do update set color_motif = excluded.color_motif;`): Booked `10000000-0000-0000-0000-000000000001`, Confirmed `...0002`, In Progress `...0003`, Done `...0004`. Sorting by `name` gives Booked, Confirmed, Done, In Progress, which is wrong.
 2. **Admins can add and rename statuses.** The Cleaning Statuses create form (`src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`) sends only `name` and `color_motif`; the edit form the same. So the order cannot be hard-coded on the names or ids in the function; it is stored on the row (Decision 1).
-3. **Migrations present:** `0001` to `0012`, `0018` to `0029`, `0031`, `0032`, `0036`, `0040`, `0041`. The unimplemented WordPress embed plans reserve `0037` and `0038`. **This plan uses `0042`**, the next free number after the highest. If `supabase/migrations/0042_*` exists, **stop and report**.
+3. **Migrations present:** `0001` to `0012`, `0018` to `0029`, `0031`, `0032`, `0036`, `0040`, `0041`, `0042_create_and_assign_cleaners.sql`, `0043_update_cleaner_and_companies.sql`. **This plan uses `0044`**, the next free number after 0043.
 4. **`get_cleaning_jobs`** is defined in full in `supabase/migrations/0036_cleaning_job_status_filter.sql`. Its signature there has 15 arguments and does not change here (`p_sort_by` stays `text`), so `create or replace` works and the grants stay. Its sort validation is `p_sort_by not in ('schedule', 'client', 'cleaning_type', 'rating')` and the `ranked` CTE's `order by` has one pair of `case when p_sort_by = ... asc/desc` lines per sort. The `ranked` CTE does **not** join `cleaning_statuses` yet; only the final select does (`join public.cleaning_statuses s on s.id = j.cleaning_status_id`). The pgTAP test `get_cleaning_jobs.test.sql` rejects only `p_sort_by => 'feedback'`, so no existing test depends on `status` being invalid.
 5. **Web.** `CleaningJobSortKey` is `'schedule' | 'client' | 'cleaning_type' | 'rating'` (`src/features/cleaning-jobs/api.ts:5`). `SORT_KEYS` repeats it (`src/features/cleaning-jobs/pages/CleaningJobList.tsx:35`). The Status column is `<Table.Column<CleaningJobListRow> title="Status" render=...>` with no `key` and no `sorter` (`CleaningJobList.tsx:150-155`); Client Name is the model to copy (`key="client"`, `sorter`, `sortOrder={sortOrderFor('client')}`). `fetchCleaningJobs` passes `sortBy` straight through as `p_sort_by`, so `api.ts` needs only the type change. The page's sort cycle (ascend, descend, then back to the default) is in `handleChange` and needs no change.
 6. **Generated types.** `src/types/database.types.ts` is generated (`pnpm db:reset` ends with `pnpm db:types`); never hand-edit it. `CleaningStatus` is `Tables<'cleaning_statuses'>` (`src/types/db.ts:24`). The status forms' tests (`CleaningStatusForms.test.tsx`) assert `onFinish` receives only `{ name, color_motif }` and build no full row, so a new column with a default breaks neither them nor the type check.
@@ -77,7 +77,7 @@ git status --short && git branch --show-current && git switch -c feat/T3C-NNN-St
 Create `supabase/migrations/0042_cleaning_status_sort.sql` with exactly this content (it is `0036`'s `get_cleaning_jobs` with `status` added to the sort: the `p_sort_by` comment, the validation list, the two new `order by` lines and the one new `join` in the `ranked` CTE are the only differences; the `drop function`, `revoke` and `grant` are gone because the signature is the same):
 
 ```sql
--- 0042_cleaning_status_sort: put the cleaning statuses in life-cycle order and sort the Cleaning Jobs
+-- 0044_cleaning_status_sort: put the cleaning statuses in life-cycle order and sort the Cleaning Jobs
 -- list by it.
 
 -- The order of the life cycle belongs to the status, not to its name: an admin can rename a status or
@@ -312,7 +312,7 @@ Then reset the database, which applies the migration, runs the seeds and regener
 pnpm db:reset
 ```
 
-**Gate:** `git status --short && git diff src/types/database.types.ts | grep "^[+-] "`
+**Gate:** `git status --short && git diff src/types/database.types.ts | head -20`
 **Expect:** the status shows `?? supabase/migrations/0042_cleaning_status_sort.sql` and ` M src/types/database.types.ts` (plus the untracked plans). The diff shows exactly three added lines, all `sort_order` inside `cleaning_statuses`: `sort_order: number` in `Row`, `sort_order?: number` in `Insert` and in `Update`. Any other change in that file: stop and report.
 
 #### Step 2. Seed: give the four statuses their order (edit `supabase/seeds/02_reference_data.sql`)
@@ -573,7 +573,43 @@ Two edits. If a Find does not match exactly (line wrapping), **stop and report**
 
 ## Rollback
 
-Nothing is deployed by this plan. To undo locally before the branch is merged: `git switch feat/T3C-NNN-Remove-Todos && git branch -D feat/T3C-NNN-Status-Sort && pnpm db:reset` (the reset drops migration `0042` from the local database and regenerates `database.types.ts`). If `0042` has been applied to a shared database, do not edit it: add a later migration that recreates the `0036` version of `get_cleaning_jobs` (the same signature, so `create or replace`) and then `alter table public.cleaning_statuses drop column sort_order`, in that order.
+Nothing is deployed by this plan. To undo locally before the branch is merged: `git switch feat/T3C-NNN-Remove-Todos && git branch -D feat/T3C-NNN-Status-Sort && pnpm db:reset` (the reset drops migration `0044` from the local database and regenerates `database.types.ts`). If `0044` has been applied to a shared database, do not edit it: add a later migration that recreates the `0036` version of `get_cleaning_jobs` (the same signature, so `create or replace`) and then `alter table public.cleaning_statuses drop column sort_order`, in that order.
+
+## Phase 4: Make sort_order editable in the Cleaning Statuses UI (new request)
+
+### Why
+The current implementation hard-codes the sort_order in the seed data. Admins should be able to add new statuses and set their order via the Cleaning Statuses create/edit forms, without needing a database migration.
+
+### Decisions
+- The column remains `sort_order` (already created in Phase 1). We add it to the forms.
+- Default for new statuses: 1000 (sorts after the four core statuses).
+- The list page should also display the sort_order column (read-only) so admins can see the order at a glance.
+- No reordering UI (drag-and-drop) in this phase—just a numeric input field.
+
+### Steps
+
+#### Step 10. Migration: ensure column has the right default (already done in 0044, but verify)
+The column `sort_order integer not null default 1000` was added in 0044. No new migration needed.
+
+#### Step 11. Edit `src/features/cleaning-statuses/api.ts`
+Add `sort_order` to the `CleaningStatusInsert` and `CleaningStatusUpdate` types (they come from the generated `database.types.ts` and already include it). Just ensure the form passes it through.
+
+#### Step 12. Edit `src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`
+Add a numeric input field "Sort order" (default 1000) to the form. Include `sort_order` in the `onFinish` values.
+
+#### Step 13. Edit `src/features/cleaning-statuses/pages/CleaningStatusEdit.tsx`
+Add the same "Sort order" field, pre-filled with the current value.
+
+#### Step 14. Edit `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`
+Add a read-only "Sort order" column to the table so admins can see the order.
+
+#### Step 15. Phase 4 gate
+**Gate:** `pnpm typecheck && pnpm lint && pnpm format:check && pnpm vitest run && pnpm exec playwright test e2e/cleaning-statuses.spec.ts`
+**Expect:** all pass.
+
+### Conventional commits (Phase 4)
+7. `feat(web): add sort order field to cleaning statuses create/edit forms`. Stage: `src/features/cleaning-statuses/pages/CleaningStatusCreate.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusEdit.tsx`, `src/features/cleaning-statuses/pages/CleaningStatusList.tsx`.
+8. `test(e2e): cover cleaning statuses sort order editing`. Stage: `e2e/cleaning-statuses.spec.ts`.
 
 ## Conventional commits
 
