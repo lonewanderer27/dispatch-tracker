@@ -24,7 +24,7 @@ import { createJobErrorMessage } from '@/features/cleaning-jobs/createJobError'
 import { buildCreateJobPayload } from '@/features/cleaning-jobs/createJobPayload'
 import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks'
 import { useSaveReady } from '@/features/cleaning-jobs/useSaveReady'
-import { usePreferredTimeZone } from '@/features/cleaning-jobs/usePreferredTimeZone'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { CleaningType, Company } from '@/types/db'
 
 /** The most hours one job can be estimated at (the form and the database both enforce it). */

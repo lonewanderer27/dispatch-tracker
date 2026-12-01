@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Button, Select, Space, Typography } from 'antd'
-import { deviceTimeZone, listTimeZones } from '@/features/cleaning-jobs/timeZone'
+import { deviceTimeZone, listTimeZones } from '@/shared/time-zone/timeZone'
 
 interface Props {
   value: string

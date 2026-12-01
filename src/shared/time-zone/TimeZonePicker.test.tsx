@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { TimeZonePicker } from '@/features/cleaning-jobs/components/TimeZonePicker'
-import { deviceTimeZone } from '@/features/cleaning-jobs/timeZone'
+import { TimeZonePicker } from '@/shared/time-zone/TimeZonePicker'
+import { deviceTimeZone } from '@/shared/time-zone/timeZone'
 
 const device = deviceTimeZone()
 const other = device === 'UTC' ? 'Australia/Sydney' : 'UTC'

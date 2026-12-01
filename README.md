@@ -76,7 +76,7 @@ src/
     providers/                 Refine data/live, auth and access control providers
   features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
                                cleaning-types, clients, companies, contacts, dashboard,
-                               items, users. Never imports another feature.
+                               items, profile, users. Never imports another feature.
     routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
     pages/                     only List, Create, Edit and Show pages, and their tests
     components/                any other component of the feature (filter bars, modals, pickers)
@@ -84,10 +84,11 @@ src/
   shared/                      used by two or more features; never imports a feature
     supabase.ts                typed client and AppSupabaseClient
     featureModule.ts          the { resource, routes } contract each feature exports
-    ui/                        generic UI wrappers (Card)
+    ui/                        generic UI wrappers (Card) and AppHeader, the top bar with the profile link
     color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
     company/                   CompanyTag, the company pill
     search/                    the list search box and filter helper (SearchBar, searchFilters)
+    time-zone/                 the preferred time zone: usePreferredTimeZone, TimeZonePicker, formatSchedule
   types/                       generated DB types + helpers (db.ts)
   test/setup.ts                Vitest setup
 e2e/                           Playwright specs and the Frankfurter stub

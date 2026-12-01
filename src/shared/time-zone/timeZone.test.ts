@@ -4,7 +4,7 @@ import {
   deviceTimeZone,
   formatSchedule,
   listTimeZones,
-} from '@/features/cleaning-jobs/timeZone'
+} from '@/shared/time-zone/timeZone'
 
 describe('formatSchedule', () => {
   it('shows the same instant in New York winter time (UTC-5)', () => {

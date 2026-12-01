@@ -1,0 +1,4 @@
+/* Puts the "Times in <zone>" caption at the left end of the pagination row, which antd right-aligns. */
+.cleaning-jobs-pagination .ant-pagination-total-text {
+  margin-right: auto;
+}

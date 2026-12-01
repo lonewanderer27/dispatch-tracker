@@ -7,7 +7,6 @@ import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
 import type { CleaningJobListRow } from '@/types/db'
 
 const useCleaningJobs = vi.fn()
-const save = vi.fn()
 
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -24,13 +23,8 @@ vi.mock('@/features/cleaning-jobs/hooks', () => ({
     error: null,
   }),
 }))
-// CI runs in UTC; pin the device zone so the "use my device time zone" button is enabled there too.
-vi.mock('@/features/cleaning-jobs/timeZone', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/cleaning-jobs/timeZone')>()),
-  deviceTimeZone: () => 'Australia/Sydney',
-}))
-vi.mock('@/features/cleaning-jobs/usePreferredTimeZone', () => ({
-  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true, save, isSaving: false }),
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
 }))
 
 function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
@@ -314,9 +308,9 @@ describe('CleaningJobList', () => {
     expect(screen.getByText('denied')).toBeInTheDocument()
   })
 
-  it('saves a new time zone from the picker', async () => {
+  it('has no time zone picker, only a caption naming the zone', () => {
     render(<CleaningJobList />)
-    await userEvent.click(screen.getByRole('button', { name: /use my device time zone/i }))
-    expect(save).toHaveBeenCalledWith('Australia/Sydney')
+    expect(screen.queryByTestId('time-zone-select')).not.toBeInTheDocument()
+    expect(screen.getByText('Times in UTC')).toBeInTheDocument()
   })
 })

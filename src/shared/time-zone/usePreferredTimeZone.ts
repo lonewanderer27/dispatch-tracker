@@ -1,5 +1,5 @@
 import { useGetIdentity, useOne, useUpdate } from '@refinedev/core'
-import { DEFAULT_TIME_ZONE } from '@/features/cleaning-jobs/timeZone'
+import { DEFAULT_TIME_ZONE } from '@/shared/time-zone/timeZone'
 import type { Profile } from '@/types/db'
 
 /** Reads and saves profiles.preferred_time_zone for the signed-in user. */
