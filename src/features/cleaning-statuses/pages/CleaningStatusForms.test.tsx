@@ -14,8 +14,15 @@ const loaded = vi.hoisted((): { values: Record<string, unknown> } => ({ values: 
 vi.mock('@refinedev/antd', () => {
   function useForm() {
     const [form] = Form.useForm()
+    // Only pass initialValues when there are actual values (Edit page).
+    // For Create, omit initialValues so field-level initialValue props work.
+    const hasInitialValues = Object.keys(loaded.values).length > 0
     return {
-      formProps: { form, onFinish, initialValues: loaded.values },
+      formProps: {
+        form,
+        onFinish,
+        ...(hasInitialValues ? { initialValues: loaded.values } : {}),
+      },
       saveButtonProps: {
         onClick: () => {
           form.submit()
@@ -52,33 +59,45 @@ describe('CleaningStatusCreate', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Cancelled')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
-      expect(onFinish).toHaveBeenCalledWith({ name: 'Cancelled', color_motif: 'default' })
+      expect(onFinish).toHaveBeenCalledWith({
+        name: 'Cancelled',
+        color_motif: 'default',
+        sort_order: 1000,
+      })
     })
   })
 
-  it('sends the picked colour', async () => {
+  it('sends the picked colour and custom sort order', async () => {
     loaded.values = {}
     render(<CleaningStatusCreate />)
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Cancelled')
     await userEvent.click(screen.getByRole('combobox', { name: 'Color' }))
     await userEvent.click(within(dropdown()).getByText('Lime'))
+    await userEvent.clear(screen.getByRole('spinbutton', { name: 'Order' }))
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Order' }), '5')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
-      expect(onFinish).toHaveBeenCalledWith({ name: 'Cancelled', color_motif: 'lime' })
+      expect(onFinish).toHaveBeenCalledWith({
+        name: 'Cancelled',
+        color_motif: 'lime',
+        sort_order: 5,
+      })
     })
   })
 })
 
 describe('CleaningStatusEdit', () => {
   it('shows the stored colour and sends the new one', async () => {
-    loaded.values = { name: 'Booked', color_motif: 'blue' }
+    loaded.values = { name: 'Booked', color_motif: 'blue', sort_order: 1 }
     render(<CleaningStatusEdit />)
     expect(screen.getByText('Blue')).toHaveClass('ant-tag-blue')
     await userEvent.click(screen.getByRole('combobox', { name: 'Color' }))
     await userEvent.click(within(dropdown()).getByText('Red'))
+    await userEvent.clear(screen.getByRole('spinbutton', { name: 'Order' }))
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Order' }), '99')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
-      expect(onFinish).toHaveBeenCalledWith({ name: 'Booked', color_motif: 'red' })
+      expect(onFinish).toHaveBeenCalledWith({ name: 'Booked', color_motif: 'red', sort_order: 99 })
     })
   })
 })

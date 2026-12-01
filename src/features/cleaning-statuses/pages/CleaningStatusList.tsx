@@ -3,16 +3,16 @@ import { Space, Table } from 'antd'
 import type { CleaningStatus } from '@/types/db'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 
-// Statuses have no sort column; their ids are fixed in life-cycle order (see 0012_cleaning_statuses.sql).
 export function CleaningStatusList() {
   const { tableProps } = useTable<CleaningStatus>({
     syncWithLocation: true,
-    sorters: { initial: [{ field: 'id', order: 'asc' }] },
+    sorters: { initial: [{ field: 'sort_order', order: 'asc' }] },
   })
 
   return (
     <List headerButtons={() => <CreateButton />}>
       <Table {...tableProps} rowKey="id">
+        <Table.Column<CleaningStatus> dataIndex="sort_order" title="Order" width={120} />
         <Table.Column<CleaningStatus>
           dataIndex="name"
           title="Name"
