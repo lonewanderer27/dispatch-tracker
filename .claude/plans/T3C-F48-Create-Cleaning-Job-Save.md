@@ -77,6 +77,8 @@ Facts 1 to 3 describe what the earlier plans create. Step 0 checks them. (Earlie
 
 ## Steps
 
+> **Changed after this plan was written (see `docs/architecture/0011-Create-Cleaning-Job-Function.md`, "Current definition").** The function in Step 1 is now replaced twice: `0046_create_cleaning_job_new_contact_property.sql` (an existing client can take a new contact and property) and `0047_create_cleaning_job_checks.sql` (no duplicate clients or contacts, a permission check first, plain messages, and the limits). Step 1's file is kept as committed. The pgTAP file now has 47 assertions, not 23 or 29. The web code has also changed: `createJobError.ts`, `useSaveReady.ts` and the route guard in `routes.tsx` were added after this plan.
+
 ### Step 0: check the earlier plans are done, and back up
 
 ```bash
