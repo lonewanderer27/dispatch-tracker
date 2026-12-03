@@ -1,9 +1,9 @@
-# 0010 E2E Test Scope
+# 0012 E2E test scope
 
-**Ticket:** T3C-NNN
-**Plan:** .claude/plans/T3C-NNN-Lean-E2E-Suite.md
-**Date:** 2026-12-01
-**Status:** Implemented
+- Ticket: T3C-NNN
+- Plan: `.claude/plans/T3C-NNN-Lean-E2E-Suite.md`
+- Date: 2026-12-01
+- Status: implemented
 
 ## Summary
 
