@@ -282,13 +282,14 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Branded email templates (The Tidy Team). Local only: a hosted project keeps its templates in
+      // the dashboard (Authentication, Email Templates), so paste the file there when it changes.
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your email for The Tidy Team",
+          "content_path": "./supabase/templates/confirmation.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
