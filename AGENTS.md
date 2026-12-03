@@ -37,7 +37,7 @@ The local stack needs Docker (`pnpm db:start`). `supabase/functions/.env` and `.
 supabase/
   config.jsonc                 local stack config (auth, functions, realtime)
   migrations/                  NNNN_<name>.sql, applied in order (tables, RLS, has_permission(), RPCs)
-  seeds/                       local dev data, loaded in order by db:reset: 01_users, 02_reference_data, 03_roster, 04_cleaning_jobs (anonymised demo jobs), 05_cleaning_job_areas_items
+  seeds/                       local dev data, loaded in order by db:reset: 01_users, 02_reference_data, 03_roster, 04_cleaning_jobs (anonymised demo jobs), 05_cleaning_job_areas_items, 06_preferred_cleaners
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   tests/database/              pgTAP tests
 src/
