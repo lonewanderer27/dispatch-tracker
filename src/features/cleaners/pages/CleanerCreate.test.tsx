@@ -15,7 +15,7 @@ vi.mock('antd', async (importOriginal) => {
   return { ...antd, App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) } }
 })
 
-vi.mock('@/features/cleaners/api', () => ({
+vi.mock('@/features/cleaners/api/createCleanerWithCompanies', () => ({
   createCleanerWithCompanies: (...args: unknown[]) =>
     createCleanerWithCompanies(...args) as unknown,
 }))

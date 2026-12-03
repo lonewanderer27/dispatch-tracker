@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_FILTERS } from '@/features/cleaning-jobs/api'
+import { EMPTY_FILTERS } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import {
   buildFilterChips,
   countPanelFilters,
   ratingLabel,
   type FilterLookups,
-} from '@/features/cleaning-jobs/filterChips'
+} from '@/features/cleaning-jobs/utils/filterChips'
 
 const LOOKUPS: FilterLookups = {
   cleaners: new Map([['cl-1', 'Ana Cruz']]),

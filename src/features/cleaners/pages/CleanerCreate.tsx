@@ -3,7 +3,7 @@ import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
 import { App, Form, Input, Select } from 'antd'
 import { useNavigate } from 'react-router'
-import { createCleanerWithCompanies } from '@/features/cleaners/api'
+import { createCleanerWithCompanies } from '@/features/cleaners/api/createCleanerWithCompanies'
 import { supabase } from '@/shared/supabase'
 import type { Company } from '@/types/db'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstName } from '@/features/cleaning-jobs/cleanerName'
+import { firstName } from '@/features/cleaning-jobs/utils/cleanerName'
 
 describe('firstName', () => {
   it('takes the first word of a full name', () => {

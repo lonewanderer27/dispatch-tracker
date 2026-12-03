@@ -1,5 +1,5 @@
 import { Alert, List, Modal, Rate, Typography } from 'antd'
-import { useClientFeedbacks } from '@/features/cleaning-jobs/hooks'
+import { useClientFeedbacks } from '@/features/cleaning-jobs/hooks/useClientFeedbacks'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import type { CleaningJobListRow } from '@/types/db'
 

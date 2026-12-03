@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CleaningJobQuery } from '@/features/cleaning-jobs/api'
+import type { CleaningJobQuery } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
 import type { CleaningJobListRow } from '@/types/db'
 
@@ -12,8 +12,10 @@ vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('@refinedev/core', () => ({ useList: () => ({ result: { data: [] } }) }))
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
   useCleaningJobs: (...args: unknown[]) => useCleaningJobs(...args) as unknown,
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
   useClientFeedbacks: () => ({
     data: [
       { id: 'f2', rating: 3, feedback: 'Missed the oven', created_at: '2026-12-06T10:00:00+00:00' },

@@ -1,14 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppSupabaseClient } from '@/shared/supabase'
-import {
-  DEFAULT_QUERY,
-  EMPTY_FILTERS,
-  fetchCleanersForCleaningJob,
-  fetchCleaningJobs,
-  fetchClientFeedbacks,
-  fetchCompleteAddress,
-  hasActiveFilters,
-} from '@/features/cleaning-jobs/api'
+import { fetchCleaningJobs } from '@/features/cleaning-jobs/api/fetchCleaningJobs'
+import { DEFAULT_QUERY, EMPTY_FILTERS } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 
 describe('fetchCleaningJobs', () => {
   it('sends no filters, the default sort and the page for an empty query', async () => {
@@ -114,78 +107,5 @@ describe('fetchCleaningJobs', () => {
         p_time_zone: 'UTC',
       }),
     )
-  })
-})
-
-describe('hasActiveFilters', () => {
-  it('is false for the empty filters and for a blank search', () => {
-    expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, feedbackSearch: '   ' })).toBe(false)
-  })
-
-  it('is true when any filter is set', () => {
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, ratings: [5] })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, cleanerIds: ['k1'] })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, cleaningStatusIds: ['s1'] })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, feedbackSearch: 'oven' })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, dateRange: 'current_week' })).toBe(true)
-  })
-})
-
-describe('fetchCompleteAddress', () => {
-  it('calls the function with the property id and returns the text', async () => {
-    const client = { rpc: vi.fn().mockResolvedValue({ data: '1 Test St, Edmonton', error: null }) }
-    const result = await fetchCompleteAddress(client as unknown as AppSupabaseClient, 'p1')
-    expect(client.rpc).toHaveBeenCalledWith('get_complete_address_for_property_id', {
-      p_property_id: 'p1',
-    })
-    expect(result).toBe('1 Test St, Edmonton')
-  })
-
-  it('throws the database message when the call fails', async () => {
-    const client = { rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'denied' } }) }
-    await expect(
-      fetchCompleteAddress(client as unknown as AppSupabaseClient, 'p1'),
-    ).rejects.toThrow('denied')
-  })
-})
-
-describe('fetchCleanersForCleaningJob', () => {
-  it('calls the function with the job id and returns the rows', async () => {
-    const rows = [{ cleaner_id: 'c1', full_name: 'Zed Adams' }]
-    const client = { rpc: vi.fn().mockResolvedValue({ data: rows, error: null }) }
-    const result = await fetchCleanersForCleaningJob(client as unknown as AppSupabaseClient, 'j1')
-    expect(client.rpc).toHaveBeenCalledWith('get_cleaners_for_cleaning_job_id', {
-      p_cleaning_job_id: 'j1',
-    })
-    expect(result).toEqual(rows)
-  })
-
-  it('throws the database message when the call fails', async () => {
-    const client = { rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'denied' } }) }
-    await expect(
-      fetchCleanersForCleaningJob(client as unknown as AppSupabaseClient, 'j1'),
-    ).rejects.toThrow('denied')
-  })
-})
-
-describe('fetchClientFeedbacks', () => {
-  it('calls the function with the job id and returns the rows', async () => {
-    const rows = [
-      { id: 'f1', rating: 5, feedback: 'Great', created_at: '2026-12-05T10:00:00+00:00' },
-    ]
-    const client = { rpc: vi.fn().mockResolvedValue({ data: rows, error: null }) }
-    const result = await fetchClientFeedbacks(client as unknown as AppSupabaseClient, 'j1')
-    expect(client.rpc).toHaveBeenCalledWith('get_client_feedbacks_for_cleaning_job_id', {
-      p_cleaning_job_id: 'j1',
-    })
-    expect(result).toEqual(rows)
-  })
-
-  it('throws the database message when the call fails', async () => {
-    const client = { rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'denied' } }) }
-    await expect(
-      fetchClientFeedbacks(client as unknown as AppSupabaseClient, 'j1'),
-    ).rejects.toThrow('denied')
   })
 })

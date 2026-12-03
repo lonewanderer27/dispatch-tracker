@@ -1,6 +1,6 @@
 import { EditButton, List, useTable } from '@refinedev/antd'
 import { Space, Table, Tag } from 'antd'
-import { SUPER_ADMIN_ROLE_ID } from '@/features/users/roles'
+import { SUPER_ADMIN_ROLE_ID } from '@/shared/auth/roles'
 import type { UserRow } from '@/types/db'
 
 export function UserList() {

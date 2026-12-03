@@ -1,5 +1,5 @@
 import type { AccessControlProvider } from '@refinedev/core'
-import { canChangeDispatchData, isSuperAdmin } from '@/features/users/roles'
+import { canChangeDispatchData, isSuperAdmin } from '@/shared/auth/roles'
 import { authProvider } from '@/app/providers/authProvider'
 
 // Resource names only a Super Admin may open. This only shapes the UI (hides the menu item and

@@ -6,7 +6,7 @@ import type { CleaningJobListRow } from '@/types/db'
 
 const useClientFeedbacks = vi.fn()
 
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
   useClientFeedbacks: (...args: unknown[]) => useClientFeedbacks(...args) as unknown,
 }))
 

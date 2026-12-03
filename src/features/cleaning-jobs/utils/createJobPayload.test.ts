@@ -1,7 +1,10 @@
 import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
-import type { CleaningJobFormValues } from '@/features/cleaning-jobs/createJobForm'
-import { buildCreateJobPayload, scheduleToIso } from '@/features/cleaning-jobs/createJobPayload'
+import type { CleaningJobFormValues } from '@/features/cleaning-jobs/utils/createJobForm'
+import {
+  buildCreateJobPayload,
+  scheduleToIso,
+} from '@/features/cleaning-jobs/utils/createJobPayload'
 
 // The daylight-saving cases use America/Denver, not Edmonton. Alberta stopped changing its clocks
 // in tzdata 2026c (permanent UTC-6 from 1 November 2026), so Edmonton has no November change any

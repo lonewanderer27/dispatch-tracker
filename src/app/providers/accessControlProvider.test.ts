@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ADMIN_ROLE_ID, SUPER_ADMIN_ROLE_ID, USER_ROLE_ID } from '@/features/users/roles'
+import { ADMIN_ROLE_ID, SUPER_ADMIN_ROLE_ID, USER_ROLE_ID } from '@/shared/auth/roles'
 
 const getIdentity = vi.fn<() => Promise<{ id: string; roleId: string } | null>>()
 

@@ -38,7 +38,7 @@ vi.mock('@refinedev/core', () => ({
     },
   }),
 }))
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useCreateCleaningJob', () => ({
   useCreateCleaningJob: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))

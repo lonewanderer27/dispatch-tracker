@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useSaveReady } from '@/features/cleaning-jobs/useSaveReady'
+import { useSaveReady } from '@/features/cleaning-jobs/hooks/useSaveReady'
 
 /** A validation that the test settles by hand, so the order it finishes in can be chosen. */
 function deferred() {

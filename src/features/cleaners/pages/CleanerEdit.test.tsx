@@ -18,7 +18,7 @@ const cleaner = {
   company_cleaners: [{ company_id: 'co1' }],
 }
 
-vi.mock('@/features/cleaners/api', () => ({
+vi.mock('@/features/cleaners/api/updateCleanerWithCompanies', () => ({
   updateCleanerWithCompanies: (...args: unknown[]) =>
     updateCleanerWithCompanies(...args) as unknown,
 }))

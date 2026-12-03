@@ -8,7 +8,7 @@ import { CompanyTag } from '@/shared/company/CompanyTag'
 import { CLEANER_SORT } from '@/shared/cleaner/cleanerOrder'
 import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
-import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/companyFilter'
+import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/utils/companyFilter'
 
 // One row per cleaner. Each company a cleaner works for is a tag, and removing the tag removes
 // that link. Companies are chosen when a cleaner is created. Edit and Delete act on the cleaner.

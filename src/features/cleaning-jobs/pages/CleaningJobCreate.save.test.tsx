@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CreateJobError } from '@/features/cleaning-jobs/createJobError'
+import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
 
 // These tests type through whole forms, which takes longer than the 5s default when the suite runs
@@ -101,7 +101,7 @@ vi.mock('@refinedev/core', () => ({
     }
   },
 }))
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useCreateCleaningJob', () => ({
   useCreateCleaningJob: () => useCreateCleaningJob() as unknown,
 }))
 vi.mock('react-router', () => ({ useNavigate: () => navigate }))

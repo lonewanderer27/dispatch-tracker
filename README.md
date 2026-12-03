@@ -80,9 +80,12 @@ src/
     routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
     pages/                     only List, Create, Edit and Show pages, and their tests
     components/                any other component of the feature (filter bars, modals, pickers)
-    api.ts, hooks.ts, *.ts     data access (takes the client as an argument), React Query hooks, helpers
+    api/                       data access, one function per file (takes the client as an argument), with its own test
+    hooks/                     React hooks, one per file (use*.ts) with its own test
+    utils/                     pure helpers (formatters, builders, predicates, constants, query keys) and their tests
   shared/                      used by two or more features; never imports a feature
     supabase.ts                typed client and AppSupabaseClient
+    auth/                      role ids and role checks (roles.ts), used by the access control provider and pages
     featureModule.ts          the { resource, routes } contract each feature exports
     ui/                        generic UI wrappers (Card) and AppHeader, the top bar with the profile link
     color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
@@ -100,7 +103,7 @@ e2e/                           Playwright specs and the Frankfurter stub
 2. RLS: enable RLS on the table, then add explicit `grant`s and policies. Anon gets nothing by default. Policies call `has_permission('<table>', '<action>')`, and the same migration inserts the table's rows in `app_permissions` (Admin and Super Admin read and write, User reads only). `rbac.test.sql` fails if a table has no row for a role.
 3. pgTAP: add a test under `supabase/tests/database/` that proves isolation (user A cannot read or write user B's rows).
 4. Types: `pnpm db:reset`, which regenerates `src/types/database.types.ts`.
-5. Feature: create `src/features/<table>/` with `pages/` (only List, Create, Edit and Show; any other component goes in `src/features/<table>/components/`) using `useTable`, `useForm` and `useShow` with `Tables<'<table>'>`, and a `routes.tsx` that exports a `FeatureModule` (follow `src/features/areas/routes.tsx`). Add it to the `features` array in `src/app/features.ts`; its position there is its place in the sidebar. Code used by another feature too goes in `src/shared/`.
+5. Feature: create `src/features/<table>/` with `pages/` (only List, Create, Edit and Show; any other component goes in `src/features/<table>/components/`, hooks in `hooks/` (one per file), pure helpers in `utils/`; add a folder only when it has a file) using `useTable`, `useForm` and `useShow` with `Tables<'<table>'>`, and a `routes.tsx` that exports a `FeatureModule` (follow `src/features/areas/routes.tsx`). Add it to the `features` array in `src/app/features.ts`; its position there is its place in the sidebar. Code used by another feature too goes in `src/shared/`.
 6. Run `pnpm test:all`.
 
 ## The integration button

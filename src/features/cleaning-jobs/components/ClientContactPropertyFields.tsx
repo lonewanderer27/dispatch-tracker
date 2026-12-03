@@ -18,9 +18,9 @@ import {
   propertyLabel,
   splitClientSearch,
   type CleaningJobFormValues,
-} from '@/features/cleaning-jobs/createJobForm'
+} from '@/features/cleaning-jobs/utils/createJobForm'
 import { NewPropertyFields } from '@/features/cleaning-jobs/components/NewPropertyFields'
-import { useInfiniteSelect } from '@/features/cleaning-jobs/useInfiniteSelect'
+import { useInfiniteSelect } from '@/features/cleaning-jobs/hooks/useInfiniteSelect'
 import { googleMapsSearchUrl } from '@/shared/maps/googleMapsUrl'
 import type { Client, Contact, Tables } from '@/types/db'
 

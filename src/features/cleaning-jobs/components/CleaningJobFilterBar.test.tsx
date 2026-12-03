@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
-import { EMPTY_FILTERS, type CleaningJobFilters } from '@/features/cleaning-jobs/api'
+import {
+  EMPTY_FILTERS,
+  type CleaningJobFilters,
+} from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 
 const rowsByResource: Record<string, { id: string; [key: string]: string | number }[]> = {
   cleaners: [{ id: 'k1', first_name: 'Zed', middle_name: '', last_name: 'Adams' }],

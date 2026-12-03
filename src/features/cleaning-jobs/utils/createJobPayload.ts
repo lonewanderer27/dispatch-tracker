@@ -5,7 +5,7 @@ import type {
   CleaningJobFormValues,
   NewContactValues,
   NewPropertyValues,
-} from '@/features/cleaning-jobs/createJobForm'
+} from '@/features/cleaning-jobs/utils/createJobForm'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)

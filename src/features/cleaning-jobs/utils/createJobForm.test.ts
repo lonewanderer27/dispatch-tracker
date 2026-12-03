@@ -7,7 +7,7 @@ import {
   newPropertyMapUrl,
   propertyLabel,
   splitClientSearch,
-} from '@/features/cleaning-jobs/createJobForm'
+} from '@/features/cleaning-jobs/utils/createJobForm'
 
 describe('contactLabel', () => {
   it('joins the name and the phone number', () => {

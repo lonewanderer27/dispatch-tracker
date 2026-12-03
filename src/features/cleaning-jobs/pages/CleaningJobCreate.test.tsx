@@ -21,7 +21,7 @@ vi.mock('@refinedev/core', () => ({
   useList: () => ({ query: { isLoading: false }, result: { data: [] } }),
   useInfiniteList: (args: unknown) => useInfiniteList(args) as unknown,
 }))
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useCreateCleaningJob', () => ({
   useCreateCleaningJob: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
