@@ -15,6 +15,7 @@ const useCleaningJobs = vi.fn()
 
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  EditButton: () => null,
 }))
 vi.mock('@refinedev/core', () => ({ useList: () => ({ result: { data: [] } }) }))
 vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
@@ -112,6 +113,7 @@ describe('CleaningJobList', () => {
       'Feedback',
       'Rating',
       'Rate (CAD)',
+      'Actions',
     ])
   })
 
