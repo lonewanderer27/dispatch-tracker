@@ -169,4 +169,20 @@ describe('CleanerAssignment', () => {
     expect(onChange).toHaveBeenLastCalledWith([])
     expect(screen.getByText('No cleaners assigned yet')).toBeInTheDocument()
   })
+
+  it('shows a kept cleaner who left the company under Assigned, tagged and locked', () => {
+    const cal = { id: 'k3', first_name: 'Cal', middle_name: null, last_name: 'Out' }
+    render(<CleanerAssignment companyId="co1" value={['k3']} keptCleaners={[cal]} />)
+    expect(screen.getByText('Cal Out')).toBeInTheDocument()
+    expect(screen.getByText('No longer with the company')).toBeInTheDocument()
+    const row = screen.getByText('Cal Out').closest('li')
+    expect(row?.querySelector('input[type="checkbox"]')).toBeDisabled()
+  })
+
+  it('shows a kept cleaner who is still in the company list once, with no tag', () => {
+    const zed = { id: 'k1', first_name: 'Zed', middle_name: null, last_name: 'Adams' }
+    render(<CleanerAssignment companyId="co1" value={['k1']} keptCleaners={[zed]} />)
+    expect(screen.getAllByText('Zed Adams')).toHaveLength(1)
+    expect(screen.queryByText('No longer with the company')).not.toBeInTheDocument()
+  })
 })

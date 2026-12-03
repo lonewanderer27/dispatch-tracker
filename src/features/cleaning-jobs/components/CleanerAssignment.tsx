@@ -1,5 +1,5 @@
 import { useList } from '@refinedev/core'
-import { Grid, Transfer } from 'antd'
+import { Grid, Tag, Transfer } from 'antd'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import { usePreferredCleanerIds } from '@/features/cleaning-jobs/hooks/usePreferredCleanerIds'
 import { cleanerLabel } from '@/shared/cleaner/cleanerLabel'
@@ -15,6 +15,11 @@ interface Props {
   companyId?: string
   /** The chosen client. Their preferred cleaners who work for the company are listed first and tagged. */
   clientId?: string
+  /**
+   * The cleaners already on the job (edit screen). One of them who does not work for the company
+   * any more is still listed under Assigned, tagged and locked: they cannot be removed.
+   */
+  keptCleaners?: Cleaner[]
 }
 
 /** A company_cleaners row with the cleaner it links to. */
@@ -29,7 +34,13 @@ interface CompanyCleanerLink {
  * the form value. Search narrows a list by name; filters by availability or skill come in a later
  * ticket.
  */
-export function CleanerAssignment({ value = [], onChange, companyId, clientId }: Props) {
+export function CleanerAssignment({
+  value = [],
+  onChange,
+  companyId,
+  clientId,
+  keptCleaners = [],
+}: Props) {
   // Below md the two lists stack vertically: side by side they overflow a phone-width screen.
   const screens = Grid.useBreakpoint()
   const stacked = !screens.md
@@ -51,16 +62,30 @@ export function CleanerAssignment({ value = [], onChange, companyId, clientId }:
     ...cleaners.filter((cleaner) => preferredIds.has(cleaner.id)),
     ...cleaners.filter((cleaner) => !preferredIds.has(cleaner.id)),
   ]
-  const dataSource = ordered.map((cleaner) => ({
-    key: cleaner.id,
-    title: cleanerLabel(cleaner),
-    preferred: preferredIds.has(cleaner.id),
-  }))
+  // A cleaner on the job who is not in the company's list any more: shown, but locked.
+  const listedIds = new Set(cleaners.map((cleaner) => cleaner.id))
+  const locked = companyId
+    ? keptCleaners.filter((cleaner) => !listedIds.has(cleaner.id)).sort(compareCleaners)
+    : []
+  const dataSource = [
+    ...ordered.map((cleaner) => ({
+      key: cleaner.id,
+      title: cleanerLabel(cleaner),
+      preferred: preferredIds.has(cleaner.id),
+      locked: false,
+    })),
+    ...locked.map((cleaner) => ({
+      key: cleaner.id,
+      title: cleanerLabel(cleaner),
+      preferred: false,
+      locked: true,
+    })),
+  ]
 
   return (
     <Transfer
       className={stacked ? 'cleaner-transfer-stacked' : undefined}
-      dataSource={dataSource}
+      dataSource={dataSource.map((item) => ({ ...item, disabled: item.locked }))}
       targetKeys={value}
       onChange={(nextTargetKeys) => {
         onChange?.(nextTargetKeys.map(String))
@@ -70,6 +95,9 @@ export function CleanerAssignment({ value = [], onChange, companyId, clientId }:
       render={(item) => (
         <>
           {item.title}
+          {item.locked ? (
+            <Tag style={{ marginInlineStart: 8 }}>No longer with the company</Tag>
+          ) : null}
           {item.preferred ? (
             <span style={{ marginInlineStart: 8 }}>
               <PreferredMark />
