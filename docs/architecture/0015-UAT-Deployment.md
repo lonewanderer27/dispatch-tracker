@@ -68,8 +68,18 @@ Also set on GitHub: the `uat` environment deploys from `main` only, and fork PR 
 
 ## Not covered yet
 
-Prod deploy, backups (the free Supabase tier has none), a Playwright smoke test on UAT, notifications. See the plan for the list.
+Prod deploy, a Playwright smoke test on UAT, notifications. See the plan for the list.
 
 ## Keep-alive
 
 `.github/workflows/keepalive.yml` sends one database request a day through the API, because free Supabase projects pause after about 7 days without activity. A paused or unreachable project fails the job, and GitHub emails the failure. Add `prod` to its matrix when that project exists.
+
+## Backups
+
+The free Supabase tier has no automated backups or point-in-time recovery, so `.github/workflows/backup.yml` makes its own. Every night (and on demand) it dumps roles, schema and data (`public` and `auth` schemas), fails if a dump is nearly empty, compresses the dump, encrypts it with `age` and uploads it as a workflow artifact kept for **90 days**.
+
+- Only the **public** key is in GitHub (variable `BACKUP_AGE_PUBLIC_KEY` in the `uat` environment). The private key is kept offline in a password manager. Losing it makes every backup unreadable.
+- The repo is public, so any signed-in GitHub user can download an artifact. The encryption is what protects the data. This is acceptable for UAT (test data only). **Do not use it for prod**: prod needs a private store.
+- Retention is 90 days because that is the maximum GitHub allows on a public repository. Cloudflare R2 was considered and dropped, because it needs a payment method on file.
+- Supabase Storage objects are not in a database dump. Back them up separately if the app starts using Storage.
+- Restore: download the artifact, then `age -d -i <private key> <file>.tar.gz.age | tar -xz`. The restore commands have not been tested yet. Do a manual restore into a scratch local Supabase and record the exact steps here before relying on the backups.
