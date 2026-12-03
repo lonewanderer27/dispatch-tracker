@@ -8,7 +8,9 @@
 ## Summary
 
 `pnpm db:reset` loads everything a developer needs from six ordered files in `supabase/seeds/`,
-including about 430 demo cleaning jobs built from an anonymised copy of the real schedule.
+including 48 demo cleaning jobs for 10 clients built from an anonymised copy of the real schedule.
+On 2026-12-03 the seed was downsized from 239 clients and 432 jobs, because that many rows was hard
+to follow in a demo.
 
 ## How it works
 
@@ -16,8 +18,12 @@ including about 430 demo cleaning jobs built from an anonymised copy of the real
   `04_cleaning_jobs.sql`, `05_cleaning_job_areas_items.sql` and `06_preferred_cleaners.sql`. `seed.sql_paths` in
   `supabase/config.jsonc` lists them in order, because they depend on each other. New reference data
   goes in `02_reference_data.sql`.
-- `04_cleaning_jobs.sql` holds 239 clients, 327 properties, 432 jobs with their assignments, cleaning
-  types and feedback. Names and addresses are generated, notes are rewritten from fixed phrases and no
+- `04_cleaning_jobs.sql` holds 10 clients, 13 contacts, 36 properties and 48 jobs with their 79 assignments, 48
+  cleaning types and 12 feedbacks (it held 239 clients, 327 properties and 432 jobs before it was
+  downsized on 2026-12-03). With the two clients in `03_roster.sql` the local database has 12
+  clients and 17 contacts, and every client has at least one contact (Harbour Build Pty Ltd has
+  three; Parker Bexley, Quinn Hartwell and Uma Hadley have two). The kept clients cover every status (Booked, Confirmed, In Progress, Done), every company
+  and a client with many properties. Names and addresses are generated, notes are rewritten from fixed phrases and no
   phone number or email is kept. Cleaners are spread over the ten roster cleaners. Jobs before
   2026-11-27 are Done. All ids are fixed, so the files can run more than once.
 - The real workbook contains personal data, so it is not stored in the repo. Only the anonymised
@@ -30,9 +36,10 @@ including about 430 demo cleaning jobs built from an anonymised copy of the real
   the original schedule, which does not list rooms per job.
 - `06_preferred_cleaners.sql` gives three seeded clients preferred cleaners: Harbour Build four, Parker
   Bexley two, Drew Stanhope one. Every other client has none, so the empty state is covered.
-- The seed has hundreds of clients, so pgTAP tests that count whole tables delete the seeded rows
-  inside their own rolled-back transaction, and the e2e specs open the clients list with a large page
-  size and search inside dropdowns.
+- pgTAP tests that count whole tables delete the seeded rows inside their own rolled-back
+  transaction, and the e2e specs open the clients list with a large page size and search inside
+  dropdowns. Both were written when the seed had hundreds of clients and still hold after the
+  downsize.
 
 ## Known limits
 
