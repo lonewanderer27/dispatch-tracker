@@ -26,6 +26,7 @@ to follow in a demo.
      `15_cleaning_job_cleaning_types.sql`, `16_cleaning_feedbacks.sql`.
   5. Job areas and items: `17_cleaning_job_areas.sql`, `18_cleaning_job_items.sql`.
   6. `19_preferred_cleaners.sql`.
+  7. `20_invoice_statuses.sql`: the invoice statuses Draft, Sent, Paid and Void, with fixed ids.
 
   New rows go in the file of their table; a new table gets its own file, numbered after the
   tables it references, and a line in `seed.sql_paths`.

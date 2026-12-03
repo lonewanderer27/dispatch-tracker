@@ -43,7 +43,7 @@ supabase/
                                08-11 roster (clients, contacts, cleaners, company_cleaners),
                                12-16 anonymised demo jobs (properties, cleaning_jobs, cleaning_job_assignments,
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
-                               19_preferred_cleaners
+                               19_preferred_cleaners, 20_invoice_statuses
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   tests/database/              pgTAP tests
 src/
