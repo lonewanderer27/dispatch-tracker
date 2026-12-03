@@ -21,7 +21,7 @@ import {
   FIELD_COL,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/utils/createJobForm'
-import { createJobErrorMessage } from '@/features/cleaning-jobs/utils/createJobError'
+import { jobSaveErrorMessage } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { buildCreateJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks/useCreateCleaningJob'
 import { useSaveReady } from '@/features/cleaning-jobs/hooks/useSaveReady'
@@ -103,7 +103,7 @@ export function CleaningJobCreate() {
               void navigate('/cleaning-jobs')
             },
             onError: (error) => {
-              void message.error(createJobErrorMessage(error))
+              void message.error(jobSaveErrorMessage(error))
             },
             onSettled: () => {
               savingRef.current = false

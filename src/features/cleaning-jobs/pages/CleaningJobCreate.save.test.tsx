@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
+import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
 
 // These tests type through whole forms, which takes longer than the 5s default when the suite runs
@@ -262,7 +262,7 @@ describe('CleaningJobCreate: save', () => {
     })
 
     const options = createJob.mock.calls[0]?.[1] as { onError: (error: Error) => void }
-    options.onError(new CreateJobError('Client does not belong to this company', '23503'))
+    options.onError(new JobSaveError('Client does not belong to this company', '23503'))
     expect(messageError).toHaveBeenCalledWith('Client does not belong to this company')
     expect(navigate).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Estimated hours')).toHaveValue('3')
@@ -306,7 +306,7 @@ describe('CleaningJobCreate: save', () => {
       onError: (error: Error) => void
       onSettled: () => void
     }
-    options.onError(new CreateJobError('Client does not belong to this company', '23503'))
+    options.onError(new JobSaveError('Client does not belong to this company', '23503'))
     options.onSettled()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
