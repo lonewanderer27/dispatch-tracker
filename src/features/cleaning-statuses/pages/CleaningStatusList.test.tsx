@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleaningStatusList } from '@/features/cleaning-statuses/pages/CleaningStatusList'
+import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 
 const updateRow = vi.fn()
 const invalidate = vi.fn()
@@ -174,5 +175,15 @@ describe('CleaningStatusList reordering', () => {
     })
     expect(await screen.findByRole('button', { name: /save/i })).toBeEnabled()
     expect(names()).toEqual(['Confirmed', 'Booked', 'Done'])
+  })
+})
+
+describe('CleaningStatusList after a reload', () => {
+  it('shows the same page after a reload at the same URL', () => {
+    const { first, second } = renderTwiceAtUrl(
+      <CleaningStatusList />,
+      '/cleaning-statuses?current=2',
+    )
+    expect(second).toBe(first)
   })
 })

@@ -8,6 +8,7 @@ import {
   type CleaningJobQuery,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
+import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { CleaningJobListRow } from '@/types/db'
 
 const useCleaningJobs = vi.fn()
@@ -378,3 +379,14 @@ describe('CleaningJobList', () => {
   })
 })
 
+describe('CleaningJobList after a reload', () => {
+  it('shows the same page after a reload at the same URL', () => {
+    useCleaningJobs.mockClear()
+    const url =
+      '/cleaning-jobs?status=10000000-0000-0000-0000-000000000004&sort=client&dir=asc&page=2'
+    const { first, second } = renderTwiceAtUrl(<CleaningJobList />, url)
+    expect(second).toBe(first)
+    const queries = new Set(useCleaningJobs.mock.calls.map((call) => JSON.stringify(call[0])))
+    expect(queries.size).toBe(1)
+  })
+})

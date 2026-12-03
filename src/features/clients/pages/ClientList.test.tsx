@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ClientList } from '@/features/clients/pages/ClientList'
+import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { ClientRow } from '@/types/db'
 
 const useTable = vi.fn()
@@ -63,5 +64,15 @@ describe('ClientList', () => {
         value: [{ field: 'name', operator: 'contains', value: 'harbour' }],
       },
     ])
+  })
+})
+
+describe('ClientList after a reload', () => {
+  it('shows the same page after a reload at the same URL', () => {
+    useTable.mockClear()
+    const { first, second } = renderTwiceAtUrl(<ClientList />, '/clients?q=kit&current=2')
+    expect(second).toBe(first)
+    const options = new Set(useTable.mock.calls.map((call) => JSON.stringify(call[0])))
+    expect(options.size).toBe(1)
   })
 })

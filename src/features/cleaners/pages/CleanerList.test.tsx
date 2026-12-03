@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { CleanerList } from '@/features/cleaners/pages/CleanerList'
+import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { CleanerWithCompanies } from '@/types/db'
 
 const { confirm } = vi.hoisted(() => ({
@@ -166,3 +167,12 @@ describe('CleanerList', () => {
   })
 })
 
+describe('CleanerList after a reload', () => {
+  it('shows the same page after a reload at the same URL', () => {
+    useTable.mockClear()
+    const { first, second } = renderTwiceAtUrl(<CleanerList />, '/cleaners?q=kit')
+    expect(second).toBe(first)
+    const options = new Set(useTable.mock.calls.map((call) => JSON.stringify(call[0])))
+    expect(options.size).toBe(1)
+  })
+})
