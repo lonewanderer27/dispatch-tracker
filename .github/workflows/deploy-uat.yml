@@ -49,22 +49,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Link UAT project
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       - name: Show pending migrations
         run: |
           {
             echo '### Pending UAT migrations'
             echo '```'
-            supabase db push --dry-run
+            supabase db push --remote --dry-run
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Apply migrations
-        run: supabase db push --yes
+        run: supabase db push --remote --yes
 
       - name: Deploy edge functions
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy
 
       - name: Build web app with UAT env
         env:
