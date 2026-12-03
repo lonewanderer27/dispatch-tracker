@@ -196,6 +196,14 @@ export function CleaningJobList() {
           )}
         />
         <Table.Column<CleaningJobListRow>
+          title="Pets"
+          dataIndex="pets"
+          width={180}
+          render={(value: string | null) => (
+            <span style={{ whiteSpace: 'pre-wrap' }}>{value ?? '-'}</span>
+          )}
+        />
+        <Table.Column<CleaningJobListRow>
           title="Notes"
           dataIndex="description"
           width={220}
