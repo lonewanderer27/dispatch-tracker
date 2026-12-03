@@ -1,24 +1,14 @@
 import { useRef } from 'react'
 import { Create, useSelect } from '@refinedev/antd'
-import {
-  App,
-  Col,
-  DatePicker,
-  Divider,
-  Form,
-  Input,
-  InputNumber,
-  Row,
-  Select,
-  Typography,
-} from 'antd'
+import { App, Col, Divider, Form, Row, Select, Typography } from 'antd'
 import { useNavigate } from 'react-router'
-import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
-import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
+import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleanersFields'
+import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
+import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
+import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import {
   dependentFieldsToClear,
-  FIELD_COL,
   type CleaningJobFormValues,
 } from '@/features/cleaning-jobs/utils/createJobForm'
 import { jobSaveErrorMessage } from '@/features/cleaning-jobs/utils/jobSaveError'
@@ -26,12 +16,7 @@ import { buildCreateJobPayload } from '@/features/cleaning-jobs/utils/createJobP
 import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks/useCreateCleaningJob'
 import { useSaveReady } from '@/features/cleaning-jobs/hooks/useSaveReady'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
-import type { CleaningType, Company } from '@/types/db'
-
-/** The most hours one job can be estimated at (the form and the database both enforce it). */
-const MAX_HOURS = 24
-/** The largest rate the database column (numeric(10,2)) can hold. */
-const MAX_RATE = 99999999.99
+import type { Company } from '@/types/db'
 
 export function CleaningJobCreate() {
   const [form] = Form.useForm<CleaningJobFormValues>()
@@ -61,13 +46,6 @@ export function CleaningJobCreate() {
     (option) => option.value === companyId,
   )?.label
   const companyName = typeof companyLabel === 'string' ? companyLabel : undefined
-  const { selectProps: cleaningTypeSelectProps } = useSelect<CleaningType>({
-    resource: 'cleaning_types',
-    optionLabel: 'name',
-    optionValue: 'id',
-    sorters: [{ field: 'name', order: 'asc' }],
-    pagination: { mode: 'off' },
-  })
 
   return (
     <Create
@@ -129,22 +107,9 @@ export function CleaningJobCreate() {
             <Divider orientation="left" orientationMargin={0}>
               When and what
             </Divider>
-            <Row gutter={[24, 0]}>
-              <Col {...FIELD_COL}>
-                <Form.Item
-                  label="Date and time"
-                  name="schedule"
-                  extra={`Times are in ${timeZone}.`}
-                  rules={[{ required: true, message: 'Choose the date and time' }]}
-                >
-                  <DatePicker
-                    showTime={{ minuteStep: 15 }}
-                    format="ddd D MMM YYYY, h:mm A"
-                    style={{ width: '100%' }}
-                  />
-                </Form.Item>
-              </Col>
-              <Col {...FIELD_COL}>
+            <JobWhenFields
+              timeZone={timeZone}
+              middle={
                 <Form.Item
                   label="Company"
                   name="company_id"
@@ -152,21 +117,8 @@ export function CleaningJobCreate() {
                 >
                   <Select {...companySelectProps} placeholder="Company" />
                 </Form.Item>
-              </Col>
-              <Col {...FIELD_COL}>
-                <Form.Item
-                  label="Cleaning type"
-                  name="cleaning_type_ids"
-                  rules={[{ required: true, message: 'Choose at least one cleaning type' }]}
-                >
-                  <Select
-                    {...cleaningTypeSelectProps}
-                    mode="multiple"
-                    placeholder="Cleaning type"
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
+              }
+            />
 
             <Divider orientation="left" orientationMargin={0}>
               Client
@@ -178,83 +130,23 @@ export function CleaningJobCreate() {
             <Divider orientation="left" orientationMargin={0}>
               Job details
             </Divider>
-            <Row gutter={[24, 0]}>
-              <Col {...FIELD_COL}>
-                <Form.Item
-                  label="Estimated hours"
-                  name="est_hours"
-                  extra={`Whole hours, from 1 to ${String(MAX_HOURS)}.`}
-                  rules={[
-                    {
-                      required: true,
-                      type: 'number',
-                      min: 1,
-                      max: MAX_HOURS,
-                      message: `Enter a whole number of hours from 1 to ${String(MAX_HOURS)}`,
-                    },
-                  ]}
-                >
-                  <InputNumber min={1} max={MAX_HOURS} precision={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-              <Col {...FIELD_COL}>
-                <Form.Item
-                  label="Rate (CAD)"
-                  name="rate"
-                  rules={[
-                    {
-                      required: true,
-                      type: 'number',
-                      min: 0,
-                      max: MAX_RATE,
-                      message: 'Enter a rate from 0 to 99,999,999.99',
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    min={0}
-                    max={MAX_RATE}
-                    precision={2}
-                    prefix="$"
-                    style={{ width: '100%' }}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={24}>
-                <Form.Item
-                  label="Notes"
-                  name="notes"
-                  rules={[{ max: 2000, message: 'Keep it under 2000 characters' }]}
-                >
-                  <Input.TextArea rows={3} placeholder="Optional" />
-                </Form.Item>
-              </Col>
-            </Row>
+            <JobDetailFields />
           </Col>
           <Col xs={24} xxl={9}>
-            <Divider orientation="left" orientationMargin={0}>
-              Cleaners (optional)
-            </Divider>
-            <Row gutter={[24, 0]}>
-              <Col span={24}>
-                <Form.Item
-                  label="Assign cleaners"
-                  name="cleaner_ids"
-                  extra={
-                    companyName ? (
-                      <>
-                        Cleaners who work for {companyName}. <PreferredMark /> marks the preferred
-                        cleaners of the client
-                      </>
-                    ) : (
-                      'Choose a company first.'
-                    )
-                  }
-                >
-                  <CleanerAssignment companyId={companyId} clientId={clientId} />
-                </Form.Item>
-              </Col>
-            </Row>
+            <JobCleanersFields
+              companyId={companyId}
+              clientId={clientId}
+              extra={
+                companyName ? (
+                  <>
+                    Cleaners who work for {companyName}. <PreferredMark /> marks the preferred
+                    cleaners of the client
+                  </>
+                ) : (
+                  'Choose a company first.'
+                )
+              }
+            />
           </Col>
         </Row>
       </Form>
