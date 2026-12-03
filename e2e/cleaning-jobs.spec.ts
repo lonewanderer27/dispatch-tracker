@@ -116,3 +116,28 @@ test.describe('Cleaning Jobs', () => {
     // Not written yet.
   })
 })
+
+test.describe('Edit cleaning job', () => {
+  test.use({ storageState: AUTH.admin })
+
+  test('edits the first job, saves it and shows the new notes in the list', async ({ page }) => {
+    await openCleaningJobs(page)
+    const notes = `Edited ${String(Date.now())}`
+
+    await dataRows(page).first().getByRole('button', { name: /edit/i }).click()
+    // The seeded jobs have no contact, and Save stays off until one is chosen: pick the first one.
+    await page
+      .locator('.ant-form-item', { has: page.getByLabel('Contact') })
+      .locator('.ant-select-selector')
+      .click()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
+    await page.getByLabel('Notes').fill(notes)
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page).toHaveURL(/\/cleaning-jobs$/)
+    await expect(page.getByText('Cleaning job saved')).toBeVisible()
+    await expect(page.locator('tbody').getByText(notes)).toBeVisible()
+  })
+})
