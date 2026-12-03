@@ -7,39 +7,53 @@
 
 ## Summary
 
-`pnpm db:reset` loads everything a developer needs from six ordered files in `supabase/seeds/`,
+`pnpm db:reset` loads everything a developer needs from 19 ordered files in `supabase/seeds/`, one
+per table,
 including 48 demo cleaning jobs for 10 clients built from an anonymised copy of the real schedule.
 On 2026-12-03 the seed was downsized from 239 clients and 432 jobs, because that many rows was hard
 to follow in a demo.
 
 ## How it works
 
-- `supabase/seed.sql` was split into `01_users.sql`, `02_reference_data.sql`, `03_roster.sql`,
-  `04_cleaning_jobs.sql`, `05_cleaning_job_areas_items.sql` and `06_preferred_cleaners.sql`. `seed.sql_paths` in
-  `supabase/config.jsonc` lists them in order, because they depend on each other. New reference data
-  goes in `02_reference_data.sql`.
-- `04_cleaning_jobs.sql` holds 10 clients, 13 contacts, 36 properties and 48 jobs with their 79 assignments, 48
-  cleaning types and 12 feedbacks (it held 239 clients, 327 properties and 432 jobs before it was
-  downsized on 2026-12-03). With the two clients in `03_roster.sql` the local database has 12
-  clients and 17 contacts, and every client has at least one contact (Harbour Build Pty Ltd has
-  three; Parker Bexley, Quinn Hartwell and Uma Hadley have two). The kept clients cover every status (Booked, Confirmed, In Progress, Done), every company
-  and a client with many properties. Names and addresses are generated, notes are rewritten from fixed phrases and no
+- `supabase/seed.sql` was split into ordered files, and on 2026-12-03 split again so each file holds
+  one table. `seed.sql_paths` in `supabase/config.jsonc` lists them in this order, which follows the
+  foreign keys:
+  1. `01_users.sql`: auth users and their profiles.
+  2. Reference data: `02_companies.sql`, `03_cleaning_types.sql`, `04_cleaning_statuses.sql`,
+     `05_property_types.sql`, `06_areas.sql`, `07_items.sql`.
+  3. Roster: `08_clients.sql`, `09_contacts.sql`, `10_cleaners.sql`, `11_company_cleaners.sql`.
+  4. Demo jobs: `12_properties.sql`, `13_cleaning_jobs.sql`, `14_cleaning_job_assignments.sql`,
+     `15_cleaning_job_cleaning_types.sql`, `16_cleaning_feedbacks.sql`.
+  5. Job areas and items: `17_cleaning_job_areas.sql`, `18_cleaning_job_items.sql`.
+  6. `19_preferred_cleaners.sql`.
+
+  New rows go in the file of their table; a new table gets its own file, numbered after the
+  tables it references, and a line in `seed.sql_paths`.
+
+- `08_clients.sql` and `09_contacts.sql` hold all 12 clients and their 17 contacts; `10_cleaners.sql`
+  and `11_company_cleaners.sql` hold the ten cleaners and their companies. Every client has at least
+  one contact (Harbour Build Pty Ltd has three; Parker Bexley, Quinn Hartwell and Uma Hadley have
+  two). Sam Newbie and Harbour Build are the roster clients; the other ten are the demo clients.
+- `12_properties.sql` to `16_cleaning_feedbacks.sql` hold 36 properties and 48 jobs with their 79
+  assignments, 48 cleaning types and 12 feedbacks, for the 10 demo clients (the demo held 239
+  clients, 327 properties and 432 jobs before it was downsized on 2026-12-03). The kept clients cover every status (Booked, Confirmed, In
+  Progress, Done), every company and a client with many properties. Names and addresses are generated, notes are rewritten from fixed phrases and no
   phone number or email is kept. Cleaners are spread over the ten roster cleaners. Jobs before
   2026-11-27 are Done. All ids are fixed, so the files can run more than once.
 - The real workbook contains personal data, so it is not stored in the repo. Only the anonymised
   output is committed.
-- `05_cleaning_job_areas_items.sql` fills `cleaning_job_areas` and `cleaning_job_items`. Areas follow
+- `17_cleaning_job_areas.sql` and `18_cleaning_job_items.sql` fill `cleaning_job_areas` and
+  `cleaning_job_items`. Areas follow
   the cleaning type of each job (Regular, Deep, Move-In, Move-Out, Construction, Diamond Cleaning),
   with Kitchen and Bathroom as priorities on the thorough cleans, plus the Basement where the notes
   ask for it. Items are the ones named in the notes (oven, fridge, cabinets, windows, baseboards,
   walls, carpet) and are flagged as priorities. The areas are typical for the type, not copied from
   the original schedule, which does not list rooms per job.
-- `06_preferred_cleaners.sql` gives three seeded clients preferred cleaners: Harbour Build four, Parker
+- `19_preferred_cleaners.sql` gives three seeded clients preferred cleaners: Harbour Build four, Parker
   Bexley two, Drew Stanhope one. Every other client has none, so the empty state is covered.
 - pgTAP tests that count whole tables delete the seeded rows inside their own rolled-back
   transaction, and the e2e specs open the clients list with a large page size and search inside
-  dropdowns. Both were written when the seed had hundreds of clients and still hold after the
-  downsize.
+  dropdowns. Both still hold after the downsize to 12 clients.
 
 ## Known limits
 

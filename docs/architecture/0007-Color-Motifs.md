@@ -37,7 +37,8 @@ to validate.
   `default`. `ColorMotifTag` (`src/shared/color-motif/`) draws every pill and always keeps its
   text, so colour is never the only signal. `ColorMotifSelect` is the "Color" field of the six
   Create and Edit pages; each option is the pill itself.
-- The local seed (`02_reference_data.sql`) gives every seeded row its own colour; statuses follow the
+- The local seed (`02_companies.sql`, `03_cleaning_types.sql`, `04_cleaning_statuses.sql`) gives
+  every seeded row its own colour; statuses follow the
   life cycle (Booked blue, Confirmed cyan, In Progress orange, Done green).
 
 ## Known limits
