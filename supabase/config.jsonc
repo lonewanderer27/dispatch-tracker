@@ -289,6 +289,10 @@
         "confirmation": {
           "subject": "Confirm your email for The Tidy Team",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your password for The Tidy Team",
+          "content_path": "./supabase/templates/recovery.html"
         }
       },
 
