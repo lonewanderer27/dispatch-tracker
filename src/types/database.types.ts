@@ -361,6 +361,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invoice_statuses": {
+                  Row: {
+                    "id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name": string
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"items": {
                   Row: {
                     "description": string | null,"id": string,"name": string
