@@ -6,6 +6,8 @@ const auth = {
   signOut: vi.fn(),
   getSession: vi.fn(),
   getUser: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
 }
 const maybeSingle = vi.fn()
 
@@ -129,6 +131,45 @@ describe('authProvider', () => {
   it('logout returns success and redirects to /login', async () => {
     auth.signOut.mockResolvedValue({ error: null })
     expect(await authProvider.logout()).toEqual({ success: true, redirectTo: '/login' })
+  })
+
+  it('forgotPassword asks for a reset email that returns to /update-password', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null })
+    const res = await authProvider.forgotPassword({ email: 'a@b.co' })
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.co', {
+      redirectTo: `${window.location.origin}/update-password`,
+    })
+    expect(res.success).toBe(true)
+    expect(res.redirectTo).toBe('/login')
+    expect(res.successNotification?.message).toBe('Check your email')
+  })
+
+  it('forgotPassword surfaces the supabase error message', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({
+      data: {},
+      error: { message: 'Email rate limit exceeded' },
+    })
+    const res = await authProvider.forgotPassword({ email: 'a@b.co' })
+    expect(res.success).toBe(false)
+    expect(res.error?.message).toBe('Email rate limit exceeded')
+  })
+
+  it('updatePassword sets the new password and redirects home', async () => {
+    auth.updateUser.mockResolvedValue({ data: {}, error: null })
+    const res = await authProvider.updatePassword({ password: 'a-new-password-456' })
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'a-new-password-456' })
+    expect(res.success).toBe(true)
+    expect(res.redirectTo).toBe('/')
+  })
+
+  it('updatePassword surfaces the supabase error message', async () => {
+    auth.updateUser.mockResolvedValue({
+      data: {},
+      error: { message: 'Auth session missing!' },
+    })
+    const res = await authProvider.updatePassword({ password: 'a-new-password-456' })
+    expect(res.success).toBe(false)
+    expect(res.error?.message).toBe('Auth session missing!')
   })
 
   it('onError logs out on 401 and 403, and ignores other errors', async () => {
