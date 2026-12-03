@@ -1,7 +1,7 @@
 -- pgTAP: the cleaning jobs seed (supabase/seeds/12_properties.sql to 16_cleaning_feedbacks.sql) loaded and is consistent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 select is(
   (select count(*) from public.cleaning_jobs where id::text like 'e3000000%'),
@@ -54,6 +54,12 @@ select is(
   + (select count(*) from public.properties p where p.id::text like 'e2000000%' and p.address_line_1 !~ '^[0-9]+ [A-Za-z ]+$'),
   0::bigint,
   'seeded client names have no digits or at signs and addresses are generated'
+);
+
+select is(
+  (select count(*) from public.cleaning_jobs where id::text like 'e3000000%' and pets is not null),
+  14::bigint,
+  '14 demo jobs have pets'
 );
 
 select * from finish();
