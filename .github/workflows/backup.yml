@@ -1,0 +1,86 @@
+name: backup
+
+# Free Supabase projects have no automated backups. Dump the database every
+# night, compress and encrypt it with age (public key only: the private key never
+# lives in GitHub) and keep it as a workflow artifact for 90 days.
+#
+# This repo is public, so anyone signed in to GitHub can download the artifact.
+# The encryption is what keeps the data private. Do not use this for prod data.
+# Add `prod` to the matrix only after moving to a private store.
+on:
+  schedule:
+    - cron: '43 17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [uat]
+    environment: ${{ matrix.environment }}
+    concurrency:
+      group: backup-${{ matrix.environment }}
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Link project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Dump roles, schema and data
+        run: |
+          mkdir -p dump
+          supabase db dump --remote --role-only --file dump/roles.sql
+          supabase db dump --remote --file dump/schema.sql
+          # public holds the app data. auth holds the users. Supabase Storage objects are
+          # not in a database dump: back them up separately if the app starts using Storage.
+          supabase db dump --remote --data-only --use-copy --schema public,auth --file dump/data.sql
+          ls -l dump
+          # A near-empty dump means something went wrong. Fail instead of uploading it.
+          test "$(wc -c < dump/schema.sql)" -gt 5000
+          test "$(wc -c < dump/data.sql)" -gt 500
+
+      - name: Encrypt
+        env:
+          AGE_PUBLIC_KEY: ${{ vars.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          test -n "$AGE_PUBLIC_KEY"
+          stamp=$(date -u +%Y-%m-%dT%H%MZ)
+          file="dispatch-tracker-${{ matrix.environment }}-${stamp}.tar.gz.age"
+          echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
+          echo "BACKUP_NAME=dispatch-tracker-${{ matrix.environment }}-${stamp}" >> "$GITHUB_ENV"
+          # Compress first: encrypted data cannot be compressed afterwards.
+          tar -C dump -czf - . | age --recipient "$AGE_PUBLIC_KEY" --output "$file"
+          rm -rf dump
+
+      - name: Upload as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ env.BACKUP_FILE }}
+          # 90 days is the maximum GitHub allows on a public repository.
+          retention-days: 90
+          # Already compressed and encrypted: do not try to compress it again.
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          echo "Backup artifact: $BACKUP_NAME ($(wc -c < "$BACKUP_FILE") bytes), kept 90 days" | tee -a "$GITHUB_STEP_SUMMARY"
