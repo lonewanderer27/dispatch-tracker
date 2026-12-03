@@ -1,5 +1,5 @@
 import type { AppSupabaseClient } from '@/shared/supabase'
-import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
+import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 
 /**
@@ -12,6 +12,6 @@ export async function createCleaningJob(
   payload: CreateCleaningJobPayload,
 ): Promise<string> {
   const { data, error } = await client.rpc('create_cleaning_job', { p_payload: payload })
-  if (error) throw new CreateJobError(error.message, error.code)
+  if (error) throw new JobSaveError(error.message, error.code)
   return data
 }

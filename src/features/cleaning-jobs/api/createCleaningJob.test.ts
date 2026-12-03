@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppSupabaseClient } from '@/shared/supabase'
 import { createCleaningJob } from '@/features/cleaning-jobs/api/createCleaningJob'
-import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
+import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 
 const createPayload: CreateCleaningJobPayload = {
@@ -11,6 +11,7 @@ const createPayload: CreateCleaningJobPayload = {
   est_hours: 3,
   rate: 150,
   notes: null,
+  pets: null,
   cleaner_ids: [],
   client: { id: 'cl1' },
   contact: { id: 'k1' },
@@ -49,7 +50,7 @@ describe('createCleaningJob', () => {
       client as unknown as AppSupabaseClient,
       createPayload,
     ).catch((caught: unknown) => caught)
-    expect(error).toBeInstanceOf(CreateJobError)
-    expect((error as CreateJobError).code).toBe('22023')
+    expect(error).toBeInstanceOf(JobSaveError)
+    expect((error as JobSaveError).code).toBe('22023')
   })
 })

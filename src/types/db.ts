@@ -26,6 +26,7 @@ export type CleanerCompanyLink = CompanyCleaner & {
   companies: { name: string; color_motif: string } | null
 }
 export type CleaningType = Tables<'cleaning_types'>
+export type CleaningJob = Tables<'cleaning_jobs'>
 export type CleaningStatus = Tables<'cleaning_statuses'>
 export type Area = Tables<'areas'>
 export type Item = Tables<'items'>

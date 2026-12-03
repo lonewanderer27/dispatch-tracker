@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { List } from '@refinedev/antd'
+import { EditButton, List } from '@refinedev/antd'
 import { Alert, Button, Empty, Rate, Space, Table, Typography, type TableProps } from 'antd'
 import {
   DEFAULT_QUERY,
@@ -196,6 +196,14 @@ export function CleaningJobList() {
           )}
         />
         <Table.Column<CleaningJobListRow>
+          title="Pets"
+          dataIndex="pets"
+          width={180}
+          render={(value: string | null) => (
+            <span style={{ whiteSpace: 'pre-wrap' }}>{value ?? '-'}</span>
+          )}
+        />
+        <Table.Column<CleaningJobListRow>
           title="Notes"
           dataIndex="description"
           width={220}
@@ -243,6 +251,13 @@ export function CleaningJobList() {
           title="Rate (CAD)"
           dataIndex="rate"
           render={(value: number) => CAD.format(value)}
+        />
+        <Table.Column<CleaningJobListRow>
+          title="Actions"
+          fixed="right"
+          render={(_, record) => (
+            <EditButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+          )}
         />
       </Table>
       <FeedbackModal

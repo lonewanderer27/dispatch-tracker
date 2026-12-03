@@ -1,0 +1,284 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJob'
+import { CleaningJobEdit } from '@/features/cleaning-jobs/pages/CleaningJobEdit'
+import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
+
+// These tests type through a whole form, which takes longer than the 5s default under parallel load.
+vi.setConfig({ testTimeout: 20_000 })
+
+const useOne = vi.fn()
+const useList = vi.fn()
+const useSelect = vi.fn()
+const navigate = vi.fn()
+const invalidateQueries = vi.fn()
+const { messageSuccess, messageError } = vi.hoisted(() => ({
+  messageSuccess: vi.fn(),
+  messageError: vi.fn(),
+}))
+// Whether the saved time zone has loaded; a test turns it off to check Save waits for it.
+const zone = vi.hoisted(() => ({ loaded: true }))
+
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/features/cleaning-jobs/api/updateCleaningJob', () => ({
+  updateCleaningJob: vi.fn(),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/usePreferredCleanerIds', () => ({
+  usePreferredCleanerIds: () => new Set<string>(),
+}))
+
+// The date picker is replaced by a plain input; the message toasts come from App.useApp().
+vi.mock('antd', async (importOriginal) => {
+  const antd = await importOriginal<typeof import('antd')>()
+  return {
+    ...antd,
+    DatePicker: ({ id }: { id?: string }) => <input id={id} />,
+    App: {
+      ...antd.App,
+      useApp: () => ({ message: { success: messageSuccess, error: messageError } }),
+    },
+  }
+})
+vi.mock('@refinedev/antd', () => ({
+  Edit: ({
+    children,
+    saveButtonProps,
+  }: {
+    children: ReactNode
+    saveButtonProps: { onClick: () => void; disabled?: boolean; loading?: boolean }
+  }) => (
+    <div>
+      {children}
+      <button
+        onClick={saveButtonProps.onClick}
+        disabled={saveButtonProps.disabled}
+        data-loading={String(saveButtonProps.loading)}
+      >
+        Save
+      </button>
+    </div>
+  ),
+  useSelect: (args: unknown) => useSelect(args) as unknown,
+}))
+vi.mock('@refinedev/core', () => ({
+  useOne: (args: unknown) => useOne(args) as unknown,
+  useList: (args: unknown) => useList(args) as unknown,
+  useInvalidate: () => vi.fn(),
+}))
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries }),
+}))
+vi.mock('react-router', () => ({
+  useNavigate: () => navigate,
+  useParams: () => ({ id: 'j1' }),
+}))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({
+    timeZone: 'America/Denver',
+    isLoaded: zone.loaded,
+    save: vi.fn(),
+    isSaving: false,
+  }),
+}))
+
+/** A saved job: Client One, Booked, one cleaning type, Amy assigned, Pets "Two cats". */
+const job = {
+  id: 'j1',
+  schedule: '2026-02-01T15:30:00+00:00',
+  client_id: 'd1',
+  property_id: 'p1',
+  contact_id: 'c1',
+  cleaning_status_id: 's1',
+  est_hours: 4,
+  cleaners_needed: 1,
+  rate: 75.5,
+  pets: 'Two cats',
+  description: 'Back door',
+  created_at: '2026-01-01T00:00:00+00:00',
+  clients: { name: 'Client One', company_id: 'co1', companies: { name: 'The Tidy Team' } },
+  cleaning_job_cleaning_types: [{ cleaning_type_id: 't1' }],
+  cleaning_job_assignments: [
+    {
+      cleaner_id: 'k1',
+      cleaners: { id: 'k1', first_name: 'Amy', middle_name: null, last_name: 'In' },
+    },
+  ],
+}
+
+const OPTIONS: Record<string, { label: string; value: string }[]> = {
+  cleaning_statuses: [
+    { label: 'Booked', value: 's1' },
+    { label: 'Done', value: 's4' },
+  ],
+  contacts: [{ label: 'Pat Lee · 780-555-0100', value: 'c1' }],
+  properties: [{ label: '12 Maple Ridge Crescent, Edmonton, AB', value: 'p1' }],
+}
+
+beforeEach(() => {
+  vi.mocked(updateCleaningJob).mockReset()
+  vi.mocked(updateCleaningJob).mockResolvedValue('j1')
+  messageSuccess.mockReset()
+  messageError.mockReset()
+  navigate.mockReset()
+  invalidateQueries.mockReset()
+  invalidateQueries.mockResolvedValue(undefined)
+  zone.loaded = true
+  useOne.mockReturnValue({ result: job, query: { isLoading: false } })
+  // Amy works for the company, so she is in the list; her name shows once.
+  useList.mockReturnValue({
+    query: { isLoading: false },
+    result: {
+      data: [
+        {
+          cleaner_id: 'k1',
+          cleaners: { id: 'k1', first_name: 'Amy', middle_name: null, last_name: 'In' },
+        },
+      ],
+    },
+  })
+  useSelect.mockImplementation((args: { resource: string }) => ({
+    selectProps: { options: OPTIONS[args.resource] ?? [], showSearch: true },
+  }))
+})
+
+async function waitForSaveEnabled() {
+  await vi.waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+}
+
+describe('CleaningJobEdit', () => {
+  it('fills the form from the job; a job with no contact opens with Contact empty and Save off', async () => {
+    useOne.mockReturnValue({
+      result: { ...job, contact_id: null },
+      query: { isLoading: false },
+    })
+    render(<CleaningJobEdit />)
+    await vi.waitFor(() => {
+      // The rate field has two decimals, so 75.5 shows as 75.50.
+      expect(screen.getByLabelText('Rate (CAD)')).toHaveValue('75.50')
+    })
+    expect(screen.getByDisplayValue('The Tidy Team')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Client One')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('keeps Save off until the job and the time zone have loaded', async () => {
+    useOne.mockReturnValue({ result: undefined, query: { isLoading: true } })
+    const { unmount } = render(<CleaningJobEdit />)
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    unmount()
+
+    zone.loaded = false
+    render(<CleaningJobEdit />)
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    })
+  })
+
+  it('saves the change with update_cleaning_job, then shows a message and goes to the list', async () => {
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(updateCleaningJob).toHaveBeenCalledTimes(1)
+    })
+    expect(updateCleaningJob).toHaveBeenCalledWith({}, 'j1', {
+      schedule: '2026-02-01T15:30:00.000Z',
+      cleaning_status_id: 's1',
+      cleaning_type_ids: ['t1'],
+      est_hours: 4,
+      rate: 75.5,
+      notes: 'Back door',
+      pets: 'Two cats',
+      cleaner_ids: ['k1'],
+      contact_id: 'c1',
+      property_id: 'p1',
+    })
+    await vi.waitFor(() => {
+      expect(messageSuccess).toHaveBeenCalledWith('Cleaning job saved')
+    })
+    expect(navigate).toHaveBeenCalledWith('/cleaning-jobs')
+  })
+
+  it('shows a refused save, does not navigate, and lets Save be pressed again', async () => {
+    vi.mocked(updateCleaningJob).mockRejectedValueOnce(
+      new JobSaveError(
+        'Some cleaners do not work for this company. Remove them and try again.',
+        '23503',
+      ),
+    )
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(messageError).toHaveBeenCalledWith(
+        'Some cleaners do not work for this company. Remove them and try again.',
+      )
+    })
+    expect(navigate).not.toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
+  })
+
+  it('shows the permission message for a refused edit', async () => {
+    vi.mocked(updateCleaningJob).mockRejectedValueOnce(new JobSaveError('x', '42501'))
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(messageError).toHaveBeenCalledWith(
+        'You do not have permission to change cleaning jobs.',
+      )
+    })
+  })
+
+  it('starts one save for two quick clicks', async () => {
+    // The save stays in progress, so the second click arrives while the first is running.
+    vi.mocked(updateCleaningJob).mockReturnValue(new Promise<string>(() => undefined))
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => {
+      expect(updateCleaningJob).toHaveBeenCalledTimes(1)
+    })
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300)
+    })
+    expect(updateCleaningJob).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the pets from the job and sends the edited text', async () => {
+    render(<CleaningJobEdit />)
+    expect(screen.getByLabelText('Pets')).toHaveValue('Two cats')
+    await userEvent.clear(screen.getByLabelText('Pets'))
+    await userEvent.type(screen.getByLabelText('Pets'), 'One dog')
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(updateCleaningJob).toHaveBeenCalledTimes(1)
+    })
+    expect(vi.mocked(updateCleaningJob).mock.calls[0]?.[2]).toMatchObject({ pets: 'One dog' })
+  })
+
+  it('shows a cleaner who left the company as locked, and still sends their id', async () => {
+    useList.mockReturnValue({ query: { isLoading: false }, result: { data: [] } })
+    render(<CleaningJobEdit />)
+    expect(screen.getByText('Amy In')).toBeInTheDocument()
+    expect(screen.getByText('No longer with the company')).toBeInTheDocument()
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(updateCleaningJob).toHaveBeenCalledTimes(1)
+    })
+    expect(vi.mocked(updateCleaningJob).mock.calls[0]?.[2]).toMatchObject({ cleaner_ids: ['k1'] })
+  })
+})

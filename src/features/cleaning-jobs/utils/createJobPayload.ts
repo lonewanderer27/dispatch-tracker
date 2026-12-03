@@ -20,6 +20,7 @@ export type CreateCleaningJobPayload = {
   est_hours: number
   rate: number
   notes: string | null
+  pets: string | null
   cleaner_ids: string[]
   client: { id: string } | { name: string }
   contact: { id: string } | { first_name: string; last_name: string; contact_no: string }
@@ -77,6 +78,7 @@ export function buildCreateJobPayload(
     est_hours: need(values.est_hours, 'estimated hours'),
     rate: need(values.rate, 'rate'),
     notes: blankToNull(values.notes),
+    pets: blankToNull(values.pets),
     cleaner_ids: values.cleaner_ids ?? [],
   }
 

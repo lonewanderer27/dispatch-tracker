@@ -67,11 +67,25 @@ describe('buildCreateJobPayload: existing client', () => {
       est_hours: 3,
       rate: 150,
       notes: 'Bring ladder',
+      pets: null,
       cleaner_ids: ['z1'],
       client: { id: 'cl1' },
       contact: { id: 'k1' },
       property: { id: 'p1' },
     })
+  })
+
+  it('sends the pets trimmed, and blank pets as null', () => {
+    const withPets = buildCreateJobPayload(
+      { ...base, client_id: 'cl1', contact_id: 'k1', property_id: 'p1', pets: ' Two dogs ' },
+      'UTC',
+    )
+    expect(withPets.pets).toBe('Two dogs')
+    const blank = buildCreateJobPayload(
+      { ...base, client_id: 'cl1', contact_id: 'k1', property_id: 'p1', pets: '   ' },
+      'UTC',
+    )
+    expect(blank.pets).toBeNull()
   })
 
   it('sends no cleaners and null notes when none were given', () => {

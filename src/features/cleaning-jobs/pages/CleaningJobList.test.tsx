@@ -15,6 +15,7 @@ const useCleaningJobs = vi.fn()
 
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  EditButton: () => null,
 }))
 vi.mock('@refinedev/core', () => ({ useList: () => ({ result: { data: [] } }) }))
 vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
@@ -39,6 +40,7 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     id: 'j1',
     schedule: '2026-12-01T09:00:00+00:00',
     rate: 150,
+    pets: 'Two dogs',
     description: '6 hr deep clean: oven',
     status_name: 'Booked',
     client_id: 'c1',
@@ -108,10 +110,12 @@ describe('CleaningJobList', () => {
       'Client Name',
       'Address',
       'Cleaning Type',
+      'Pets',
       'Notes',
       'Feedback',
       'Rating',
       'Rate (CAD)',
+      'Actions',
     ])
   })
 

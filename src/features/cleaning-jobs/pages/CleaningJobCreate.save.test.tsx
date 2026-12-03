@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
+import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
 
 // These tests type through whole forms, which takes longer than the 5s default when the suite runs
@@ -170,6 +170,7 @@ const EXPECTED_PAYLOAD = {
   est_hours: 3,
   rate: 150,
   notes: null,
+  pets: null,
   cleaner_ids: [],
   client: { id: 'cl1' },
   contact: { id: 'k1' },
@@ -262,7 +263,7 @@ describe('CleaningJobCreate: save', () => {
     })
 
     const options = createJob.mock.calls[0]?.[1] as { onError: (error: Error) => void }
-    options.onError(new CreateJobError('Client does not belong to this company', '23503'))
+    options.onError(new JobSaveError('Client does not belong to this company', '23503'))
     expect(messageError).toHaveBeenCalledWith('Client does not belong to this company')
     expect(navigate).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Estimated hours')).toHaveValue('3')
@@ -306,7 +307,7 @@ describe('CleaningJobCreate: save', () => {
       onError: (error: Error) => void
       onSettled: () => void
     }
-    options.onError(new CreateJobError('Client does not belong to this company', '23503'))
+    options.onError(new JobSaveError('Client does not belong to this company', '23503'))
     options.onSettled()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
@@ -346,6 +347,7 @@ describe('CleaningJobCreate: save', () => {
       est_hours: 3,
       rate: 150,
       notes: null,
+      pets: null,
       cleaner_ids: [],
       client: { name: 'Mary Ann Smith' },
       contact: { first_name: 'Mary Ann', last_name: 'Smith', contact_no: '780-555-0166' },
@@ -401,6 +403,7 @@ describe('CleaningJobCreate: save', () => {
       est_hours: 3,
       rate: 150,
       notes: null,
+      pets: null,
       cleaner_ids: [],
       client: { id: 'cl1' },
       contact: { first_name: 'Nia', last_name: 'Fox', contact_no: '780-555-0177' },
@@ -416,6 +419,21 @@ describe('CleaningJobCreate: save', () => {
         parking_instructions: null,
       },
     })
+  })
+
+  it('sends the pets typed in the Pets field', async () => {
+    render(<CleaningJobCreate />)
+    await fillRequiredFields()
+    await userEvent.type(screen.getByLabelText('Pets'), 'Two dogs')
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(createJob).toHaveBeenCalledTimes(1)
+    })
+    expect(createJob.mock.calls[0]?.[0]).toEqual({ ...EXPECTED_PAYLOAD, pets: 'Two dogs' })
   })
 
   it('shows Save as loading while the save is running', () => {

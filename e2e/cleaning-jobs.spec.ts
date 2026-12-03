@@ -116,3 +116,41 @@ test.describe('Cleaning Jobs', () => {
     // Not written yet.
   })
 })
+
+test.describe('Edit cleaning job', () => {
+  test.use({ storageState: AUTH.admin })
+
+  // Writes only to seeded job ...0002, and puts its notes back at the end. Its contact is required
+  // to save, and the UI cannot clear it, so that one stays set until the next `pnpm db:reset`.
+  const EDIT_JOB = '/cleaning-jobs/edit/e3000000-0000-0000-0000-000000000002'
+  const ORIGINAL_NOTES = '8 hr deep clean'
+
+  test('edits a job, saves it, shows the new notes in the list, then restores the notes', async ({
+    page,
+  }) => {
+    const notes = `Edited ${String(Date.now())}`
+
+    await page.goto(EDIT_JOB)
+    await page.waitForLoadState('networkidle')
+    await page
+      .locator('.ant-form-item', { has: page.getByLabel('Contact') })
+      .locator('.ant-select-selector')
+      .click()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
+    await page.getByLabel('Notes').fill(notes)
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page).toHaveURL(/\/cleaning-jobs$/)
+    await expect(page.getByText('Cleaning job saved')).toBeVisible()
+    await expect(page.locator('tbody').getByText(notes)).toBeVisible()
+
+    // Put the seeded notes back, so the next run starts from the same text.
+    await page.goto(EDIT_JOB)
+    await page.waitForLoadState('networkidle')
+    await page.getByLabel('Notes').fill(ORIGINAL_NOTES)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('Cleaning job saved')).toBeVisible()
+  })
+})

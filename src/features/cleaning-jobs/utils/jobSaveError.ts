@@ -1,10 +1,10 @@
 /** An error from create_cleaning_job, with the Postgres error code it carries. */
-export class CreateJobError extends Error {
+export class JobSaveError extends Error {
   readonly code: string | undefined
 
   constructor(message: string, code: string | undefined) {
     super(message)
-    this.name = 'CreateJobError'
+    this.name = 'JobSaveError'
     this.code = code
   }
 }
@@ -27,11 +27,14 @@ function isInternal(message: string): boolean {
  * messages; those are shown as they are. Any other database wording is replaced with a sentence that
  * says what to do.
  */
-export function createJobErrorMessage(error: unknown): string {
-  if (!(error instanceof CreateJobError)) return GENERIC
+export function jobSaveErrorMessage(
+  error: unknown,
+  action: 'create' | 'change' = 'create',
+): string {
+  if (!(error instanceof JobSaveError)) return GENERIC
   switch (error.code) {
     case '42501':
-      return 'You do not have permission to create cleaning jobs.'
+      return `You do not have permission to ${action} cleaning jobs.`
     case '22023':
     case '23505':
       return isInternal(error.message) ? CHECK_FORM : error.message
