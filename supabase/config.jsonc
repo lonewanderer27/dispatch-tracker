@@ -81,11 +81,24 @@
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
       "sql_paths": [
         "./seeds/01_users.sql",
-        "./seeds/02_reference_data.sql",
-        "./seeds/03_roster.sql",
-        "./seeds/04_cleaning_jobs.sql",
-        "./seeds/05_cleaning_job_areas_items.sql",
-        "./seeds/06_preferred_cleaners.sql"
+        "./seeds/02_companies.sql",
+        "./seeds/03_cleaning_types.sql",
+        "./seeds/04_cleaning_statuses.sql",
+        "./seeds/05_property_types.sql",
+        "./seeds/06_areas.sql",
+        "./seeds/07_items.sql",
+        "./seeds/08_clients.sql",
+        "./seeds/09_contacts.sql",
+        "./seeds/10_cleaners.sql",
+        "./seeds/11_company_cleaners.sql",
+        "./seeds/12_properties.sql",
+        "./seeds/13_cleaning_jobs.sql",
+        "./seeds/14_cleaning_job_assignments.sql",
+        "./seeds/15_cleaning_job_cleaning_types.sql",
+        "./seeds/16_cleaning_feedbacks.sql",
+        "./seeds/17_cleaning_job_areas.sql",
+        "./seeds/18_cleaning_job_items.sql",
+        "./seeds/19_preferred_cleaners.sql"
       ]
     },
 

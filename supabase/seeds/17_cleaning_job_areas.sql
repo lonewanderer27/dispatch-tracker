@@ -1,6 +1,5 @@
--- Local development seed 5 of 5: the areas and items each seeded cleaning job covers.
--- NEVER run against a hosted project. Needs 02_reference_data.sql (areas, items, cleaning types)
--- and 04_cleaning_jobs.sql (the jobs and their cleaning types).
+-- Local development seed: the areas each seeded cleaning job covers. NEVER run against a hosted project.
+-- Needs 06_areas.sql and 15_cleaning_job_cleaning_types.sql (the jobs and their cleaning types).
 -- Source: the cleaning type of each job and the things named in its notes in the anonymised
 -- copy of The Tidy Team Schedule (oven, fridge, cabinets, windows, baseboards, walls, carpet,
 -- basement). Safe to run more than once.
@@ -39,23 +38,3 @@ from (values
 ) as v(job_id)
 join public.areas a on a.name = 'Basement'
 on conflict (cleaning_job_id, area_id) do nothing;
-
--- Items named in the notes (12). They are the specific asks, so they are flagged as priorities.
-insert into public.cleaning_job_items (cleaning_job_id, item_id, priority)
-select v.job_id::uuid, i.id, true
-from (values
-  ('e3000000-0000-0000-0000-000000000007', 'Oven'),
-  ('e3000000-0000-0000-0000-000000000007', 'Fridge'),
-  ('e3000000-0000-0000-0000-000000000078', 'Fridge'),
-  ('e3000000-0000-0000-0000-000000000179', 'Cabinet'),
-  ('e3000000-0000-0000-0000-000000000193', 'Oven'),
-  ('e3000000-0000-0000-0000-000000000193', 'Fridge'),
-  ('e3000000-0000-0000-0000-000000000193', 'Window'),
-  ('e3000000-0000-0000-0000-000000000193', 'Baseboard'),
-  ('e3000000-0000-0000-0000-000000000193', 'Wall'),
-  ('e3000000-0000-0000-0000-000000000193', 'Carpet'),
-  ('e3000000-0000-0000-0000-000000000388', 'Window'),
-  ('e3000000-0000-0000-0000-000000000388', 'Wall')
-) as v(job_id, item_name)
-join public.items i on i.name = v.item_name
-on conflict (cleaning_job_id, item_id) do nothing;

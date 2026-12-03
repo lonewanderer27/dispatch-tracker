@@ -1,5 +1,5 @@
--- Local development seed 6 of 6: preferred cleaners (T3C-B33). Needs 03_roster.sql (the cleaners and
--- two clients) and 04_cleaning_jobs.sql (the other clients). Safe to run more than once.
+-- Local development seed: preferred cleaners (T3C-B33). Needs 08_clients.sql and 10_cleaners.sql.
+-- Safe to run more than once.
 -- Harbour Build has four, so the clients list overflows; Parker Bexley two; Drew Stanhope one; every
 -- other client has none, which covers the empty state.
 

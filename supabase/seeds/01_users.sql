@@ -1,4 +1,4 @@
--- Local development seed 1 of 4: test users. NEVER run against a hosted project.
+-- Local development seed: test users. NEVER run against a hosted project.
 -- Loaded in order by `supabase db reset` (see seed.sql_paths in supabase/config.jsonc).
 -- Passwords: admin@example.com / admin-password-123 , user@example.com / user-password-123 ,
 -- superadmin@example.com / superadmin-password-123
