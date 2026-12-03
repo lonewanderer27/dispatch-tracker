@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
 import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleanersFields'
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
+import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import {
@@ -125,6 +126,7 @@ export function CleaningJobCreate() {
             </Divider>
             <Row gutter={[24, 0]}>
               <ClientContactPropertyFields form={form} companyId={companyId} />
+              <JobPetsField />
             </Row>
 
             <Divider orientation="left" orientationMargin={0}>

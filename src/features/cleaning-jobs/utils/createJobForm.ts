@@ -45,6 +45,7 @@ export interface CleaningJobFormValues {
   est_hours?: number
   rate?: number
   notes?: string
+  pets?: string
   /** Optional. The ids of the cleaners assigned to the job. */
   cleaner_ids?: string[]
 }

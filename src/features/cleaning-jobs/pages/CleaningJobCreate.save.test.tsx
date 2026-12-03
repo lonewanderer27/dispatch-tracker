@@ -170,6 +170,7 @@ const EXPECTED_PAYLOAD = {
   est_hours: 3,
   rate: 150,
   notes: null,
+  pets: null,
   cleaner_ids: [],
   client: { id: 'cl1' },
   contact: { id: 'k1' },
@@ -346,6 +347,7 @@ describe('CleaningJobCreate: save', () => {
       est_hours: 3,
       rate: 150,
       notes: null,
+      pets: null,
       cleaner_ids: [],
       client: { name: 'Mary Ann Smith' },
       contact: { first_name: 'Mary Ann', last_name: 'Smith', contact_no: '780-555-0166' },
@@ -401,6 +403,7 @@ describe('CleaningJobCreate: save', () => {
       est_hours: 3,
       rate: 150,
       notes: null,
+      pets: null,
       cleaner_ids: [],
       client: { id: 'cl1' },
       contact: { first_name: 'Nia', last_name: 'Fox', contact_no: '780-555-0177' },
@@ -416,6 +419,21 @@ describe('CleaningJobCreate: save', () => {
         parking_instructions: null,
       },
     })
+  })
+
+  it('sends the pets typed in the Pets field', async () => {
+    render(<CleaningJobCreate />)
+    await fillRequiredFields()
+    await userEvent.type(screen.getByLabelText('Pets'), 'Two dogs')
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(createJob).toHaveBeenCalledTimes(1)
+    })
+    expect(createJob.mock.calls[0]?.[0]).toEqual({ ...EXPECTED_PAYLOAD, pets: 'Two dogs' })
   })
 
   it('shows Save as loading while the save is running', () => {

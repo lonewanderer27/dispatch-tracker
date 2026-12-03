@@ -11,6 +11,7 @@ const createPayload: CreateCleaningJobPayload = {
   est_hours: 3,
   rate: 150,
   notes: null,
+  pets: null,
   cleaner_ids: [],
   client: { id: 'cl1' },
   contact: { id: 'k1' },
