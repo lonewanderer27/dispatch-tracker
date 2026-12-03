@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "color_motif": string,"id": string,"name": string
+                    "color_motif": string,"gst_percent": number | null,"id": string,"invoice_email": string | null,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"id"?: string,"name": string
+                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name": string
                   }
                   Update: {
-                    "color_motif"?: string,"id"?: string,"name"?: string
+                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name"?: string
                   }
                   Relationships: [
                     
