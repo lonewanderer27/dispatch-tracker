@@ -531,6 +531,9 @@ isOneToOne: false
                            },
 "update_cleaner_and_companies":
 { Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
+                           },
+"update_cleaning_job":
+{ Args: { "p_job_id": string,"p_payload": Json }; Returns: string
                            }
           }
           Enums: {
