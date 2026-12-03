@@ -1,5 +1,7 @@
 # T3C-F37 Cleaning Jobs: Cleaning Status filter
 
+> **Seed file names changed on 2026-12-03.** The seeds are now one file per table, numbered in load order, and `config.jsonc` lists them. Mapping from the old names used below: `02_reference_data.sql` is now `02_companies.sql`, `03_cleaning_types.sql`, `04_cleaning_statuses.sql`, `05_property_types.sql`, `06_areas.sql` and `07_items.sql`; `03_roster.sql` is now `08_clients.sql`, `09_contacts.sql`, `10_cleaners.sql` and `11_company_cleaners.sql`; `04_cleaning_jobs.sql` is now `12_properties.sql` to `16_cleaning_feedbacks.sql` (its clients and contacts moved to `08` and `09`); `05_cleaning_job_areas_items.sql` is now `17_cleaning_job_areas.sql` and `18_cleaning_job_items.sql`; `06_preferred_cleaners.sql` is now `19_preferred_cleaners.sql`. Where a step says to add rows to `02_reference_data.sql`, add them to the file for that table, or to a new file numbered after the tables it references and registered in `config.jsonc`. The body below is unchanged from when the plan was written.
+
 > **Status: Draft, not approved.**
 >
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked.

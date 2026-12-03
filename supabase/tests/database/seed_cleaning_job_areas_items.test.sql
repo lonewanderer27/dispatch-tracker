@@ -1,4 +1,4 @@
--- pgTAP: the areas and items seed (supabase/seeds/05_cleaning_job_areas_items.sql) loaded and is
+-- pgTAP: the areas and items seed (17_cleaning_job_areas.sql, 18_cleaning_job_items.sql) loaded and is
 -- consistent with the seeded jobs and their cleaning types.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -6,14 +6,14 @@ select plan(8);
 
 select is(
   (select count(*) from public.cleaning_job_areas where cleaning_job_id::text like 'e3000000%'),
-  1950::bigint,
-  'the seed has 1950 job areas (1937 from the cleaning types and 13 basements)'
+  217::bigint,
+  'the seed has 217 job areas (215 from the cleaning types and 2 basements)'
 );
 
 select is(
   (select count(*) from public.cleaning_job_items where cleaning_job_id::text like 'e3000000%'),
-  144::bigint,
-  'the seed has 144 job items'
+  12::bigint,
+  'the seed has 12 job items'
 );
 
 select is(
@@ -28,8 +28,8 @@ select is(
   (select count(*) from public.cleaning_job_areas a
      join public.areas ar on ar.id = a.area_id
      where a.cleaning_job_id::text like 'e3000000%' and ar.name = 'Basement'),
-  13::bigint,
-  'the notes asked for the basement on 13 jobs'
+  2::bigint,
+  'the notes asked for the basement on 2 jobs'
 );
 
 select is(

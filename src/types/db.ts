@@ -12,11 +12,16 @@ export type Company = Tables<'companies'>
 export type Client = Tables<'clients'>
 export type Contact = Tables<'contacts'>
 export type ClientRow = Client & { companies: { name: string; color_motif: string } | null }
+// A client in the clients list: its preferred cleaners, each link with the cleaner embedded.
+export type ClientListRow = ClientRow & {
+  preferred_cleaners: { cleaner_id: string; cleaners: Cleaner | null }[]
+}
 export type ContactRow = Contact & { clients: { name: string } | null }
 export type Profile = Tables<'profiles'>
 export type UserRow = Profile & { roles: { name: string } | null }
 export type Cleaner = Tables<'cleaners'>
 export type CompanyCleaner = Tables<'company_cleaners'>
+export type PreferredCleaner = Tables<'preferred_cleaners'>
 export type CleanerCompanyLink = CompanyCleaner & {
   companies: { name: string; color_motif: string } | null
 }

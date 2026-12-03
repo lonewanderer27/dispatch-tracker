@@ -11,7 +11,7 @@ function textField(page: Page, label: string) {
 async function pickOption(page: Page, field: string, option: string) {
   const combobox = page.getByRole('combobox', { name: field })
   await combobox.click()
-  // Lists with many rows (the seed has hundreds of clients) only load ten options, so search first.
+  // Lists with many rows only load ten options, so search first.
   await combobox.fill(option)
   await page
     .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')

@@ -375,6 +375,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"preferred_cleaners": {
+                  Row: {
+                    "cleaner_id": string,"client_id": string,"created_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaner_id": string,"client_id": string,"created_at"?: string,"id"?: string
+                  }
+                  Update: {
+                    "cleaner_id"?: string,"client_id"?: string,"created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "preferred_cleaners_cleaner_id_fkey"
+      columns: ["cleaner_id"]
+isOneToOne: false
+      referencedRelation: "cleaners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "preferred_cleaners_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"preferred_time_zone": string,"role_id": string | null
@@ -467,6 +493,9 @@ isOneToOne: false
 "create_cleaning_job":
 { Args: { "p_payload": Json }; Returns: string
                            },
+"delete_client":
+{ Args: { "p_client_id": string }; Returns: undefined
+                           },
 "get_cleaners_for_cleaning_job_id":
 { Args: { "p_cleaning_job_id": string }; Returns: {
               "cleaner_id": string,"full_name": string
@@ -496,6 +525,9 @@ isOneToOne: false
                            },
 "is_valid_time_zone":
 { Args: { "tz": string }; Returns: boolean
+                           },
+"save_client":
+{ Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
                            },
 "update_cleaner_and_companies":
 { Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined

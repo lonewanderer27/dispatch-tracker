@@ -1,6 +1,8 @@
 import { useList } from '@refinedev/core'
 import { Grid, Transfer } from 'antd'
-import { cleanerLabel } from '@/features/cleaning-jobs/utils/createJobForm'
+import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
+import { usePreferredCleanerIds } from '@/features/cleaning-jobs/hooks/usePreferredCleanerIds'
+import { cleanerLabel } from '@/shared/cleaner/cleanerLabel'
 import { compareCleaners } from '@/shared/cleaner/cleanerOrder'
 import type { Cleaner } from '@/types/db'
 import './CleanerAssignment.css'
@@ -11,6 +13,8 @@ interface Props {
   onChange?: (value: string[]) => void
   /** The chosen company. Only cleaners who work for it are listed; with none, nobody is. */
   companyId?: string
+  /** The chosen client. Their preferred cleaners who work for the company are listed first and tagged. */
+  clientId?: string
 }
 
 /** A company_cleaners row with the cleaner it links to. */
@@ -25,7 +29,7 @@ interface CompanyCleanerLink {
  * the form value. Search narrows a list by name; filters by availability or skill come in a later
  * ticket.
  */
-export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
+export function CleanerAssignment({ value = [], onChange, companyId, clientId }: Props) {
   // Below md the two lists stack vertically: side by side they overflow a phone-width screen.
   const screens = Grid.useBreakpoint()
   const stacked = !screens.md
@@ -41,9 +45,16 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
   const cleaners = companyId
     ? result.data.flatMap((link) => (link.cleaners ? [link.cleaners] : [])).sort(compareCleaners)
     : []
-  const dataSource = cleaners.map((cleaner) => ({
+  // The client's preferred cleaners come first; each group keeps the usual name order.
+  const preferredIds = usePreferredCleanerIds(clientId)
+  const ordered = [
+    ...cleaners.filter((cleaner) => preferredIds.has(cleaner.id)),
+    ...cleaners.filter((cleaner) => !preferredIds.has(cleaner.id)),
+  ]
+  const dataSource = ordered.map((cleaner) => ({
     key: cleaner.id,
     title: cleanerLabel(cleaner),
+    preferred: preferredIds.has(cleaner.id),
   }))
 
   return (
@@ -56,7 +67,16 @@ export function CleanerAssignment({ value = [], onChange, companyId }: Props) {
       }}
       showSearch
       filterOption={(input, item) => item.title.toLowerCase().includes(input.trim().toLowerCase())}
-      render={(item) => item.title}
+      render={(item) => (
+        <>
+          {item.title}
+          {item.preferred ? (
+            <span style={{ marginInlineStart: 8 }}>
+              <PreferredMark />
+            </span>
+          ) : null}
+        </>
+      )}
       titles={['Available', 'Assigned']}
       operations={['Add', 'Remove']}
       listStyle={{ width: '100%', minHeight: 280 }}

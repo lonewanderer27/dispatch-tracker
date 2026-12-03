@@ -52,17 +52,6 @@ export interface CleaningJobFormValues {
 /** Column span for each field: three across from lg, two from md, one below. */
 export const FIELD_COL = { xs: 24, md: 12, lg: 8 } as const
 
-/** A cleaner's full name: first, middle and last, with a missing middle name skipped. */
-export function cleanerLabel(cleaner: {
-  first_name: string
-  middle_name: string | null
-  last_name: string
-}): string {
-  return [cleaner.first_name, cleaner.middle_name, cleaner.last_name]
-    .filter((part): part is string => part !== null && part.trim() !== '')
-    .join(' ')
-}
-
 /** A contact's name and phone number as shown in a select. The number is skipped when blank. */
 export function contactLabel(contact: {
   first_name: string

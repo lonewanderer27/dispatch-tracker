@@ -3,39 +3,73 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ClientList } from '@/features/clients/pages/ClientList'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
-import type { ClientRow } from '@/types/db'
+import type { ClientListRow } from '@/types/db'
 
 const useTable = vi.fn()
+
+vi.mock('@/features/clients/components/DeleteClientButton', () => ({
+  DeleteClientButton: () => <button type="button">delete</button>,
+}))
 
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   EditButton: () => <button type="button">edit</button>,
-  DeleteButton: () => <button type="button">delete</button>,
   useTable: (options: unknown) => useTable(options) as unknown,
 }))
 
-const rows: ClientRow[] = [
+const rows: ClientListRow[] = [
   {
     id: 'c1',
     name: 'Xavier Ashby',
     company_id: 'co1',
     companies: { name: 'The Tidy Team', color_motif: 'red' },
+    preferred_cleaners: [
+      {
+        cleaner_id: 'k2',
+        cleaners: { id: 'k2', first_name: 'Zed', middle_name: null, last_name: 'Adams' },
+      },
+      {
+        cleaner_id: 'k1',
+        cleaners: { id: 'k1', first_name: 'Amy', middle_name: 'Lee', last_name: 'Brown' },
+      },
+      { cleaner_id: 'k9', cleaners: null },
+    ],
   },
   {
     id: 'c2',
     name: 'Yara Bexley',
     company_id: 'co2',
     companies: { name: 'Total Home Care', color_motif: 'cyan' },
+    preferred_cleaners: [],
   },
 ]
 
 describe('ClientList', () => {
-  it('asks for the company name and colour with each client', () => {
+  it('asks for the company and the preferred cleaners with each client', () => {
     useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
     render(<ClientList />)
     expect(useTable).toHaveBeenCalledWith(
-      expect.objectContaining({ meta: { select: '*, companies(name, color_motif)' } }),
+      expect.objectContaining({
+        meta: {
+          select:
+            '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name))',
+        },
+      }),
     )
+  })
+
+  it('shows each client preferred cleaners in name order, and a dash when there are none', () => {
+    useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
+    render(<ClientList />)
+    expect(screen.getByRole('columnheader', { name: 'Preferred cleaners' })).toBeInTheDocument()
+    const first = screen.getByRole('row', { name: /Xavier Ashby/ })
+    // Each tag is drawn twice (once hidden, for measuring), so compare the distinct names.
+    const names = within(first)
+      .getAllByText(/Adams|Brown/)
+      .map((tag) => tag.textContent)
+    expect([...new Set(names)]).toEqual(['Amy Lee Brown', 'Zed Adams'])
+    const second = screen.getByRole('row', { name: /Yara Bexley/ })
+    expect(within(second).getByText('-')).toBeInTheDocument()
   })
 
   it('shows each client company as a pill in the company colour', () => {

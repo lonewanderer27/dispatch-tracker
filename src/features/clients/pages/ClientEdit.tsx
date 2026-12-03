@@ -1,28 +1,98 @@
+import { useEffect, useRef, useState } from 'react'
 import type { HttpError } from '@refinedev/core'
 import { Edit, useForm, useSelect } from '@refinedev/antd'
-import { Form, Input, Select } from 'antd'
-import type { Client, Company, TablesUpdate } from '@/types/db'
+import { useInvalidate } from '@refinedev/core'
+import { Form, Input, Select, message } from 'antd'
+import { useNavigate, useParams } from 'react-router'
+import { saveClient } from '@/features/clients/api/saveClient'
+import { PreferredCleanerSelect } from '@/features/clients/components/PreferredCleanerSelect'
+import { useClientPreferredCleanerIds } from '@/features/clients/hooks/useClientPreferredCleanerIds'
+import { supabase } from '@/shared/supabase'
+import type { Client, Company } from '@/types/db'
+
+/** The form values: the client's columns plus the chosen preferred cleaners. */
+interface ClientFormValues {
+  company_id: string
+  name: string
+  preferred_cleaner_ids?: string[]
+}
 
 export function ClientEdit() {
-  const { formProps, saveButtonProps, query } = useForm<Client, HttpError, TablesUpdate<'clients'>>(
-    { action: 'edit' },
-  )
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const invalidate = useInvalidate()
+  const [saving, setSaving] = useState(false)
+  const { formProps, saveButtonProps, query, form } = useForm<Client, HttpError, ClientFormValues>({
+    action: 'edit',
+  })
   const { selectProps } = useSelect<Company>({
     resource: 'companies',
     optionLabel: 'name',
     optionValue: 'id',
   })
+
+  const companyId = Form.useWatch('company_id', form)
+
+  // The links as saved. Filled into the form once, when they have loaded. Save waits for that: a
+  // save before then would send an empty set and remove the saved links.
+  const {
+    ids: savedIds,
+    cleaners: savedCleaners,
+    isLoaded: savedLoaded,
+  } = useClientPreferredCleanerIds(id)
+  const filled = useRef(false)
+  useEffect(() => {
+    if (!savedLoaded || filled.current) return
+    filled.current = true
+    form.setFieldValue('preferred_cleaner_ids', savedIds)
+  }, [savedLoaded, savedIds, form])
+
   const isLoading = query?.isLoading ?? false
 
+  // The client and its preferred cleaners are saved together by save_client.
+  async function onFinish(values: ClientFormValues) {
+    if (id === undefined) return
+    setSaving(true)
+    try {
+      await saveClient(supabase, {
+        id,
+        companyId: values.company_id,
+        name: values.name,
+        preferredCleanerIds: values.preferred_cleaner_ids ?? [],
+      })
+      await invalidate({ resource: 'clients', invalidates: ['list'] })
+      void message.success('Client saved')
+      void navigate('/clients')
+    } catch (err) {
+      void message.error(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <Edit saveButtonProps={saveButtonProps} isLoading={isLoading}>
-      <Form {...formProps} layout="vertical">
+    <Edit
+      saveButtonProps={{ ...saveButtonProps, loading: saving, disabled: !savedLoaded }}
+      isLoading={isLoading}
+    >
+      <Form
+        {...formProps}
+        layout="vertical"
+        onFinish={(values: ClientFormValues) => void onFinish(values)}
+      >
         <Form.Item
           label="Company"
           name="company_id"
           rules={[{ required: true, message: 'Choose the company this client books with' }]}
         >
-          <Select {...selectProps} placeholder="Company" />
+          <Select
+            {...selectProps}
+            placeholder="Company"
+            onChange={() => {
+              // The cleaners of the old company no longer apply: the choice starts again.
+              form.setFieldValue('preferred_cleaner_ids', [])
+            }}
+          />
         </Form.Item>
         <Form.Item
           label="Name"
@@ -33,6 +103,13 @@ export function ClientEdit() {
           ]}
         >
           <Input />
+        </Form.Item>
+        <Form.Item
+          label="Preferred cleaners"
+          name="preferred_cleaner_ids"
+          extra="Only cleaners who work for the chosen company. They are marked in the cleaning job picker."
+        >
+          <PreferredCleanerSelect companyId={companyId} keptCleaners={savedCleaners} />
         </Form.Item>
       </Form>
     </Edit>

@@ -1,17 +1,6 @@
 import { useState } from 'react'
 import { List } from '@refinedev/antd'
-import {
-  Alert,
-  Button,
-  Empty,
-  Rate,
-  Space,
-  Table,
-  Tag,
-  Tooltip,
-  Typography,
-  type TableProps,
-} from 'antd'
+import { Alert, Button, Empty, Rate, Space, Table, Typography, type TableProps } from 'antd'
 import {
   DEFAULT_QUERY,
   EMPTY_FILTERS,
@@ -31,6 +20,7 @@ import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
+import { FitTags } from '@/shared/ui/FitTags'
 
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
 const SORT_KEYS: readonly CleaningJobSortKey[] = [
@@ -135,17 +125,18 @@ export function CleaningJobList() {
       >
         <Table.Column<CleaningJobListRow>
           title="Assignee"
+          width={180}
           render={(_, record) =>
             record.cleaners.length === 0 ? (
               <Typography.Text type="secondary">Unassigned</Typography.Text>
             ) : (
-              <Space wrap>
-                {record.cleaners.map((cleaner) => (
-                  <Tooltip key={cleaner.cleaner_id} title={cleaner.full_name}>
-                    <Tag aria-label={cleaner.full_name}>{firstName(cleaner.full_name)}</Tag>
-                  </Tooltip>
-                ))}
-              </Space>
+              <FitTags
+                tags={record.cleaners.map((cleaner) => ({
+                  id: cleaner.cleaner_id,
+                  label: firstName(cleaner.full_name),
+                  title: cleaner.full_name,
+                }))}
+              />
             )
           }
         />

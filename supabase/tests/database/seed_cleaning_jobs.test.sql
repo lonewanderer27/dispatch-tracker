@@ -1,12 +1,12 @@
--- pgTAP: the cleaning jobs seed (supabase/seeds/04_cleaning_jobs.sql) loaded and is consistent.
+-- pgTAP: the cleaning jobs seed (supabase/seeds/12_properties.sql to 16_cleaning_feedbacks.sql) loaded and is consistent.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
 
 select is(
   (select count(*) from public.cleaning_jobs where id::text like 'e3000000%'),
-  432::bigint,
-  'the seed has 432 cleaning jobs'
+  48::bigint,
+  'the seed has 48 cleaning jobs'
 );
 
 select is(
@@ -19,7 +19,7 @@ select is(
 select is(
   (select count(*) from public.cleaning_jobs j join public.cleaning_statuses s on s.id = j.cleaning_status_id
      where j.id::text like 'e3000000%' and s.name = 'Done'),
-  420::bigint,
+  42::bigint,
   'past jobs are Done'
 );
 
@@ -33,19 +33,19 @@ select is(
 
 select is(
   (select count(*) from public.cleaning_job_assignments a where a.cleaning_job_id::text like 'e3000000%'),
-  720::bigint,
-  'the seed has 720 cleaner assignments'
+  79::bigint,
+  'the seed has 79 cleaner assignments'
 );
 
 select is(
   (select count(*) from public.cleaning_feedbacks f where f.id::text like 'e4000000%'),
-  48::bigint,
-  'the seed has 48 feedbacks'
+  12::bigint,
+  'the seed has 12 feedbacks'
 );
 
 select is(
   (select max(total_count) from public.get_cleaning_jobs(p_page_size => 100, p_time_zone => 'America/Edmonton')),
-  432::bigint,
+  48::bigint,
   'get_cleaning_jobs counts every seeded job'
 );
 

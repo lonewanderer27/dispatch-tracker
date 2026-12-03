@@ -79,7 +79,7 @@ select lives_ok(
   'cleaning_statuses accepts every palette colour'
 );
 
--- Seed (02_reference_data.sql): every seeded row has its own, non-default colour.
+-- Seed (02_companies.sql, 03_cleaning_types.sql, 04_cleaning_statuses.sql): every seeded row has its own, non-default colour.
 select results_eq(
   $$select name, color_motif from public.companies
     where name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') order by name$$,

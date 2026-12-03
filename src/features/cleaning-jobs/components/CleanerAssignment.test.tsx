@@ -5,11 +5,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
 
 const useList = vi.fn()
+const usePreferredCleanerIds = vi.fn<(clientId?: string) => Set<string>>()
+
+vi.mock('@/features/cleaning-jobs/hooks/usePreferredCleanerIds', () => ({
+  usePreferredCleanerIds: (clientId?: string) => usePreferredCleanerIds(clientId),
+}))
 
 vi.mock('@refinedev/core', () => ({ useList: (args: unknown) => useList(args) as unknown }))
 
 // Zed Adams is listed before Amy Brown, to check the list is sorted by first name.
 beforeEach(() => {
+  usePreferredCleanerIds.mockReset()
+  usePreferredCleanerIds.mockReturnValue(new Set())
   useList.mockReturnValue({
     query: { isLoading: false },
     result: {
@@ -94,6 +101,44 @@ describe('CleanerAssignment', () => {
     })
     render(<CleanerAssignment companyId="co1" />)
     expect(screen.getByText('Zed Adams')).toBeInTheDocument()
+  })
+
+  it('lists the client preferred cleaners first, tagged Preferred', () => {
+    // Zed Adams is preferred, so he comes before Amy Lee Brown even though Amy sorts first.
+    usePreferredCleanerIds.mockReturnValue(new Set(['k1']))
+    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+    expect(usePreferredCleanerIds).toHaveBeenCalledWith('cl1')
+    expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
+      'Zed Adams',
+      'Amy Lee Brown',
+    ])
+    expect(screen.getAllByLabelText('Preferred cleaner')).toHaveLength(1)
+  })
+
+  it('looks the same as before when the client has no preferred cleaners', () => {
+    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+    expect(screen.queryByLabelText('Preferred cleaner')).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
+      'Amy Lee Brown',
+      'Zed Adams',
+    ])
+  })
+
+  it('ignores a preferred cleaner who does not work for the company', () => {
+    usePreferredCleanerIds.mockReturnValue(new Set(['not-in-company']))
+    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+    expect(screen.queryByLabelText('Preferred cleaner')).not.toBeInTheDocument()
+    expect(screen.queryByText('not-in-company')).not.toBeInTheDocument()
+  })
+
+  it('searches by name only, not by the Preferred tag', async () => {
+    usePreferredCleanerIds.mockReturnValue(new Set(['k1']))
+    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+    const [availableSearch] = screen.getAllByPlaceholderText('Search cleaners')
+    if (!availableSearch) throw new Error('Available search box not found')
+    await userEvent.type(availableSearch, 'prefer')
+    expect(screen.queryByText('Amy Lee Brown')).not.toBeInTheDocument()
+    expect(screen.queryByText('Zed Adams')).not.toBeInTheDocument()
   })
 
   it('narrows the available list by name', async () => {

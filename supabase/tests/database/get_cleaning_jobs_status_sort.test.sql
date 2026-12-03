@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
--- The local seed (04_cleaning_jobs.sql) adds demo rows; remove them inside this transaction (it rolls back) so the exact counts below hold.
+-- The local seed (12_properties.sql to 18_cleaning_job_items.sql) adds demo rows; remove them inside this transaction (it rolls back) so the exact counts below hold.
 delete from public.cleaning_jobs where id::text like 'e3000000%';
 delete from public.properties where id::text like 'e2000000%';
 select plan(5);
@@ -19,7 +19,7 @@ values
 -- A sign-up has no role (0040). These tests were written for a User, so give the test users that role.
 update public.profiles set role_id = '30000000-0000-0000-0000-000000000002' where role_id is null;
 
--- Fixture rows. The statuses are the seeded ones (supabase/seeds/02_reference_data.sql):
+-- Fixture rows. The statuses are the seeded ones (supabase/seeds/04_cleaning_statuses.sql):
 --   Booked      10000000-0000-0000-0000-000000000001   sort_order 1
 --   Confirmed   10000000-0000-0000-0000-000000000002   sort_order 2
 --   In Progress 10000000-0000-0000-0000-000000000003   sort_order 3
