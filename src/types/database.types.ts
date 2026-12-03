@@ -375,6 +375,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"invoice_templates": {
+                  Row: {
+                    "company_id": string,"draft": boolean,"id": string,"locked": boolean,"template": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template": string,"version"?: number
+                  }
+                  Update: {
+                    "company_id"?: string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoice_templates_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "description": string | null,"id": string,"name": string
