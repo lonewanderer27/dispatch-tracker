@@ -58,9 +58,22 @@ jobs:
           mkdir -p dump
           supabase db dump --remote --role-only --file dump/roles.sql
           supabase db dump --remote --file dump/schema.sql
-          # public holds the app data. auth holds the users. Supabase Storage objects are
-          # not in a database dump: back them up separately if the app starts using Storage.
-          supabase db dump --remote --data-only --use-copy --schema public,auth --file dump/data.sql
+          # public holds the app data. From auth keep only users and identities. The other
+          # auth tables (sessions, tokens, MFA, OAuth, SSO, audit log) are rebuilt on sign-in,
+          # and their columns change between Supabase versions, which breaks a restore into a
+          # different version. A new auth table added by Supabase is included until listed here.
+          # Supabase Storage objects are not in a database dump: back them up separately if the
+          # app starts using Storage.
+          skip_auth=""
+          for t in audit_log_entries custom_oauth_providers flow_state instances oauth_clients \
+            sessions mfa_amr_claims mfa_factors mfa_challenges mfa_recovery_code_sets \
+            mfa_recovery_codes oauth_authorizations oauth_client_states oauth_consents \
+            one_time_tokens refresh_tokens sso_providers saml_providers saml_relay_states \
+            scim_tokens scim_users sso_domains webauthn_challenges webauthn_credentials; do
+            skip_auth="${skip_auth:+$skip_auth,}auth.$t"
+          done
+          supabase db dump --remote --data-only --use-copy --schema public,auth \
+            --exclude "$skip_auth" --file dump/data.sql
           ls -l dump
           # A near-empty dump means something went wrong. Fail instead of uploading it.
           test "$(wc -c < dump/schema.sql)" -gt 5000
