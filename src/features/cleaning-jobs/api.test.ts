@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppSupabaseClient } from '@/shared/supabase'
 import {
-  DEFAULT_QUERY,
-  EMPTY_FILTERS,
+  createCleaningJob,
   fetchCleanersForCleaningJob,
   fetchCleaningJobs,
   fetchClientFeedbacks,
   fetchCompleteAddress,
-  hasActiveFilters,
 } from '@/features/cleaning-jobs/api'
+import { DEFAULT_QUERY, EMPTY_FILTERS } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
+import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
+import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 
 describe('fetchCleaningJobs', () => {
   it('sends no filters, the default sort and the page for an empty query', async () => {
@@ -117,21 +118,6 @@ describe('fetchCleaningJobs', () => {
   })
 })
 
-describe('hasActiveFilters', () => {
-  it('is false for the empty filters and for a blank search', () => {
-    expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, feedbackSearch: '   ' })).toBe(false)
-  })
-
-  it('is true when any filter is set', () => {
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, ratings: [5] })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, cleanerIds: ['k1'] })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, cleaningStatusIds: ['s1'] })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, feedbackSearch: 'oven' })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, dateRange: 'current_week' })).toBe(true)
-  })
-})
-
 describe('fetchCompleteAddress', () => {
   it('calls the function with the property id and returns the text', async () => {
     const client = { rpc: vi.fn().mockResolvedValue({ data: '1 Test St, Edmonton', error: null }) }
@@ -187,5 +173,55 @@ describe('fetchClientFeedbacks', () => {
     await expect(
       fetchClientFeedbacks(client as unknown as AppSupabaseClient, 'j1'),
     ).rejects.toThrow('denied')
+  })
+})
+
+const createPayload: CreateCleaningJobPayload = {
+  schedule: '2026-12-01T16:00:00.000Z',
+  company_id: 'co1',
+  cleaning_type_ids: ['ct1'],
+  est_hours: 3,
+  rate: 150,
+  notes: null,
+  cleaner_ids: [],
+  client: { id: 'cl1' },
+  contact: { id: 'k1' },
+  property: { id: 'p1' },
+}
+
+describe('createCleaningJob', () => {
+  it('calls create_cleaning_job once with the payload and returns the new id', async () => {
+    const client = { rpc: vi.fn().mockResolvedValue({ data: 'job-1', error: null }) }
+    const id = await createCleaningJob(client as unknown as AppSupabaseClient, createPayload)
+    expect(id).toBe('job-1')
+    expect(client.rpc).toHaveBeenCalledTimes(1)
+    expect(client.rpc).toHaveBeenCalledWith('create_cleaning_job', { p_payload: createPayload })
+  })
+
+  it('throws the database error message', async () => {
+    const client = {
+      rpc: vi.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'Choose at least one cleaning type', code: '22023' },
+      }),
+    }
+    await expect(
+      createCleaningJob(client as unknown as AppSupabaseClient, createPayload),
+    ).rejects.toThrow('Choose at least one cleaning type')
+  })
+
+  it('keeps the database error code for the message shown to the user', async () => {
+    const client = {
+      rpc: vi.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'Choose at least one cleaning type', code: '22023' },
+      }),
+    }
+    const error = await createCleaningJob(
+      client as unknown as AppSupabaseClient,
+      createPayload,
+    ).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(CreateJobError)
+    expect((error as CreateJobError).code).toBe('22023')
   })
 })

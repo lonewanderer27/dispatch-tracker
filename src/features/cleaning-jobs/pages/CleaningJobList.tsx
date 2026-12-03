@@ -19,7 +19,7 @@ import {
   type CleaningJobFilters,
   type CleaningJobQuery,
   type CleaningJobSortKey,
-} from '@/features/cleaning-jobs/api'
+} from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { firstName } from '@/features/cleaning-jobs/utils/cleanerName'
 import { useCleaningJobs } from '@/features/cleaning-jobs/hooks'
 import { formatSchedule } from '@/shared/time-zone/timeZone'

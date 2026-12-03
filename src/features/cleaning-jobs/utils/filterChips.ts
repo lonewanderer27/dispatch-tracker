@@ -1,5 +1,8 @@
 // Turns the Cleaning Jobs filters into removable chips ("Client: Xavier"). Pure, so it is easy to test.
-import { DATE_RANGE_LABELS, type CleaningJobFilters } from '@/features/cleaning-jobs/api'
+import {
+  DATE_RANGE_LABELS,
+  type CleaningJobFilters,
+} from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 
 interface FilterChip {
   /** Stable React key, unique within one list of chips. */

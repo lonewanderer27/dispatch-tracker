@@ -7,8 +7,8 @@ import {
   fetchCleaningJobs,
   fetchClientFeedbacks,
   fetchCompleteAddress,
-  type CleaningJobQuery,
 } from '@/features/cleaning-jobs/api'
+import type { CleaningJobQuery } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 import { supabase } from '@/shared/supabase'
 

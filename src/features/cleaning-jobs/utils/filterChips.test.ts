@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_FILTERS } from '@/features/cleaning-jobs/api'
+import { EMPTY_FILTERS } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import {
   buildFilterChips,
   countPanelFilters,

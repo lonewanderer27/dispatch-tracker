@@ -24,7 +24,7 @@ import {
   EMPTY_FILTERS,
   type CleaningJobFilters,
   type DateRangeKey,
-} from '@/features/cleaning-jobs/api'
+} from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import {
   buildFilterChips,
   countPanelFilters,

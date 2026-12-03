@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_QUERY } from '@/features/cleaning-jobs/api'
+import { DEFAULT_QUERY } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import {
   useCleanersForCleaningJob,
   useCleaningJobs,

@@ -2,85 +2,8 @@
 import type { AppSupabaseClient } from '@/shared/supabase'
 import { CreateJobError } from '@/features/cleaning-jobs/utils/createJobError'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
+import type { CleaningJobQuery } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import type { CleaningJobListRow, ClientFeedback, JobCleaner } from '@/types/db'
-
-export type CleaningJobSortKey = 'schedule' | 'client' | 'status' | 'cleaning_type' | 'rating'
-type SortDirection = 'asc' | 'desc'
-export type DateRangeKey =
-  | 'all'
-  | 'next_month'
-  | 'current_week'
-  | 'current_month'
-  | 'last_3_months'
-  | 'last_6_months'
-  | 'custom'
-
-export const DATE_RANGE_LABELS: Record<DateRangeKey, string> = {
-  all: 'All dates',
-  next_month: 'Next month',
-  current_week: 'Current week',
-  current_month: 'Current month',
-  last_3_months: 'Last 3 months',
-  last_6_months: 'Last 6 months',
-  custom: 'Custom range',
-}
-
-export interface CleaningJobFilters {
-  cleanerIds: string[]
-  companyIds: string[]
-  clientIds: string[]
-  cleaningTypeIds: string[]
-  cleaningStatusIds: string[]
-  feedbackSearch: string
-  ratings: number[]
-  dateRange: DateRangeKey
-  /** Custom range only. Calendar days as YYYY-MM-DD, read in the user's time zone. */
-  dateFrom: string | null
-  dateTo: string | null
-}
-
-export interface CleaningJobQuery {
-  filters: CleaningJobFilters
-  sortBy: CleaningJobSortKey
-  sortDir: SortDirection
-  page: number
-  pageSize: number
-}
-
-export const EMPTY_FILTERS: CleaningJobFilters = {
-  cleanerIds: [],
-  companyIds: [],
-  clientIds: [],
-  cleaningTypeIds: [],
-  cleaningStatusIds: [],
-  feedbackSearch: '',
-  ratings: [],
-  dateRange: 'all',
-  dateFrom: null,
-  dateTo: null,
-}
-
-export const DEFAULT_QUERY: CleaningJobQuery = {
-  filters: EMPTY_FILTERS,
-  sortBy: 'schedule',
-  sortDir: 'desc',
-  page: 1,
-  pageSize: 10,
-}
-
-/** True when any filter is set. A feedback search of only spaces does not count. */
-export function hasActiveFilters(filters: CleaningJobFilters): boolean {
-  return (
-    filters.cleanerIds.length > 0 ||
-    filters.companyIds.length > 0 ||
-    filters.clientIds.length > 0 ||
-    filters.cleaningTypeIds.length > 0 ||
-    filters.cleaningStatusIds.length > 0 ||
-    filters.feedbackSearch.trim() !== '' ||
-    filters.ratings.length > 0 ||
-    filters.dateRange !== 'all'
-  )
-}
 
 interface CleaningJobPage {
   rows: CleaningJobListRow[]
