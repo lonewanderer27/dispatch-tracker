@@ -4,6 +4,10 @@
 >
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked.
 
+## Later changes (2026-12-03)
+
+- The owner replaced the "Preferred" tag with a blue star (`PreferredMark`, in `src/features/cleaning-jobs/components/PreferredMark.tsx`) after the picker's name. The picker's hint reads "Cleaners who work for {company}. ⭐ marks the preferred cleaners of the client". Where the Decisions below say "tag", read "star"; the search and ordering rules are unchanged.
+
 ## Why
 
 - T3C-F53: "As a dispatcher, I want to see a client's preferred cleaners when I create a job for that client, so that I can pick the people they like first."
@@ -127,18 +131,22 @@ Make these exact edits, in order.
 
 2. Find: `import { cleanerLabel } from '@/features/cleaning-jobs/utils/createJobForm'`
    Replace:
+
    ```ts
    import { usePreferredCleanerIds } from '@/features/cleaning-jobs/hooks/usePreferredCleanerIds'
    import { cleanerLabel } from '@/features/cleaning-jobs/utils/createJobForm'
    ```
 
 3. Find:
+
    ```
      /** The chosen company. Only cleaners who work for it are listed; with none, nobody is. */
      companyId?: string
    }
    ```
+
    Replace:
+
    ```
      /** The chosen company. Only cleaners who work for it are listed; with none, nobody is. */
      companyId?: string
@@ -151,6 +159,7 @@ Make these exact edits, in order.
    Replace: `export function CleanerAssignment({ value = [], onChange, companyId, clientId }: Props) {`
 
 5. Find:
+
    ```
      const cleaners = companyId
        ? result.data.flatMap((link) => (link.cleaners ? [link.cleaners] : [])).sort(compareCleaners)
@@ -160,7 +169,9 @@ Make these exact edits, in order.
        title: cleanerLabel(cleaner),
      }))
    ```
+
    Replace:
+
    ```
      const cleaners = companyId
        ? result.data.flatMap((link) => (link.cleaners ? [link.cleaners] : [])).sort(compareCleaners)
@@ -199,6 +210,7 @@ Edit `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx`.
 
 1. Find: `  const companyId = Form.useWatch('company_id', form)`
    Replace:
+
    ```
      const companyId = Form.useWatch('company_id', form)
      const clientId = Form.useWatch('client_id', form)
@@ -220,6 +232,7 @@ Edit `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx`.
 
 1. Find: `const useList = vi.fn()`
    Replace:
+
    ```
    const useList = vi.fn()
    const usePreferredCleanerIds = vi.fn<(clientId?: string) => Set<string>>()
@@ -230,6 +243,7 @@ Edit `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx`.
    ```
 
 2. Find: `beforeEach(() => {\n  useList.mockReturnValue({` (the first lines of the `beforeEach`) and insert as its first statement:
+
    ```
      usePreferredCleanerIds.mockReset()
      usePreferredCleanerIds.mockReturnValue(new Set())
@@ -238,44 +252,43 @@ Edit `src/features/cleaning-jobs/pages/CleaningJobCreate.tsx`.
 3. At the end of the `describe('CleanerAssignment', ...)` block, before its closing `})` (the last line of the file), add:
 
 ```tsx
+it('lists the client preferred cleaners first, tagged Preferred', () => {
+  // Zed Adams is preferred, so he comes before Amy Lee Brown even though Amy sorts first.
+  usePreferredCleanerIds.mockReturnValue(new Set(['k1']))
+  render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+  expect(usePreferredCleanerIds).toHaveBeenCalledWith('cl1')
+  expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
+    'Zed AdamsPreferred',
+    'Amy Lee Brown',
+  ])
+  expect(screen.getAllByText('Preferred')).toHaveLength(1)
+})
 
-  it('lists the client preferred cleaners first, tagged Preferred', () => {
-    // Zed Adams is preferred, so he comes before Amy Lee Brown even though Amy sorts first.
-    usePreferredCleanerIds.mockReturnValue(new Set(['k1']))
-    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
-    expect(usePreferredCleanerIds).toHaveBeenCalledWith('cl1')
-    expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
-      'Zed AdamsPreferred',
-      'Amy Lee Brown',
-    ])
-    expect(screen.getAllByText('Preferred')).toHaveLength(1)
-  })
+it('looks the same as before when the client has no preferred cleaners', () => {
+  render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+  expect(screen.queryByText('Preferred')).not.toBeInTheDocument()
+  expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
+    'Amy Lee Brown',
+    'Zed Adams',
+  ])
+})
 
-  it('looks the same as before when the client has no preferred cleaners', () => {
-    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
-    expect(screen.queryByText('Preferred')).not.toBeInTheDocument()
-    expect(screen.getAllByText(/Adams|Brown/).map((item) => item.textContent)).toEqual([
-      'Amy Lee Brown',
-      'Zed Adams',
-    ])
-  })
+it('ignores a preferred cleaner who does not work for the company', () => {
+  usePreferredCleanerIds.mockReturnValue(new Set(['not-in-company']))
+  render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+  expect(screen.queryByText('Preferred')).not.toBeInTheDocument()
+  expect(screen.queryByText('not-in-company')).not.toBeInTheDocument()
+})
 
-  it('ignores a preferred cleaner who does not work for the company', () => {
-    usePreferredCleanerIds.mockReturnValue(new Set(['not-in-company']))
-    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
-    expect(screen.queryByText('Preferred')).not.toBeInTheDocument()
-    expect(screen.queryByText('not-in-company')).not.toBeInTheDocument()
-  })
-
-  it('searches by name only, not by the Preferred tag', async () => {
-    usePreferredCleanerIds.mockReturnValue(new Set(['k1']))
-    render(<CleanerAssignment companyId="co1" clientId="cl1" />)
-    const [availableSearch] = screen.getAllByPlaceholderText('Search cleaners')
-    if (!availableSearch) throw new Error('Available search box not found')
-    await userEvent.type(availableSearch, 'prefer')
-    expect(screen.queryByText('Amy Lee Brown')).not.toBeInTheDocument()
-    expect(screen.queryByText('Zed Adams')).not.toBeInTheDocument()
-  })
+it('searches by name only, not by the Preferred tag', async () => {
+  usePreferredCleanerIds.mockReturnValue(new Set(['k1']))
+  render(<CleanerAssignment companyId="co1" clientId="cl1" />)
+  const [availableSearch] = screen.getAllByPlaceholderText('Search cleaners')
+  if (!availableSearch) throw new Error('Available search box not found')
+  await userEvent.type(availableSearch, 'prefer')
+  expect(screen.queryByText('Amy Lee Brown')).not.toBeInTheDocument()
+  expect(screen.queryByText('Zed Adams')).not.toBeInTheDocument()
+})
 ```
 
 If the textContent of a preferred row does not equal `'Zed AdamsPreferred'` (antd may add a separator), **stop and report** the actual text; do not guess.

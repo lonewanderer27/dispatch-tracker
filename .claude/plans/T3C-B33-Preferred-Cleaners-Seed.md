@@ -12,6 +12,11 @@
 - Kept: Parker Bexley (`e1...0001`) and Drew Stanhope (`e1...0002`), which this plan gives preferred cleaners; Jules Eastwood (`e1...0003`), the third future job; Quinn Hartwell (`e1...0004`) and Marlow Fenwick (`e1...0018`), Done and In Progress jobs; Eden Pemberton (`e1...0052`), Done and Booked; Uma Hadley (`e1...0124`), 18 jobs over 17 properties, basements and most feedback; Wren Whitcombe (`e1...0007`, Maids in Pink), Parker Thornbury (`e1...0023`, Total Home Care) and Quinn Carver (`e1...0043`, Diamond MIP), so every company has a client and the seeded items still cover all seven item types.
 - `06_preferred_cleaners.sql` is unchanged: its three clients (Harbour Build in `03`, Parker Bexley and Drew Stanhope in `04`) are all kept. The seed counts in `seed_cleaning_jobs.test.sql` and `seed_cleaning_job_areas_items.test.sql` and in `docs/architecture/0006-Local-Seed-Data.md` were updated to the new numbers.
 
+## Later changes (2026-12-03)
+
+- The seed files were split so each holds one table: `01_users.sql`, then `02_companies.sql` to `18_cleaning_job_items.sql`, then `19_preferred_cleaners.sql` (this plan's `06_preferred_cleaners.sql` is now `19`). The clients and contacts moved from `03_roster.sql` and `04_cleaning_jobs.sql` into `08_clients.sql` and `09_contacts.sql`. The contents are the same. See `docs/architecture/0006-Local-Seed-Data.md` for the current file list.
+- The 2026-12-03 downsize also added a contact to every seeded client (17 contacts in total).
+
 ## Why
 
 - T3C-B33: "As a developer, I want seeded preferred cleaners, so that I can see and test the feature locally without entering data by hand."
