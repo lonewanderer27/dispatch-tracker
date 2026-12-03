@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useDelete, useList } from '@refinedev/core'
 import type { HttpError } from '@refinedev/core'
 import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
@@ -8,14 +7,20 @@ import { CompanyTag } from '@/shared/company/CompanyTag'
 import { CLEANER_SORT } from '@/shared/cleaner/cleanerOrder'
 import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, type SearchValues } from '@/shared/search/searchFilters'
-import { matchesCompanyFilter, NO_COMPANY } from '@/features/cleaners/utils/companyFilter'
+import {
+  isCompanyFilterValue,
+  matchesCompanyFilter,
+  NO_COMPANY,
+} from '@/features/cleaners/utils/companyFilter'
+import { useUrlIdList } from '@/shared/url/useUrlIdList'
 
 // One row per cleaner. Each company a cleaner works for is a tag, and removing the tag removes
 // that link. Companies are chosen when a cleaner is created. Edit and Delete act on the cleaner.
 export function CleanerList() {
   // Static Modal.confirm has no antd context, so its dialog never shows. The hook uses the <AntApp> in App.tsx.
   const { modal } = App.useApp()
-  const [companyFilter, setCompanyFilter] = useState<string[]>([])
+  // The company filter lives in the URL (?company=...), so refresh and Back keep it (T3C-F38).
+  const [companyFilter, setCompanyFilter] = useUrlIdList('company', isCompanyFilterValue)
   const { tableProps, searchFormProps, filters } = useTable<
     CleanerWithCompanies,
     HttpError,

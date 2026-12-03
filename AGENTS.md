@@ -27,6 +27,7 @@ The local stack needs Docker (`pnpm db:start`). `supabase/functions/.env` and `.
   - tell the implementer to **stop and report** (not fix) when the code does not match the plan's Facts or a gate's Expect.
 - Follow the feature-folder layout ([0008](docs/architecture/0008-Feature-Folders.md)). `src/app/` only composes: `App.tsx`, `features.ts` (the feature list, which is the sidebar order) and the Refine providers in `app/providers/`. `src/features/<feature>/` owns everything for one feature: `routes.tsx` (its Refine resource and `<Route>` tree), `pages/` (**only** the List, Create, Edit and Show pages and their tests), `components/` (any other component: filter bars, modals, pickers), `hooks/` (React hooks, one hook per file with its own test), `utils/` (pure helpers and their tests) and `api/` (data access, one function per file with its own test) at the feature root. Create `hooks/`, `utils/` or `api/` only when the feature has a file for it. Role checks used across features live in `src/shared/auth/`. `src/shared/` holds code used by two or more features (see Layout). Imports go one way, `app → features → shared → types`: a feature never imports another feature or `src/app/`, and `src/shared/` never imports a feature. ESLint enforces this; when two features need the same code, move it to `src/shared/` rather than disabling the rule. Import with `@/`, never `../`. Tests sit next to the file they test. Use the generated `Tables<'...'>` types; never hand-edit `src/types/database.types.ts` (run `pnpm db:types`).
 - Every new table gets RLS, explicit grants, policies that call `has_permission`, its own rows in `app_permissions`, and a pgTAP isolation test (see Adding a table).
+- **Every list keeps its filters, search text, sort and page in the URL query** ([0014](docs/architecture/0014-List-State-In-URL.md)). A Refine list calls `useTable` with `syncWithLocation: true` (the guard test `src/shared/url/listsSyncWithLocation.test.ts` checks it). A list with its own state uses `useSearchParams` and the helpers in `src/shared/url/`.
 - Prettier and ESLint are the formatters; apply them only to files you touch (`pnpm format:check`), never reformat untouched files.
 - Update `README.md` when a script, a prerequisite or a setup step changes (it stays short: no layout, no checklists, no decision index). Update `AGENTS.md` when a convention, a command or the layout changes.
 
@@ -67,6 +68,7 @@ src/
     maps/                      AddressLink and googleMapsUrl (Google Maps links)
     search/                    the list search box and filter helper (SearchBar, searchFilters)
     time-zone/                 the preferred time zone: usePreferredTimeZone, TimeZonePicker, formatSchedule
+    url/                       list state in the URL: urlParams (readList, writeList, isUuid), useUrlIdList
   types/                       generated DB types + helpers (db.ts)
   test/setup.ts                Vitest setup
 e2e/                           Playwright specs, global.setup.ts (one sign-in per role), constants.ts and the Frankfurter stub
@@ -81,6 +83,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Local data: [0006 Seed data](docs/architecture/0006-Local-Seed-Data.md). Pill colours: [0007 Color motifs](docs/architecture/0007-Color-Motifs.md).
 - Code layout: [0008 Feature folders](docs/architecture/0008-Feature-Folders.md), [0013 Feature sub-folders](docs/architecture/0013-Feature-Hooks-Utils-Folders.md). Todos removal: [0009 Remove todos](docs/architecture/0009-Remove-Todos.md).
 - Look: [0010 The Tidy Team branding](docs/architecture/0010-Branding.md). Tests: [0012 E2E test scope](docs/architecture/0012-E2E-Test-Scope.md).
+- Lists: [0014 List state in the URL](docs/architecture/0014-List-State-In-URL.md).
 
 ## Adding a table
 

@@ -212,7 +212,7 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
           placeholder="Search feedback, press Enter"
           style={{ width: 280, maxWidth: '100%' }}
           defaultValue={value.feedbackSearch}
-          key={value.feedbackSearch === '' ? 'empty' : 'set'}
+          key={value.feedbackSearch}
           onSearch={(feedbackSearch) => {
             onChange({ ...value, feedbackSearch })
           }}

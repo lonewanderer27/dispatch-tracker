@@ -17,11 +17,11 @@ import {
   EMPTY_FILTERS,
   hasActiveFilters,
   type CleaningJobFilters,
-  type CleaningJobQuery,
   type CleaningJobSortKey,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { firstName } from '@/features/cleaning-jobs/utils/cleanerName'
 import { useCleaningJobs } from '@/features/cleaning-jobs/hooks/useCleaningJobs'
+import { useCleaningJobUrlQuery } from '@/features/cleaning-jobs/hooks/useCleaningJobUrlQuery'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import '@/features/cleaning-jobs/pages/CleaningJobList.css'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
@@ -47,7 +47,8 @@ function isSortKey(key: unknown): key is CleaningJobSortKey {
 
 export function CleaningJobList() {
   const { timeZone, isLoaded } = usePreferredTimeZone()
-  const [query, setQuery] = useState<CleaningJobQuery>(DEFAULT_QUERY)
+  // The filters, sort and page live in the URL (T3C-F38), so refresh, Back and shared links work.
+  const [query, setQuery] = useCleaningJobUrlQuery()
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
 

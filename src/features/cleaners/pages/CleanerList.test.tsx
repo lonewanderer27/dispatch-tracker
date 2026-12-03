@@ -2,7 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
 import { CleanerList } from '@/features/cleaners/pages/CleanerList'
+import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { CleanerWithCompanies } from '@/types/db'
 
 const { confirm } = vi.hoisted(() => ({
@@ -13,6 +15,15 @@ vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
   return { ...antd, App: { ...antd.App, useApp: () => ({ modal: { confirm } }) } }
 })
+
+/** The list inside a router. The company filter reads its value from the URL. */
+function renderList(url = '/cleaners') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <CleanerList />
+    </MemoryRouter>,
+  )
+}
 
 const useTable = vi.fn()
 const removeLink = vi.fn()
@@ -32,9 +43,12 @@ vi.mock('@refinedev/antd', () => ({
   useTable: (options: unknown) => useTable(options) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
-  useList: () => ({ result: { data: [{ id: 'co1', name: 'The Tidy Team' }] } }),
+  useList: () => ({ result: { data: [{ id: TIDY_TEAM_ID, name: 'The Tidy Team' }] } }),
   useDelete: () => ({ mutate: removeLink }),
 }))
+
+// A uuid, because the company filter in the URL accepts only uuids (or 'none').
+const TIDY_TEAM_ID = '20000000-0000-0000-0000-00000000c001'
 
 const rows: CleanerWithCompanies[] = [
   {
@@ -46,7 +60,7 @@ const rows: CleanerWithCompanies[] = [
       {
         id: 'l1',
         cleaner_id: 'k1',
-        company_id: 'co1',
+        company_id: TIDY_TEAM_ID,
         companies: { name: 'The Tidy Team', color_motif: 'red' },
       },
       {
@@ -70,7 +84,7 @@ beforeEach(() => {
 
 describe('CleanerList', () => {
   it('asks for the company name and colour with each link', () => {
-    render(<CleanerList />)
+    renderList()
     expect(useTable).toHaveBeenCalledWith(
       expect.objectContaining({
         resource: 'cleaners',
@@ -80,21 +94,21 @@ describe('CleanerList', () => {
   })
 
   it('shows each company of a cleaner as a pill in its colour', () => {
-    render(<CleanerList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
     expect(within(row).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
   })
 
   it('says so when a cleaner works for no company', () => {
-    render(<CleanerList />)
+    renderList()
     expect(
       within(screen.getByRole('row', { name: /Amy Brown/ })).getByText('No company'),
     ).toBeInTheDocument()
   })
 
   it('gives every cleaner Edit and Delete buttons in the Actions column', () => {
-    render(<CleanerList />)
+    renderList()
     expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     expect(within(row).getByRole('button', { name: 'Edit k1' })).toBeInTheDocument()
@@ -102,7 +116,7 @@ describe('CleanerList', () => {
   })
 
   it('asks for confirmation before removing a company link, then removes it', async () => {
-    render(<CleanerList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     const pill = within(row).getByText('The Tidy Team').closest('.ant-tag')
     expect(pill).not.toBeNull()
@@ -122,12 +136,12 @@ describe('CleanerList', () => {
   })
 
   it('shows a search box', () => {
-    render(<CleanerList />)
+    renderList()
     expect(screen.getByRole('textbox', { name: 'Search cleaners' })).toBeInTheDocument()
   })
 
   it('searches the first, middle and last name', () => {
-    render(<CleanerList />)
+    renderList()
     const { onSearch } = useTable.mock.lastCall?.[0] as {
       onSearch: (values: { q?: string }) => unknown
     }
@@ -143,5 +157,22 @@ describe('CleanerList', () => {
       },
     ])
     expect(onSearch({ q: '' })).toEqual([])
+  })
+
+  it('applies the company filter from the URL', () => {
+    // The Tidy Team links only to Zed Adams, so Amy Brown (no company) drops out.
+    renderList(`/cleaners?company=${TIDY_TEAM_ID}`)
+    expect(screen.getByRole('row', { name: /Zed Adams/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Amy Brown/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('CleanerList after a reload', () => {
+  it('shows the same page after a reload at the same URL', () => {
+    useTable.mockClear()
+    const { first, second } = renderTwiceAtUrl(<CleanerList />, '/cleaners?q=kit')
+    expect(second).toBe(first)
+    const options = new Set(useTable.mock.calls.map((call) => JSON.stringify(call[0])))
+    expect(options.size).toBe(1)
   })
 })
