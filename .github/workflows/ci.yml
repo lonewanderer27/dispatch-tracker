@@ -9,15 +9,40 @@ on:
       - '.claude/**'
       - 'docs/**'
       - '**/*.md'
+  # No paths-ignore on pull_request: a required check that never runs blocks the merge.
+  # The `changes` job below skips the heavy jobs for docs-only PRs instead. A skipped
+  # job counts as passing for a required check.
   pull_request:
-    paths-ignore:
-      - '.claude/**'
-      - 'docs/**'
-      - '**/*.md'
 
 jobs:
+  # Decides whether the app can be affected. "code" means every changed file that is
+  # NOT docs or plans, so a new or forgotten path defaults to running the tests.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!.claude/**'
+              - '!docs/**'
+              - '!**/*.md'
+
   # Fast, offline checks. Runs in parallel with `db-and-e2e`.
   lint-and-unit:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,6 +78,8 @@ jobs:
 
   # Needs the local Supabase stack. Runs in parallel with `lint-and-unit`.
   db-and-e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
