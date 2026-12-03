@@ -12,7 +12,7 @@ vi.mock('@refinedev/core', () => ({
 }))
 vi.mock('react-router', () => ({ Outlet: () => 'page content' }))
 
-const { RoleOutlet } = await import('@/app/RoleGate')
+const { RoleOutlet } = await import('@/app/RoleOutlet')
 
 describe('RoleOutlet', () => {
   it('shows the page for a user with a role', () => {
