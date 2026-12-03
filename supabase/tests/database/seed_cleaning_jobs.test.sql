@@ -1,4 +1,4 @@
--- pgTAP: the cleaning jobs seed (supabase/seeds/04_cleaning_jobs.sql) loaded and is consistent.
+-- pgTAP: the cleaning jobs seed (supabase/seeds/12_properties.sql to 16_cleaning_feedbacks.sql) loaded and is consistent.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);

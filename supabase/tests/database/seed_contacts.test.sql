@@ -1,4 +1,4 @@
--- pgTAP: every seeded client has at least one contact (03_roster.sql and 04_cleaning_jobs.sql).
+-- pgTAP: every seeded client has at least one contact (08_clients.sql and 09_contacts.sql).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(3);
@@ -13,7 +13,7 @@ select is(
 select is(
   (select count(*) from public.contacts where id::text like 'e0000000%'),
   17::bigint,
-  'the seed has 17 contacts (4 in 03_roster.sql, 13 in 04_cleaning_jobs.sql)'
+  'the seed has 17 contacts (09_contacts.sql)'
 );
 
 -- Re-run one seed insert: it must not create a duplicate.

@@ -1,4 +1,4 @@
--- pgTAP: the areas and items seed (supabase/seeds/05_cleaning_job_areas_items.sql) loaded and is
+-- pgTAP: the areas and items seed (17_cleaning_job_areas.sql, 18_cleaning_job_items.sql) loaded and is
 -- consistent with the seeded jobs and their cleaning types.
 begin;
 create extension if not exists pgtap with schema extensions;
