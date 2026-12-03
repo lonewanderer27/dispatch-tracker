@@ -38,8 +38,17 @@ jobs:
         with:
           version: 3.4.0
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
       - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+        # Ubuntu's apt age is too old for post-quantum keys (age1pq1...). Build the same
+        # release we use locally from the official module (checked by the Go checksum DB).
+        run: |
+          go install filippo.io/age/cmd/age@v1.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Link project
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
