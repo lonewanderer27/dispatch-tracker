@@ -1,0 +1,123 @@
+# Deployment, backups and restore
+
+How a change gets to UAT, what runs when, and what to do when something breaks. The reasons behind these choices are in [0015 UAT deployment](architecture/0015-UAT-Deployment.md). Prod is not built yet (see "Not built yet").
+
+## Shipping a change
+
+```
+feature branch -> pull request -> ci passes -> merge commit -> main -> ci -> deploy-uat
+```
+
+1. Branch from `main`, work locally, run `pnpm test:all`.
+2. Open a pull request to `main`. Two checks must pass: `lint-and-unit` and `db-and-e2e`. A pull request that only changes docs, plans or `*.md` skips both and still merges.
+3. Merge with a **merge commit** (squash and rebase are off). Nobody pushes straight to `main`, and there is no bypass.
+4. The merge runs `ci` on `main`. When it passes, `deploy-uat` deploys that same commit.
+5. Open https://dispatch-tracker-uat.pages.dev and check the change.
+
+A merge that only changes docs does not run `ci`, so it does not deploy.
+
+## What runs, and when
+
+| Workflow     | Trigger                                           | What it does                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ci`         | pull request, push to `main` (not docs-only)      | `changes` decides if code changed. `lint-and-unit` runs lint, typecheck, vitest and Deno tests. `db-and-e2e` starts local Supabase, checks the generated types, runs pgTAP and Playwright.             |
+| `deploy-uat` | `ci` succeeds on a push to `main`, or run by hand | Links the UAT project, prints pending migrations in the job summary, runs `db push`, deploys the edge function, builds with the UAT environment, deploys to Cloudflare Pages, checks the site answers. |
+| `keepalive`  | daily 03:17 UTC, or by hand                       | One database request through the API so the free UAT project does not pause after about 7 days idle. Fails (and GitHub emails) if the project is down or paused.                                       |
+| `backup`     | daily 17:43 UTC, or by hand                       | Dumps roles, schema and data, compresses, encrypts with `age`, keeps it as an artifact for 90 days.                                                                                                    |
+
+`deploy-uat` only deploys pushes from this repository. A pull request from a fork never gets the UAT secrets.
+
+## Setting up an environment (one time)
+
+The GitHub **environment** `uat` holds everything. Add each item under Settings, Environments, `uat`, never at repository level, or `prod` would share the values later.
+
+| Kind     | Name                       | Where the value comes from                                            |
+| -------- | -------------------------- | --------------------------------------------------------------------- |
+| Secret   | `SUPABASE_ACCESS_TOKEN`    | Supabase account, Access Tokens (name it `uat-deploy-github-actions`) |
+| Secret   | `SUPABASE_DB_PASSWORD`     | the database password set when creating the project                   |
+| Secret   | `SUPABASE_ANON_KEY`        | Supabase project, Settings, API Keys                                  |
+| Secret   | `CLOUDFLARE_API_TOKEN`     | Cloudflare token with only Account, Developer Platform, Pages, Edit   |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID`    | Cloudflare dashboard                                                  |
+| Variable | `SUPABASE_PROJECT_REF`     | Supabase project, Settings, General, Reference ID (20 letters)        |
+| Variable | `CLOUDFLARE_PAGES_PROJECT` | the Pages project name (`dispatch-tracker-uat`)                       |
+| Variable | `BACKUP_AGE_PUBLIC_KEY`    | the **public** age key (see below)                                    |
+
+Also, once per project:
+
+- Supabase, Authentication, URL Configuration: set the Site URL and the Redirect URL to the site address. `db push` does not push auth settings.
+- Cloudflare: create a **Pages** project with Direct Upload (the address ends in `.pages.dev`). A `.workers.dev` project is a Worker and does not work with this workflow.
+- Sign up on the site, then give your account Super Admin in the Supabase SQL editor (a new sign-up has no role):
+
+```sql
+update public.profiles
+set role_id = '30000000-0000-0000-0000-000000000003'  -- Super Admin
+where id = (select id from auth.users where email = 'YOUR_EMAIL_HERE');
+```
+
+Never run the seeds (`supabase/seeds/`) on a hosted project. They create accounts with passwords that are printed in the README of a public repository.
+
+### The backup key
+
+```bash
+age-keygen -o uat-backup.key   # age 1.4 makes a post-quantum key (age1pq1...) by default
+```
+
+- Put the **whole file** in the password manager, then delete the file. Losing the private key makes every backup unreadable.
+- Only the `age1pq1...` public key goes into GitHub.
+- The workflow builds `age` v1.4.0 itself. Ubuntu's own `age` cannot read this key type.
+- Use a separate key pair for each environment.
+
+## Backups
+
+- Run it from Actions, `backup`, Run workflow, or wait for the nightly run. The result is an artifact at the bottom of the run page, kept 90 days (the most GitHub allows on a public repository).
+- The repository is public, so any signed-in GitHub user can download an artifact. The encryption is what protects it. This is acceptable for UAT test data. It is **not** acceptable for prod.
+- Supabase Storage files are not in a database dump. Back them up separately if the app starts using Storage.
+
+## Restoring a backup
+
+Tested 2026-12-03 on a local stack. Do not restore into a public environment a backup that still holds the demo accounts.
+
+1. Download the artifact from the run page and unzip it. It holds one `.tar.gz.age` file.
+2. Put the private key from the password manager in a temporary file, then:
+   ```bash
+   age -d -i key.txt dispatch-tracker-uat-*.tar.gz.age | tar -xz
+   ```
+   This gives `roles.sql`, `schema.sql` and `data.sql`.
+3. Make an empty target with the migrations applied and no seeds: locally `supabase db reset --no-seed`, on a hosted project `supabase db push --remote`.
+4. Empty the two tables the migrations fill, then load the data:
+   ```bash
+   docker exec -i supabase_db_dispatch-tracker psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+     -c "truncate table public.app_permissions, public.roles cascade;"
+   docker exec -i supabase_db_dispatch-tracker psql -U postgres -d postgres -v ON_ERROR_STOP=1 < data.sql
+   ```
+5. Compare the row counts with what you expect.
+6. Delete `key.txt` and the decrypted `.sql` files.
+7. Locally, `pnpm db:reset` puts your normal seeded data back.
+
+`schema.sql` is for reference only. The sign-up trigger lives on `auth.users` (outside the schema dump), and the migrations create it. A backup made before 2026-12-03 also holds every empty `auth` table, which fails to load into a different Supabase version: delete those `COPY` blocks first.
+
+## Emergencies
+
+- **Deploy is broken and `main` must change fast:** still use a pull request. If that is impossible, Settings, Rules, `main-protection`, set Enforcement to Disabled, push the fix, then set it back to Active.
+- **Run a deploy by hand:** Actions, `deploy-uat`, Run workflow. It deploys the current `main` and skips the `ci` gate.
+- **Roll back the website:** Cloudflare, Workers & Pages, the project, Deployments, redeploy an earlier deployment.
+- **Roll back the database:** there is no down migration. Fix forward with a new migration. In a disaster, restore a backup as above.
+- **Never** edit the UAT database from the dashboard except for the Super Admin step. Schema changes are new migration files only.
+
+## When something fails
+
+| Symptom                                                      | Cause and fix                                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `db push` says it targets the local stack and cannot connect | the Supabase CLI defaults to local. The workflow passes `--remote`.                          |
+| `functions deploy` says confirmation required                | needs `--yes` when not run in a terminal                                                     |
+| Encrypt step: `pq plugin ... age-plugin-pq`                  | the runner's `age` is too old for the key. The workflow installs v1.4.0.                     |
+| A required check stays "Expected" on a pull request          | `ci` did not start. It must run on every pull request (no `paths-ignore` on `pull_request`). |
+| Pull request cannot merge, mentions signatures               | the ruleset has "Require signed commits" on. It should be off.                               |
+| Secret is empty in a job                                     | it was added at repository level, or to the wrong environment                                |
+| Site shows a blank page after deploy                         | the build used the wrong `SUPABASE_PROJECT_REF` or `SUPABASE_ANON_KEY`                       |
+| `keepalive` fails with 5xx                                   | the project is paused. Restore it in the Supabase dashboard.                                 |
+| Restore: `column ... does not exist` in an `auth` table      | the dump is from an older backup. See "Restoring a backup".                                  |
+
+## Not built yet
+
+Prod deploy (from a `v*` tag, with required reviewers), a private store for prod backups, an automated restore check, a restore onto a new hosted project, notifications. The list is in `.claude/plans/T3C-NNN-CICD-Environments-Draft.md`.

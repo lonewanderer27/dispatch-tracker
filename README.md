@@ -52,4 +52,5 @@ A new sign-up has no role and sees nothing until a Super Admin gives one on the 
 ## More
 
 - [AGENTS.md](AGENTS.md): conventions, code layout, the "add a new table" checklist, the e2e rules and the git workflow. It is the detailed guide for people and AI agents.
+- [docs/deployment.md](docs/deployment.md): how a merge reaches UAT, the workflows, backups and restore, and what to do when something fails.
 - [docs/architecture](docs/architecture): one numbered decision record per architecture change.
