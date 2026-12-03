@@ -3,12 +3,23 @@ name: ci
 on:
   push:
     branches: [main]
+    # Docs and plans cannot affect the app. Do not add .github/** here:
+    # workflow edits must still run ci.
+    paths-ignore:
+      - '.claude/**'
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
+    paths-ignore:
+      - '.claude/**'
+      - 'docs/**'
+      - '**/*.md'
 
 jobs:
-  check:
+  # Fast, offline checks. Runs in parallel with `db-and-e2e`.
+  lint-and-unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -25,10 +36,6 @@ jobs:
         with:
           deno-version: v2.x
 
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.4.0
-
       - run: pnpm install --frozen-lockfile
 
       - name: Lint and typecheck
@@ -44,8 +51,31 @@ jobs:
       - name: Deno tests for the edge function (offline)
         run: pnpm test:fn
 
+  # Needs the local Supabase stack. Runs in parallel with `lint-and-unit`.
+  db-and-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - run: pnpm install --frozen-lockfile
+
       - name: Start local Supabase
-        run: supabase start
+        # studio, imgproxy and vector are not used by the tests: skip their image pulls.
+        run: supabase start -x studio,imgproxy,vector
 
       - name: Reset DB and check generated types for drift
         run: |
@@ -71,7 +101,20 @@ jobs:
           supabase functions serve --env-file supabase/functions/.env > functions.log 2>&1 &
           sleep 10
 
-      - run: pnpm exec playwright install --with-deps chromium
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright browser and system deps
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install Playwright system deps only (browser cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
 
       - name: Playwright e2e
         run: pnpm test:e2e
