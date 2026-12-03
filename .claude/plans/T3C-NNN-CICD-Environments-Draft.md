@@ -9,6 +9,8 @@
 | `deploy-uat.yml`: runs after `ci` succeeds on `main` (`workflow_run`), or by hand (`workflow_dispatch`). Links UAT, prints pending migrations, `supabase db push --remote --yes`, `supabase functions deploy --yes`, builds with UAT env, `wrangler pages deploy`, curl smoke check. | `.github/workflows/deploy-uat.yml` |
 | `ci.yml` split into parallel jobs `lint-and-unit` and `db-and-e2e`, ignores docs-only changes, caches the Playwright browser, skips unused Supabase containers. | `.github/workflows/ci.yml` |
 | GitHub environment `uat` with secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and variables `SUPABASE_PROJECT_REF`, `CLOUDFLARE_PAGES_PROJECT`. | GitHub settings |
+| `keepalive.yml`: daily database request so the free UAT project does not pause. Matrix `environment: [uat]`, add `prod` later. | `.github/workflows/keepalive.yml` |
+| Ruleset `main-protection`: PR required, `lint-and-unit` and `db-and-e2e` required, merge commits only, no force push or deletion, no bypass. `ci.yml` has a `changes` job so docs-only PRs skip the heavy jobs. `deploy-uat` ignores fork PRs. | GitHub settings, `ci.yml`, `deploy-uat.yml` |
 | Supabase UAT project, Cloudflare Pages project `dispatch-tracker-uat` (Direct Upload), site `https://dispatch-tracker-uat.pages.dev`. | hosted |
 
 Facts learned while building it (Supabase CLI 3.4.0):
@@ -28,9 +30,9 @@ Facts learned while building it (Supabase CLI 3.4.0):
 2. On the `prod` environment: required reviewers (free, the repo is public) and a deployment rule limited to `v*` tags.
 3. Write `deploy-prod.yml`: trigger on a `v*` tag, run from a commit already on UAT, back up first (dump prod), print pending migrations, then the same steps as UAT with `environment: prod`.
 4. Backups: `backup.yml` (nightly dump, encrypt, upload to R2), restore test. Free tier has no automated backups.
-5. `keepalive.yml` so the free projects do not pause after about 7 days of inactivity (applies to UAT now).
+5. Add `prod` to the `keepalive.yml` matrix.
 6. Set the prod auth Site URL and Redirect URL, and bootstrap the first Super Admin by hand.
-7. Optional: Playwright smoke test against UAT, post-deploy health check, Slack notification, Dependabot, branch protection requiring `lint-and-unit` and `db-and-e2e`.
+7. Optional: Playwright smoke test against UAT, post-deploy health check, Slack notification, Dependabot.
 8. Rewrite the prod part of this file in the full `AGENTS.md` plan layout before implementing.
 
 ## Why
