@@ -7,10 +7,13 @@ import type { ClientListRow } from '@/types/db'
 
 const useTable = vi.fn()
 
+vi.mock('@/features/clients/components/DeleteClientButton', () => ({
+  DeleteClientButton: () => <button type="button">delete</button>,
+}))
+
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   EditButton: () => <button type="button">edit</button>,
-  DeleteButton: () => <button type="button">delete</button>,
   useTable: (options: unknown) => useTable(options) as unknown,
 }))
 

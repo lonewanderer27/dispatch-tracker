@@ -1,7 +1,8 @@
-import { DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
+import { EditButton, List, useTable } from '@refinedev/antd'
 import type { HttpError } from '@refinedev/core'
 import { Space, Table } from 'antd'
 import type { ClientListRow } from '@/types/db'
+import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
 import { PreferredCleanerTags } from '@/features/clients/components/PreferredCleanerTags'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { SearchBar } from '@/shared/search/SearchBar'
@@ -46,12 +47,7 @@ export function ClientList() {
           render={(_, record) => (
             <Space>
               <EditButton hideText size="small" recordItemId={record.id} />
-              <DeleteButton
-                hideText
-                size="small"
-                recordItemId={record.id}
-                confirmTitle="Delete this client? Its contacts are deleted too."
-              />
+              <DeleteClientButton clientId={record.id} />
             </Space>
           )}
         />
