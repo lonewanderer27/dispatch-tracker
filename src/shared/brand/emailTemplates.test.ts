@@ -34,3 +34,26 @@ describe('confirmation email', () => {
     expect(html).not.toMatch(/<img|<script|<link|@import|url\(/i)
   })
 })
+
+describe('password reset email', () => {
+  const html = template('recovery.html')
+
+  it('has the reset link on the button', () => {
+    expect(html).toContain('href="{{ .ConfirmationURL }}"')
+  })
+
+  it('uses the brand colours: berry, cocoa and the near-white ground', () => {
+    expect(html).toContain('#b61f47')
+    expect(html).toContain('#3e2318')
+    expect(html).toContain('#f7f7f7')
+  })
+
+  it('carries the brand name and says the password stays the same if ignored', () => {
+    expect(html).toContain('The Tidy Team')
+    expect(html).toContain('Your password stays the')
+  })
+
+  it('loads nothing from the network', () => {
+    expect(html).not.toMatch(/<img|<script|<link|@import|url\(/i)
+  })
+})

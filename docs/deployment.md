@@ -44,9 +44,10 @@ The GitHub **environment** `uat` holds everything. Add each item under Settings,
 
 Also, once per project:
 
-- Supabase, Authentication, URL Configuration: set the Site URL and the Redirect URL to the site address (the confirmation link returns there). `db push` does not push auth settings.
+- Supabase, Authentication, URL Configuration: set the Site URL to the site address, and add two Redirect URLs: the site address and `<site address>/update-password`. The confirmation link returns to the site address; the password reset link returns to `/update-password`, and if that is not in the list it lands on the home page and the person cannot set a password. `db push` does not push auth settings.
 - Supabase, Authentication, Sign In / Providers, Email: **Confirm email** is on for UAT. The emails use Supabase's default subject and body until custom SMTP and the template are in place (next bullet). The built-in mailer cannot send the branded template (see [0016](architecture/0016-Email-Confirmation.md), "Who sends the email").
 - Supabase, Authentication, Email Templates, Confirm sign up: paste the subject and the HTML from `supabase/templates/confirmation.html`. Only takes effect with a custom SMTP sender, not the built-in one (see "Auth emails"). Email templates are not pushed either; paste again whenever the file changes.
+- Supabase, Authentication, Email Templates, Reset password: paste the subject and the HTML from `supabase/templates/recovery.html`. Same limit as Confirm sign up: it only takes effect with a custom SMTP sender, not the built-in one.
 - Cloudflare: create a **Pages** project with Direct Upload (the address ends in `.pages.dev`). A `.workers.dev` project is a Worker and does not work with this workflow.
 - Sign up on the site, then give your account Super Admin in the Supabase SQL editor (a new sign-up has no role):
 
@@ -69,14 +70,15 @@ age-keygen -o uat-backup.key   # age 1.4 makes a post-quantum key (age1pq1...) b
 - The workflow builds `age` v1.4.0 itself. Ubuntu's own `age` cannot read this key type.
 - Use a separate key pair for each environment.
 
-## Auth emails (sign-up confirmation)
+## Auth emails (sign-up confirmation and password reset)
 
-Sign-up sends an email. Locally it lands in Mailpit (http://127.0.0.1:54324). On UAT it goes out through **Supabase's built-in mailer**, which cannot carry the branded template. Sender decision pending: custom SMTP or the unbranded template. Planned (TODO): custom SMTP through the Hostinger mail server, once the main landing page (hosting and email on Hostinger) is done. Until then, **Confirm email** stays on and the emails are unbranded (Supabase's default). The reasons are in [0016](architecture/0016-Email-Confirmation.md).
+Sign-up and forgot-password each send an email. Locally it lands in Mailpit (http://127.0.0.1:54324). On UAT it goes out through **Supabase's built-in mailer**, which cannot carry the branded template. Sender decision pending: custom SMTP or the unbranded template. Planned (TODO): custom SMTP through the Hostinger mail server, once the main landing page (hosting and email on Hostinger) is done. Until then, **Confirm email** stays on and the emails are unbranded (Supabase's default). The reasons are in [0016](architecture/0016-Email-Confirmation.md) and [0017](architecture/0017-Password-Reset.md).
 
 - A new sign-up must click the link in the confirmation email before it can sign in. Confirming does not give a role: a Super Admin does that on the Users page.
-- The look of the email is the file `supabase/templates/confirmation.html`. Locally it is used automatically. On UAT it is **not** used while the built-in sender is in place: Supabase ignores custom templates for free-tier projects created on or after 3 June 2026. Once custom SMTP is set up, paste the subject and HTML into Authentication, Email Templates, Confirm sign up, and paste again whenever the file changes.
+- The look of the emails is the files in `supabase/templates/` (`confirmation.html`, `recovery.html`). Locally they are used automatically. On UAT they are **not** used while the built-in sender is in place: Supabase ignores custom templates for free-tier projects created on or after 3 June 2026, so a template pasted into the dashboard does nothing until custom SMTP is set up. Once custom SMTP is set up, paste the subject and HTML into Authentication, Email Templates (Confirm sign up, Reset password), and paste again whenever a file changes.
 - The built-in mailer is meant for light use. It has a low hourly cap, sends from a Supabase address (check spam) and may deliver only to members of the Supabase organisation. If someone says no email came: check spam, wait an hour, check they are a member of the organisation. If it keeps failing, set up custom SMTP in the dashboard (Authentication, SMTP Settings) and note it here.
 - Test with a real mailbox you own. The email journey e2e test (`e2e/auth.spec.ts`) only runs against the local stack.
+- To check password reset: on `/forgot-password` enter your own email. The link must open the "Set New Password" form. If it opens the home page, `<site address>/update-password` is missing from the Redirect URLs.
 
 ## Backups
 
@@ -129,6 +131,8 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
 | `keepalive` fails with 5xx                                   | the project is paused. Restore it in the Supabase dashboard.                                 |
 | Sign-in says "Email not confirmed"                           | the person has not clicked the confirmation link. Check spam, or see "Auth emails".          |
 | No confirmation email arrives                                | see "Auth emails": spam, hourly cap, organisation membership of the recipient                |
+| Reset link opens the home page, not the new-password form    | `<site address>/update-password` is missing from the Redirect URLs in the Supabase dashboard |
+| No password reset email arrives                              | see "Auth emails": spam, hourly cap, organisation membership of the recipient                |
 | Restore: `column ... does not exist` in an `auth` table      | the dump is from an older backup. See "Restoring a backup".                                  |
 
 ## Not built yet

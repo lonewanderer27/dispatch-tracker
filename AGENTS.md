@@ -85,7 +85,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Look: [0010 The Tidy Team branding](docs/architecture/0010-Branding.md). Tests: [0012 E2E test scope](docs/architecture/0012-E2E-Test-Scope.md).
 - Lists: [0014 List state in the URL](docs/architecture/0014-List-State-In-URL.md).
 - Deployment: [0015 UAT deployment](docs/architecture/0015-UAT-Deployment.md). A merge to `main` deploys to UAT after `ci` passes.
-- Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md).
+- Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md). Password reset: [0017 Password reset](docs/architecture/0017-Password-Reset.md).
 
 ## Adding a table
 

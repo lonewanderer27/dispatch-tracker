@@ -74,7 +74,20 @@ export default function App() {
                 path="/register"
                 element={<AuthPage type="register" title={<BrandTitle collapsed={false} />} />}
               />
+              <Route
+                path="/forgot-password"
+                element={
+                  <AuthPage type="forgotPassword" title={<BrandTitle collapsed={false} />} />
+                }
+              />
             </Route>
+
+            {/* Outside both groups on purpose: the recovery link signs the user in, and the
+                signed-out group would redirect a signed-in user away before the password is set. */}
+            <Route
+              path="/update-password"
+              element={<AuthPage type="updatePassword" title={<BrandTitle collapsed={false} />} />}
+            />
           </Routes>
           <UnsavedChangesNotifier />
           <DocumentTitleHandler />

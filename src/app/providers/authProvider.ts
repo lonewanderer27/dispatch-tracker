@@ -34,6 +34,37 @@ export const authProvider = {
     return { success: true, redirectTo: '/' }
   },
 
+  forgotPassword: async ({ email }: { email: string }) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/update-password`,
+    })
+    if (error) {
+      return { success: false, error: { name: 'Reset failed', message: error.message } }
+    }
+    // The same message for every address: it must not reveal whether an account exists.
+    return {
+      success: true,
+      successNotification: {
+        message: 'Check your email',
+        description: 'If an account exists for that address, we sent a link to reset the password.',
+      },
+      redirectTo: '/login',
+    }
+  },
+
+  updatePassword: async ({ password }: { password: string }) => {
+    // The recovery link signed the user in, so this updates the signed-in user.
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) {
+      return { success: false, error: { name: 'Update failed', message: error.message } }
+    }
+    return {
+      success: true,
+      successNotification: { message: 'Password updated', description: 'You are signed in.' },
+      redirectTo: '/',
+    }
+  },
+
   logout: async () => {
     const { error } = await supabase.auth.signOut()
     if (error) {
