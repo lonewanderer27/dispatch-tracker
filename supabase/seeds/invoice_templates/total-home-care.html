@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Invoice {{invoice_number}}</title>
+    <style>
+      /* Total Home Care invoice (invented for local development, not Finance-approved).
+         Design: a cyan side rail and card blocks, system sans type, no assets. Motif colour: cyan. */
+
+      :root {
+        --cyan-700: #0e7490;
+        --cyan-100: #cffafe;
+        --cyan-50: #ecfeff;
+        --ink: #0f2a33;
+        --muted: #4b6670;
+        --line: #bfe3ec;
+        --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px 12px;
+        background: #e6f4f8;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .invoice {
+        max-width: 640px;
+        margin: 0 auto;
+        background: #fff;
+        border-left: 14px solid var(--cyan-700);
+        border-radius: 6px;
+        padding: 28px 28px 32px;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .company {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--cyan-700);
+        letter-spacing: 0.01em;
+      }
+
+      .title {
+        text-align: right;
+      }
+
+      .title h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .title p {
+        color: var(--muted);
+      }
+
+      .card {
+        margin-top: 20px;
+        padding: 16px 18px;
+        background: var(--cyan-50);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .card .label {
+        margin-bottom: 4px;
+        color: var(--cyan-700);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .card .client {
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .card p + p {
+        margin-top: 4px;
+        color: var(--muted);
+      }
+
+      /* Multi-line text, one "name: price" per line. Line breaks are kept. */
+      .services {
+        margin-top: 20px;
+        padding: 14px 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+
+      .services .label {
+        margin-bottom: 6px;
+        color: var(--cyan-700);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .sums {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 6px;
+        column-gap: 16px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sums .due {
+        margin-top: 8px;
+        padding-top: 10px;
+        border-top: 2px solid var(--cyan-700);
+        color: var(--cyan-700);
+        font-size: 19px;
+        font-weight: 800;
+      }
+
+      .sums .amount {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .pay {
+        margin-top: 24px;
+        padding: 14px 18px;
+        background: var(--cyan-700);
+        color: #fff;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+
+      .pay a {
+        color: #fff;
+        font-weight: 700;
+      }
+
+      .thanks {
+        margin-top: 24px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding: 0;
+        }
+
+        .invoice {
+          border-radius: 0;
+        }
+      }
+
+      @media print {
+        @page {
+          size: Letter;
+          margin: 0.5in;
+        }
+
+        body {
+          padding: 0;
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="invoice">
+      <header class="top">
+        <p class="company">{{company_name}}</p>
+        <div class="title">
+          <h1>Invoice {{invoice_number}}</h1>
+          <p>Date: {{date_today}}</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <p class="label">Bill to</p>
+        <p class="client">{{client_full_name}}</p>
+        <p>{{property_address}}</p>
+        <p>Service date: {{service_date}}</p>
+      </section>
+
+      <section class="services" aria-label="Services">
+        <p class="label">Services</p>
+        {{line_items}}
+      </section>
+
+      <section class="sums">
+        <p>Subtotal</p>
+        <p class="amount">{{subtotal}}</p>
+        <p>GST ({{gst_percent}}%)</p>
+        <p class="amount">{{gst_amount}}</p>
+        <p class="due">Total due (CAD)</p>
+        <p class="amount due">{{total_due}}</p>
+      </section>
+
+      <section class="pay">
+        <p>Please send payment to <a href="mailto:{{invoice_email}}">{{invoice_email}}</a></p>
+      </section>
+
+      <footer class="thanks">
+        <p>Thank you for looking after your home with {{company_name}}.</p>
+      </footer>
+    </main>
+  </body>
+</html>
