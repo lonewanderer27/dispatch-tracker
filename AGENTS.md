@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repo.
 
 ## Overview
 
-Dispatch Tracker: Supabase + Refine starter (React 19, Vite, Ant Design 5, react-router 7, local-first Supabase in Docker). Setup, scripts, layout and the "how to add a new table" checklist are in `README.md`; do not duplicate them here.
+Dispatch Tracker: Supabase + Refine starter (React 19, Vite, Ant Design 5, react-router 7, local-first Supabase in Docker). Prerequisites, setup, seeded accounts and scripts are in `README.md`; do not duplicate them here. The code layout, the architecture decision index and the "adding a table" checklist are below, in this file.
 
 ## Commands
 
@@ -25,10 +25,73 @@ The local stack needs Docker (`pnpm db:start`). `supabase/functions/.env` and `.
   - state the decisions already made; list open questions separately and say they do not block;
   - say what is out of scope;
   - tell the implementer to **stop and report** (not fix) when the code does not match the plan's Facts or a gate's Expect.
-- Follow the feature-folder layout ([0008](docs/architecture/0008-Feature-Folders.md)). `src/app/` only composes: `App.tsx`, `features.ts` (the feature list, which is the sidebar order) and the Refine providers in `app/providers/`. `src/features/<feature>/` owns everything for one feature: `routes.tsx` (its Refine resource and `<Route>` tree), `pages/` (**only** the List, Create, Edit and Show pages and their tests), `components/` (any other component: filter bars, modals, pickers), `hooks/` (React hooks, one hook per file with its own test), `utils/` (pure helpers and their tests) and `api/` (data access, one function per file with its own test) at the feature root. Create `hooks/`, `utils/` or `api/` only when the feature has a file for it. Role checks used across features live in `src/shared/auth/`. `src/shared/` holds code used by two or more features (`supabase.ts`, `ui/`, `color-motif/`, `company/`, `featureModule.ts`). Imports go one way, `app → features → shared → types`: a feature never imports another feature or `src/app/`, and `src/shared/` never imports a feature. ESLint enforces this; when two features need the same code, move it to `src/shared/` rather than disabling the rule. Import with `@/`, never `../`. Tests sit next to the file they test. Use the generated `Tables<'...'>` types; never hand-edit `src/types/database.types.ts` (run `pnpm db:types`).
-- Every new table gets RLS, explicit grants, policies that call `has_permission`, its own rows in `app_permissions`, and a pgTAP isolation test (see the README checklist).
+- Follow the feature-folder layout ([0008](docs/architecture/0008-Feature-Folders.md)). `src/app/` only composes: `App.tsx`, `features.ts` (the feature list, which is the sidebar order) and the Refine providers in `app/providers/`. `src/features/<feature>/` owns everything for one feature: `routes.tsx` (its Refine resource and `<Route>` tree), `pages/` (**only** the List, Create, Edit and Show pages and their tests), `components/` (any other component: filter bars, modals, pickers), `hooks/` (React hooks, one hook per file with its own test), `utils/` (pure helpers and their tests) and `api/` (data access, one function per file with its own test) at the feature root. Create `hooks/`, `utils/` or `api/` only when the feature has a file for it. Role checks used across features live in `src/shared/auth/`. `src/shared/` holds code used by two or more features (see Layout). Imports go one way, `app → features → shared → types`: a feature never imports another feature or `src/app/`, and `src/shared/` never imports a feature. ESLint enforces this; when two features need the same code, move it to `src/shared/` rather than disabling the rule. Import with `@/`, never `../`. Tests sit next to the file they test. Use the generated `Tables<'...'>` types; never hand-edit `src/types/database.types.ts` (run `pnpm db:types`).
+- Every new table gets RLS, explicit grants, policies that call `has_permission`, its own rows in `app_permissions`, and a pgTAP isolation test (see Adding a table).
 - Prettier and ESLint are the formatters; apply them only to files you touch (`pnpm format:check`), never reformat untouched files.
-- Update `README.md` when a script, the layout or a setup step changes. Edit `AGENTS.md` only when a convention or command changes.
+- Update `README.md` when a script, a prerequisite or a setup step changes (it stays short: no layout, no checklists, no decision index). Update `AGENTS.md` when a convention, a command or the layout changes.
+
+## Layout
+
+```
+supabase/
+  config.jsonc                 local stack config (auth, functions, realtime)
+  migrations/                  NNNN_<name>.sql, applied in order (tables, RLS, has_permission(), RPCs)
+  seeds/                       local dev data, loaded in order by db:reset: 01_users, 02_reference_data, 03_roster, 04_cleaning_jobs (anonymised demo jobs), 05_cleaning_job_areas_items
+  functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
+  tests/database/              pgTAP tests
+src/
+  main.tsx                     entry point, mounts src/app/App.tsx
+  app/                         composition only, imports features
+    App.tsx                    Refine, layout and the routes of every feature
+    features.ts                the feature list (its order is the sidebar order)
+    RoleOutlet.tsx             the no-access notice for a user without a role
+    providers/                 Refine data/live, auth and access control providers
+  features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
+                               cleaning-types, clients, companies, contacts, dashboard,
+                               items, profile, users. Never imports another feature.
+    routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
+    pages/                     only List, Create, Edit and Show pages, and their tests
+    components/                any other component of the feature (filter bars, modals, pickers)
+    api/                       data access, one function per file (takes the client as an argument), with its own test
+    hooks/                     React hooks, one per file (use*.ts) with its own test
+    utils/                     pure helpers (formatters, builders, predicates, constants, query keys) and their tests
+  shared/                      used by two or more features; never imports a feature
+    supabase.ts                typed client and AppSupabaseClient
+    featureModule.ts           the { resource, routes } contract each feature exports
+    auth/                      role ids and role checks (roles.ts), used by the access control provider and pages
+    ui/                        generic UI wrappers (Card) and AppHeader, the top bar with the profile link
+    brand/                     brand theme (theme.ts), BrandTitle, Sparkle, fonts and brand.css
+    cleaner/                   cleaner display order helper (cleanerOrder)
+    color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
+    company/                   CompanyTag, the company pill
+    maps/                      AddressLink and googleMapsUrl (Google Maps links)
+    search/                    the list search box and filter helper (SearchBar, searchFilters)
+    time-zone/                 the preferred time zone: usePreferredTimeZone, TimeZonePicker, formatSchedule
+  types/                       generated DB types + helpers (db.ts)
+  test/setup.ts                Vitest setup
+e2e/                           Playwright specs, global.setup.ts (one sign-in per role), constants.ts and the Frankfurter stub
+```
+
+## Architecture decisions
+
+One numbered file each in [docs/architecture](docs/architecture). Add the next free number when a plan makes a major architectural change.
+
+- Access control: [0001 Role-based access](docs/architecture/0001-Role-Based-Access.md). Users page: [0002 User management](docs/architecture/0002-User-Management.md).
+- Cleaning jobs: [0003 Data model](docs/architecture/0003-Cleaning-Job-Data-Model.md), [0004 List function and hooks](docs/architecture/0004-Cleaning-Jobs-List-Function.md), [0005 Preferred time zone](docs/architecture/0005-Preferred-Time-Zone.md), [0011 Create cleaning job function](docs/architecture/0011-Create-Cleaning-Job-Function.md).
+- Local data: [0006 Seed data](docs/architecture/0006-Local-Seed-Data.md). Pill colours: [0007 Color motifs](docs/architecture/0007-Color-Motifs.md).
+- Code layout: [0008 Feature folders](docs/architecture/0008-Feature-Folders.md), [0013 Feature sub-folders](docs/architecture/0013-Feature-Hooks-Utils-Folders.md). Todos removal: [0009 Remove todos](docs/architecture/0009-Remove-Todos.md).
+- Look: [0010 The Tidy Team branding](docs/architecture/0010-Branding.md). Tests: [0012 E2E test scope](docs/architecture/0012-E2E-Test-Scope.md).
+
+## Adding a table
+
+1. Migration: `supabase migration new add_<table>` and write the `create table`.
+2. RLS: enable RLS on the table, then add explicit `grant`s and policies. Anon gets nothing by default. Policies call `has_permission('<table>', '<action>')`, and the same migration inserts the table's rows in `app_permissions` (Admin and Super Admin read and write, User reads only). `rbac.test.sql` fails if a table has no row for a role.
+3. pgTAP: add a test under `supabase/tests/database/` that proves isolation (user A cannot read or write user B's rows).
+4. Types: `pnpm db:reset`, which regenerates `src/types/database.types.ts`.
+5. Feature: create `src/features/<table>/` as described in Conventions, using `useTable`, `useForm` and `useShow` with `Tables<'<table>'>`, and a `routes.tsx` that exports a `FeatureModule` (follow `src/features/areas/routes.tsx`). Add it to the `features` array in `src/app/features.ts`; its position there is its place in the sidebar.
+6. Run `pnpm test:all`.
+
+Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: only a Super Admin changes it, from the Users page. Admin can modify every dispatch table but not `roles` or `app_permissions`; only Super Admin can modify those two. A new sign-up has **no role** and sees nothing until a Super Admin gives one (see [0001](docs/architecture/0001-Role-Based-Access.md)). Anonymous sign-in is off.
 
 ## E2E Test Convention
 
@@ -49,7 +112,7 @@ The local stack needs Docker (`pnpm db:start`). `supabase/functions/.env` and `.
   4. **Facts (verified YYYY-MM-DD)**: numbered file paths, line numbers and exact strings.
   5. **Decisions already made (do not reopen)**, plus any "Open question (does not block)".
   6. **Out of scope**
-  7. **Steps**, numbered from `0` (backup first when data is at risk, e.g. a DB dump before a migration). Each step has its edits, a **Gate** command and **Expect** text. Large plans group steps into phases, one commit per phase. A plan that makes a major architectural change (for example access control, the data model or auth) ends with a step that documents the change in its own numbered file `docs/architecture/NNNN-Short-Name.md` (NNNN is the next free number, starting at `0001`; create the folder if missing). The file starts with the ticket, the plan path, the date and the status, and `README.md` links to it.
+  7. **Steps**, numbered from `0` (backup first when data is at risk, e.g. a DB dump before a migration). Each step has its edits, a **Gate** command and **Expect** text. Large plans group steps into phases, one commit per phase. A plan that makes a major architectural change (for example access control, the data model or auth) ends with a step that documents the change in its own numbered file `docs/architecture/NNNN-Short-Name.md` (NNNN is the next free number, starting at `0001`; create the folder if missing). The file starts with the ticket, the plan path, the date and the status, and the Architecture decisions list in `AGENTS.md` links to it.
   8. **Rollback**
   9. **Conventional commits**: the ordered commit list (subject, files staged, footer), the branch name and the PR title.
 
