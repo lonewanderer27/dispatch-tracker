@@ -82,4 +82,20 @@ The free Supabase tier has no automated backups or point-in-time recovery, so `.
 - The repo is public, so any signed-in GitHub user can download an artifact. The encryption is what protects the data. This is acceptable for UAT (test data only). **Do not use it for prod**: prod needs a private store.
 - Retention is 90 days because that is the maximum GitHub allows on a public repository. Cloudflare R2 was considered and dropped, because it needs a payment method on file.
 - Supabase Storage objects are not in a database dump. Back them up separately if the app starts using Storage.
-- Restore: download the artifact, then `age -d -i <private key> <file>.tar.gz.age | tar -xz`. The restore commands have not been tested yet. Do a manual restore into a scratch local Supabase and record the exact steps here before relying on the backups.
+- The data dump keeps `public` plus only `auth.users` and `auth.identities`. The other `auth` tables are rebuilt on sign-in and their columns change between Supabase versions, which broke the first restore test. A new `auth` table that Supabase adds is included until it is added to the exclude list in `backup.yml`.
+
+### Restore (tested 2026-12-03 on a local stack)
+
+`schema.sql` is not a complete restore source: the sign-up trigger lives on `auth.users`, in the `auth` schema, which the schema dump leaves out. The migrations create it. So restore by applying the migrations, then loading the data:
+
+1. Download the artifact from the run page, unzip it, then `age -d -i <private key file> <file>.tar.gz.age | tar -xz` gives `roles.sql`, `schema.sql` and `data.sql`. The private key is in the password manager. Delete the decrypted files and the key file afterwards.
+2. Target: a project with the migrations applied and no seed data (locally `supabase db reset --no-seed`, hosted `supabase db push --remote`).
+3. Empty the two tables the migrations fill: `truncate table public.app_permissions, public.roles cascade;`
+4. `psql -v ON_ERROR_STOP=1 -f data.sql` (locally `docker exec -i supabase_db_dispatch-tracker psql -U postgres -d postgres -v ON_ERROR_STOP=1 < data.sql`).
+5. Compare row counts with the dump.
+
+If a backup made before 2026-12-03 is used, its `data.sql` also copies every `auth` table, and a restore into a different Supabase version can fail on a column that does not exist. Remove the `COPY` blocks of the empty `auth` tables first.
+
+Do not restore into a public environment a backup that still contains the demo accounts from the seeds (known passwords).
+
+A restore onto a brand-new hosted project has not been tested. Do it once before relying on this for prod.
