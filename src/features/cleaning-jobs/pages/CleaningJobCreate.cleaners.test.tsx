@@ -82,7 +82,11 @@ describe('CleaningJobCreate: assign cleaners', () => {
     await choose('Company', 'The Tidy Team')
     expect(await screen.findByText('Zed Adams')).toBeInTheDocument()
     expect(screen.getByText('No cleaners assigned yet')).toBeInTheDocument()
-    expect(screen.getByText('Shows the cleaners who work for The Tidy Team.')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Cleaners who work for The Tidy Team. marks the preferred cleaners of the client',
+      ),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Choose a company first.')).not.toBeInTheDocument()
   })
 

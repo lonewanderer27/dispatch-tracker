@@ -14,6 +14,7 @@ import {
 } from 'antd'
 import { useNavigate } from 'react-router'
 import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
+import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
 import {
   dependentFieldsToClear,
@@ -47,6 +48,7 @@ export function CleaningJobCreate() {
   const formReady = useSaveReady(form, formValues)
   const canSave = formReady && isLoaded
   const companyId = Form.useWatch('company_id', form)
+  const clientId = Form.useWatch('client_id', form)
   const { selectProps: companySelectProps } = useSelect<Company>({
     resource: 'companies',
     optionLabel: 'name',
@@ -239,12 +241,17 @@ export function CleaningJobCreate() {
                   label="Assign cleaners"
                   name="cleaner_ids"
                   extra={
-                    companyName
-                      ? `Shows the cleaners who work for ${companyName}.`
-                      : 'Choose a company first.'
+                    companyName ? (
+                      <>
+                        Cleaners who work for {companyName}. <PreferredMark /> marks the preferred
+                        cleaners of the client
+                      </>
+                    ) : (
+                      'Choose a company first.'
+                    )
                   }
                 >
-                  <CleanerAssignment companyId={companyId} />
+                  <CleanerAssignment companyId={companyId} clientId={clientId} />
                 </Form.Item>
               </Col>
             </Row>
