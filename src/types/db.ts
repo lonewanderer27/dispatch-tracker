@@ -17,6 +17,7 @@ export type Profile = Tables<'profiles'>
 export type UserRow = Profile & { roles: { name: string } | null }
 export type Cleaner = Tables<'cleaners'>
 export type CompanyCleaner = Tables<'company_cleaners'>
+export type PreferredCleaner = Tables<'preferred_cleaners'>
 export type CleanerCompanyLink = CompanyCleaner & {
   companies: { name: string; color_motif: string } | null
 }

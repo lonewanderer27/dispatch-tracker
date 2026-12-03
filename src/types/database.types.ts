@@ -375,6 +375,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"preferred_cleaners": {
+                  Row: {
+                    "cleaner_id": string,"client_id": string,"created_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaner_id": string,"client_id": string,"created_at"?: string,"id"?: string
+                  }
+                  Update: {
+                    "cleaner_id"?: string,"client_id"?: string,"created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "preferred_cleaners_cleaner_id_fkey"
+      columns: ["cleaner_id"]
+isOneToOne: false
+      referencedRelation: "cleaners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "preferred_cleaners_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"preferred_time_zone": string,"role_id": string | null
