@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  JobSaveError,
-  jobSaveErrorMessage,
-} from '@/features/cleaning-jobs/utils/jobSaveError'
+import { JobSaveError, jobSaveErrorMessage } from '@/features/cleaning-jobs/utils/jobSaveError'
 
 describe('jobSaveErrorMessage', () => {
   it('shows the function’s own plain messages as they are', () => {
@@ -38,6 +35,12 @@ describe('jobSaveErrorMessage', () => {
     expect(
       jobSaveErrorMessage(new JobSaveError('new row violates row-level security', '42501')),
     ).toBe('You do not have permission to create cleaning jobs.')
+  })
+
+  it('says "change" for a refused edit', () => {
+    expect(jobSaveErrorMessage(new JobSaveError('x', '42501'), 'change')).toBe(
+      'You do not have permission to change cleaning jobs.',
+    )
   })
 
   it('maps numeric, format and missing-value errors', () => {

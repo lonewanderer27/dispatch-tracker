@@ -27,11 +27,14 @@ function isInternal(message: string): boolean {
  * messages; those are shown as they are. Any other database wording is replaced with a sentence that
  * says what to do.
  */
-export function jobSaveErrorMessage(error: unknown): string {
+export function jobSaveErrorMessage(
+  error: unknown,
+  action: 'create' | 'change' = 'create',
+): string {
   if (!(error instanceof JobSaveError)) return GENERIC
   switch (error.code) {
     case '42501':
-      return 'You do not have permission to create cleaning jobs.'
+      return `You do not have permission to ${action} cleaning jobs.`
     case '22023':
     case '23505':
       return isInternal(error.message) ? CHECK_FORM : error.message
