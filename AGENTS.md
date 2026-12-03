@@ -123,6 +123,7 @@ Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: o
 ## Git
 
 - Branch `main`; work lands via feature branches and PRs. Branch from `main` as `feat/<TICKETS>-<Short-Name>` (or `fix/...`).
+- `main` is protected (ruleset `main-protection`): no direct pushes, PRs need `lint-and-unit` and `db-and-e2e` green, merge commits only. A merge to `main` deploys to UAT after `ci` passes ([0015](docs/architecture/0015-UAT-Deployment.md)). A docs-only PR skips both jobs and still merges.
 - Commit subject: `type(scope): description`. Type and scope lowercase, one space after the colon, imperative description starting lowercase (proper nouns keep capitals), no trailing period, **72 characters or fewer**.
   - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`.
   - Scopes: `web` (`src/`), `db` (`supabase/migrations`, `supabase/seeds/`, `supabase/tests`), `functions` (`supabase/functions/`), `e2e` (`e2e/`), `agents` (`AGENTS.md`), `plans` (`.claude/plans/`).

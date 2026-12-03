@@ -27,7 +27,7 @@ feature branch -> PR -> main -> ci -> UAT (automatic)
 
 `concurrency: deploy-uat` with `cancel-in-progress: false`, so a migration run is never cancelled halfway.
 
-`ci.yml` has two parallel jobs, `lint-and-unit` and `db-and-e2e`. It ignores pushes that only change `.claude/`, `docs/` or `*.md`, so those do not run ci or deploy.
+`ci.yml` has three jobs. `changes` decides whether the app can be affected: "code" means any changed file that is not under `.claude/`, `docs/` or a `*.md` file (an allowlist of what is safe to skip, so a new path defaults to running tests). `lint-and-unit` and `db-and-e2e` run in parallel and only when `changes` says code changed. On pull requests ci always starts, and for a docs-only PR the two heavy jobs show Skipped, which counts as passing for a required check. A push to `main` that only changes docs does not run ci, so it does not deploy either.
 
 ## Configuration
 
@@ -47,6 +47,20 @@ GitHub **environment** `uat` (never repository-level, so `prod` cannot see UAT v
 - UAT has no seed data. The first account is promoted to Super Admin by hand (a new sign-up has no role, see [0001](0001-Role-Based-Access.md)).
 - `db push` does not push auth config. Set the Site URL and Redirect URL in the Supabase dashboard once per project.
 - The workflow file must be on `main` for `workflow_run` and the manual Run button to work.
+- `deploy-uat` only deploys `push` events from this repository (`workflow_run.event == 'push'` and the head repository equals this one). The repo is public, and the `branches: [main]` filter alone would also match a fork PR from a branch named `main`, which would deploy fork code with the UAT secrets.
+
+## Pull request gate
+
+Ruleset `main-protection` (GitHub, Settings, Rules) protects `main`:
+
+- Changes reach `main` only through a pull request, merged with a **merge commit** (squash and rebase are off). Required approvals: 0 while the team is one person. Raise it when there are more.
+- Required status checks: `lint-and-unit` and `db-and-e2e`. Not `changes`. "Require branches to be up to date" is off.
+- Force pushes and deletion are blocked. The bypass list is empty, so nobody pushes straight to `main`. In an emergency, set the ruleset to Disabled, fix, then set it back to Active.
+- Not enabled on purpose: require deployments to succeed (the deploy runs after the merge, so it would lock out every merge), linear history (conflicts with merge commits) and signed commits (agent commits are not signed).
+
+Because merges deploy automatically, a green PR is the only thing between a change and UAT.
+
+Also set on GitHub: the `uat` environment deploys from `main` only, and fork PR workflows need approval from first-time contributors.
 
 ## Supabase CLI 3.4.0 notes
 
