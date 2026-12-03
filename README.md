@@ -29,7 +29,7 @@ Seeded local accounts (local only, never on a hosted project):
 | `user@example.com`       | `user-password-123`       | User        |
 | `superadmin@example.com` | `superadmin-password-123` | Super Admin |
 
-A new sign-up has no role and sees nothing until a Super Admin gives one on the Users page.
+A new sign-up must confirm its email address before it can sign in, and then has no role and sees nothing until a Super Admin gives one on the Users page. Locally the emails are not sent anywhere: read them in Mailpit at http://127.0.0.1:54324.
 
 ## Scripts
 
