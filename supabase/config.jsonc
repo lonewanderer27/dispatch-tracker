@@ -84,7 +84,8 @@
         "./seeds/02_reference_data.sql",
         "./seeds/03_roster.sql",
         "./seeds/04_cleaning_jobs.sql",
-        "./seeds/05_cleaning_job_areas_items.sql"
+        "./seeds/05_cleaning_job_areas_items.sql",
+        "./seeds/06_preferred_cleaners.sql"
       ]
     },
 
