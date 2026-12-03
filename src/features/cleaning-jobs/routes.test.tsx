@@ -25,6 +25,10 @@ vi.mock('@/features/cleaning-jobs/pages/CleaningJobList', () => ({
 vi.mock('@/features/cleaning-jobs/pages/CleaningJobCreate', () => ({
   CleaningJobCreate: () => <h1>Create cleaning job form</h1>,
 }))
+// The edit page reads the Supabase client at import time; this suite only checks routing.
+vi.mock('@/features/cleaning-jobs/pages/CleaningJobEdit', () => ({
+  CleaningJobEdit: () => <h1>Edit cleaning job form</h1>,
+}))
 
 function renderAt(path: string) {
   return render(
