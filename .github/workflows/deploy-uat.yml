@@ -64,7 +64,7 @@ jobs:
         run: supabase db push --remote --yes
 
       - name: Deploy edge functions
-        run: supabase functions deploy
+        run: supabase functions deploy --yes
 
       - name: Build web app with UAT env
         env:
