@@ -11,7 +11,7 @@
 | GitHub environment `uat` with secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and variables `SUPABASE_PROJECT_REF`, `CLOUDFLARE_PAGES_PROJECT`. | GitHub settings |
 | `keepalive.yml`: daily database request so the free UAT project does not pause. Matrix `environment: [uat]`, add `prod` later. | `.github/workflows/keepalive.yml` |
 | Ruleset `main-protection`: PR required, `lint-and-unit` and `db-and-e2e` required, merge commits only, no force push or deletion, no bypass. `ci.yml` has a `changes` job so docs-only PRs skip the heavy jobs. `deploy-uat` ignores fork PRs. | GitHub settings, `ci.yml`, `deploy-uat.yml` |
-| `backup.yml`: nightly dump of UAT, compressed, encrypted with `age`, kept as an artifact for 90 days. Added, waiting for the first run and a manual restore test. | `.github/workflows/backup.yml` |
+| `backup.yml`: nightly dump of UAT, compressed, encrypted with `age`, kept as an artifact for 90 days. First run succeeded and a local restore was tested (see 0015). A restore onto a new hosted project is not tested. | `.github/workflows/backup.yml` |
 | Supabase UAT project, Cloudflare Pages project `dispatch-tracker-uat` (Direct Upload), site `https://dispatch-tracker-uat.pages.dev`. | hosted |
 
 Facts learned while building it (Supabase CLI 3.4.0):
