@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { createCleaningJob } from '@/features/cleaning-jobs/api'
+import { createCleaningJob } from '@/features/cleaning-jobs/api/createCleaningJob'
 import { cleaningJobKeys } from '@/features/cleaning-jobs/utils/cleaningJobKeys'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 import { supabase } from '@/shared/supabase'

@@ -3,7 +3,7 @@ import { useGetIdentity, useInvalidate, type HttpError } from '@refinedev/core'
 import { Edit, useForm, useSelect } from '@refinedev/antd'
 import { Form, Input, Select, message } from 'antd'
 import { useNavigate } from 'react-router'
-import { updateUserProfile } from '@/features/users/api'
+import { updateUserProfile } from '@/features/users/api/updateUserProfile'
 import { supabase } from '@/shared/supabase'
 import type { Tables, UserRow } from '@/types/db'
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchCleanersForCleaningJob } from '@/features/cleaning-jobs/api'
+import { fetchCleanersForCleaningJob } from '@/features/cleaning-jobs/api/fetchCleanersForCleaningJob'
 import { cleaningJobKeys, STALE_TIME_MS } from '@/features/cleaning-jobs/utils/cleaningJobKeys'
 import { supabase } from '@/shared/supabase'
 
