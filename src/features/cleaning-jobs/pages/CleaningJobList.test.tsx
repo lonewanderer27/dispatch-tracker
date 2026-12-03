@@ -1,8 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CleaningJobQuery } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
+import {
+  DEFAULT_QUERY,
+  type CleaningJobQuery,
+} from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
 import type { CleaningJobListRow } from '@/types/db'
 
@@ -54,6 +58,21 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
   }
 }
 
+/** Shows the current URL query so a test can read what the page wrote. */
+function LocationProbe() {
+  return <output data-testid="search">{useLocation().search}</output>
+}
+
+/** The list inside a router, opened at `url`. The list reads its query from the URL. */
+function renderList(url = '/cleaning-jobs') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <CleaningJobList />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+}
+
 function lastQuery(): CleaningJobQuery {
   const call = useCleaningJobs.mock.calls.at(-1) as [CleaningJobQuery, string, boolean]
   return call[0]
@@ -69,7 +88,7 @@ beforeEach(() => {
 
 describe('CleaningJobList', () => {
   it('shows every column, in order', () => {
-    render(<CleaningJobList />)
+    renderList()
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
     expect(headers).toEqual([
       'Assignee',
@@ -87,7 +106,7 @@ describe('CleaningJobList', () => {
   })
 
   it('shows the address as a link that opens Google Maps in a new tab', () => {
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     const link = within(row).getByRole('link', { name: /Open .* in Google Maps/ })
     expect(link).toHaveAttribute(
@@ -104,14 +123,14 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: null,
     })
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(row).getByText('No address')).toBeInTheDocument()
     expect(within(row).queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('shows a job with its cleaners, types, date in the chosen zone and rate in CAD', () => {
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(row).getByText('Zed')).toBeInTheDocument()
     expect(within(row).queryByText('Zed Adams')).not.toBeInTheDocument()
@@ -125,7 +144,7 @@ describe('CleaningJobList', () => {
   })
 
   it('shows Company, Status and each Cleaning Type as a pill in its colour, text kept', () => {
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag', 'ant-tag-geekblue')
     expect(within(row).getByText('Booked')).toHaveClass('ant-tag', 'ant-tag-blue')
@@ -148,7 +167,7 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: null,
     })
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag-default')
     expect(within(row).getByText('The Tidy Team')).not.toHaveClass('ant-tag-pink')
@@ -157,7 +176,7 @@ describe('CleaningJobList', () => {
   })
 
   it('shows only the first name of a cleaner and the full name on hover', async () => {
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     const pill = within(row).getByText('Zed')
     expect(pill).toHaveAccessibleName('Zed Adams')
@@ -171,7 +190,7 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: null,
     })
-    render(<CleaningJobList />)
+    renderList()
     expect(screen.getByText('Unassigned')).toBeInTheDocument()
   })
 
@@ -193,7 +212,7 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: null,
     })
-    render(<CleaningJobList />)
+    renderList()
     const row = screen.getByRole('row', { name: /Single Feedback/ })
     expect(within(row).getByText('Very good')).toBeInTheDocument()
     expect(within(row).queryByRole('button', { name: /view all/i })).not.toBeInTheDocument()
@@ -216,7 +235,7 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: null,
     })
-    render(<CleaningJobList />)
+    renderList()
     expect(screen.getByText('avg of 2')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'View all (2)' }))
     expect(screen.getByText('Feedback for Xavier Ashby')).toBeInTheDocument()
@@ -225,7 +244,7 @@ describe('CleaningJobList', () => {
   })
 
   it('asks for the newest jobs first with the default query and the saved time zone', () => {
-    render(<CleaningJobList />)
+    renderList()
     expect(lastQuery()).toMatchObject({
       sortBy: 'schedule',
       sortDir: 'desc',
@@ -238,7 +257,7 @@ describe('CleaningJobList', () => {
   })
 
   it('sorts by Status in life-cycle order, then the reverse, then back to the default', async () => {
-    render(<CleaningJobList />)
+    renderList()
     const header = screen.getByRole('columnheader', { name: 'Status' })
     await userEvent.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'status', sortDir: 'asc', page: 1 })
@@ -249,7 +268,7 @@ describe('CleaningJobList', () => {
   })
 
   it('sorts by a column and returns to page 1', async () => {
-    render(<CleaningJobList />)
+    renderList()
     await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'client', sortDir: 'asc', page: 1 })
     await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
@@ -259,7 +278,7 @@ describe('CleaningJobList', () => {
   })
 
   it('flips the Scheduled Date order on every click, starting from newest first', async () => {
-    render(<CleaningJobList />)
+    renderList()
     const header = screen.getByRole('columnheader', { name: 'Scheduled Date' })
     await userEvent.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'asc', page: 1 })
@@ -270,7 +289,7 @@ describe('CleaningJobList', () => {
   })
 
   it('returns to newest first when another sort is switched back to Scheduled Date', async () => {
-    render(<CleaningJobList />)
+    renderList()
     await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'client', sortDir: 'asc' })
     await userEvent.click(screen.getByRole('columnheader', { name: 'Scheduled Date' }))
@@ -278,7 +297,7 @@ describe('CleaningJobList', () => {
   })
 
   it('does not offer sorting on feedback', () => {
-    render(<CleaningJobList />)
+    renderList()
     expect(screen.getByRole('columnheader', { name: 'Feedback' })).not.toHaveClass(
       'ant-table-column-has-sorters',
     )
@@ -291,7 +310,7 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: null,
     }))
-    render(<CleaningJobList />)
+    renderList()
     await userEvent.click(screen.getByText('Next month'))
     expect(lastQuery().filters.dateRange).toBe('next_month')
     expect(screen.getByText('No jobs match these filters')).toBeInTheDocument()
@@ -306,13 +325,56 @@ describe('CleaningJobList', () => {
       isFetching: false,
       error: new Error('denied'),
     })
-    render(<CleaningJobList />)
+    renderList()
     expect(screen.getByText('denied')).toBeInTheDocument()
   })
 
   it('has no time zone picker, only a caption naming the zone', () => {
-    render(<CleaningJobList />)
+    renderList()
     expect(screen.queryByTestId('time-zone-select')).not.toBeInTheDocument()
     expect(screen.getByText('Times in UTC')).toBeInTheDocument()
   })
+
+  it('reads the filters, sort, page and page size from the URL', () => {
+    renderList(
+      '/cleaning-jobs?range=current_week&status=10000000-0000-0000-0000-000000000004' +
+        '&sort=client&dir=asc&page=2&size=25',
+    )
+    const query = lastQuery()
+    expect(query.filters.dateRange).toBe('current_week')
+    expect(query.filters.cleaningStatusIds).toEqual(['10000000-0000-0000-0000-000000000004'])
+    expect(query.sortBy).toBe('client')
+    expect(query.sortDir).toBe('asc')
+    expect(query.page).toBe(2)
+    expect(query.pageSize).toBe(25)
+  })
+
+  it('uses the default list and keeps the URL clean when there is no query', () => {
+    renderList()
+    expect(lastQuery()).toEqual(DEFAULT_QUERY)
+    expect(screen.getByTestId('search').textContent).toBe('')
+  })
+
+  it('ignores a bad URL value instead of failing', () => {
+    renderList('/cleaning-jobs?page=abc&size=7&sort=foo&status=nope')
+    expect(lastQuery()).toEqual(DEFAULT_QUERY)
+  })
+
+  it('writes a sort click to the URL', async () => {
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('columnheader', { name: 'Client Name' }))
+    expect(screen.getByTestId('search')).toHaveTextContent('?sort=client&dir=asc')
+    expect(lastQuery().sortBy).toBe('client')
+  })
+
+  it('writes a feedback search to the URL and goes back to page 1', async () => {
+    const user = userEvent.setup()
+    renderList('/cleaning-jobs?page=3')
+    await user.type(screen.getByLabelText('Search feedback'), 'oven{Enter}')
+    expect(screen.getByTestId('search')).toHaveTextContent('?q=oven')
+    expect(lastQuery().filters.feedbackSearch).toBe('oven')
+    expect(lastQuery().page).toBe(1)
+  })
 })
+
