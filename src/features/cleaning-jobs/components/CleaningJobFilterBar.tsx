@@ -29,7 +29,7 @@ import {
   buildFilterChips,
   countPanelFilters,
   ratingLabel,
-} from '@/features/cleaning-jobs/filterChips'
+} from '@/features/cleaning-jobs/utils/filterChips'
 import type { Cleaner, CleaningStatus, CleaningType, Client, Company } from '@/types/db'
 
 interface Props {
@@ -72,7 +72,7 @@ const RATING_OPTIONS = [5, 4, 3, 2, 1, 0].map((n) => ({
 function toOptions<T extends { id: string; sort_order?: number }>(
   rows: T[],
   label: (row: T) => string,
-  sortByOrder?: boolean
+  sortByOrder?: boolean,
 ): Option[] {
   return rows
     .map((row) => ({ value: row.id, label: label(row) }))

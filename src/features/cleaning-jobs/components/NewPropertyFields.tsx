@@ -5,7 +5,7 @@ import {
   FIELD_COL,
   newPropertyMapUrl,
   type NewPropertyValues,
-} from '@/features/cleaning-jobs/createJobForm'
+} from '@/features/cleaning-jobs/utils/createJobForm'
 import type { Tables } from '@/types/db'
 
 /**

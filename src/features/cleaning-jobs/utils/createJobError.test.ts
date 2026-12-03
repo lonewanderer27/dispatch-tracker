@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CreateJobError, createJobErrorMessage } from '@/features/cleaning-jobs/createJobError'
+import {
+  CreateJobError,
+  createJobErrorMessage,
+} from '@/features/cleaning-jobs/utils/createJobError'
 
 describe('createJobErrorMessage', () => {
   it('shows the function’s own plain messages as they are', () => {

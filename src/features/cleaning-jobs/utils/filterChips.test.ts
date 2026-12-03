@@ -5,7 +5,7 @@ import {
   countPanelFilters,
   ratingLabel,
   type FilterLookups,
-} from '@/features/cleaning-jobs/filterChips'
+} from '@/features/cleaning-jobs/utils/filterChips'
 
 const LOOKUPS: FilterLookups = {
   cleaners: new Map([['cl-1', 'Ana Cruz']]),

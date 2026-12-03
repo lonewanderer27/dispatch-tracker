@@ -9,7 +9,7 @@ import {
   fetchCompleteAddress,
   type CleaningJobQuery,
 } from '@/features/cleaning-jobs/api'
-import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/createJobPayload'
+import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
 import { supabase } from '@/shared/supabase'
 
 /** Cached results stay fresh for 30 seconds, then refresh in the background when used again. */

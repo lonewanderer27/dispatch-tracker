@@ -1,6 +1,6 @@
 import { useList } from '@refinedev/core'
 import { Grid, Transfer } from 'antd'
-import { cleanerLabel } from '@/features/cleaning-jobs/createJobForm'
+import { cleanerLabel } from '@/features/cleaning-jobs/utils/createJobForm'
 import { compareCleaners } from '@/shared/cleaner/cleanerOrder'
 import type { Cleaner } from '@/types/db'
 import './CleanerAssignment.css'
