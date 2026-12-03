@@ -12,8 +12,10 @@ vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('@refinedev/core', () => ({ useList: () => ({ result: { data: [] } }) }))
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
   useCleaningJobs: (...args: unknown[]) => useCleaningJobs(...args) as unknown,
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
   useClientFeedbacks: () => ({
     data: [
       { id: 'f2', rating: 3, feedback: 'Missed the oven', created_at: '2026-12-06T10:00:00+00:00' },

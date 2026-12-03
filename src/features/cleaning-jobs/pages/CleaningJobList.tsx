@@ -21,7 +21,7 @@ import {
   type CleaningJobSortKey,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { firstName } from '@/features/cleaning-jobs/utils/cleanerName'
-import { useCleaningJobs } from '@/features/cleaning-jobs/hooks'
+import { useCleaningJobs } from '@/features/cleaning-jobs/hooks/useCleaningJobs'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import '@/features/cleaning-jobs/pages/CleaningJobList.css'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'

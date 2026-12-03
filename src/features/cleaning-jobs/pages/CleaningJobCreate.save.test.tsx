@@ -101,7 +101,7 @@ vi.mock('@refinedev/core', () => ({
     }
   },
 }))
-vi.mock('@/features/cleaning-jobs/hooks', () => ({
+vi.mock('@/features/cleaning-jobs/hooks/useCreateCleaningJob', () => ({
   useCreateCleaningJob: () => useCreateCleaningJob() as unknown,
 }))
 vi.mock('react-router', () => ({ useNavigate: () => navigate }))

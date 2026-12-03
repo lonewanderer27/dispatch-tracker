@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks/useCreateCleaningJob'
 import type { CreateCleaningJobPayload } from '@/features/cleaning-jobs/utils/createJobPayload'
-import { useCreateCleaningJob } from '@/features/cleaning-jobs/hooks'
 
 const rpc = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 
