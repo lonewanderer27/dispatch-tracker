@@ -85,6 +85,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Look: [0010 The Tidy Team branding](docs/architecture/0010-Branding.md). Tests: [0012 E2E test scope](docs/architecture/0012-E2E-Test-Scope.md).
 - Lists: [0014 List state in the URL](docs/architecture/0014-List-State-In-URL.md).
 - Deployment: [0015 UAT deployment](docs/architecture/0015-UAT-Deployment.md). A merge to `main` deploys to UAT after `ci` passes.
+- Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md).
 
 ## Adding a table
 
@@ -95,7 +96,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 5. Feature: create `src/features/<table>/` as described in Conventions, using `useTable`, `useForm` and `useShow` with `Tables<'<table>'>`, and a `routes.tsx` that exports a `FeatureModule` (follow `src/features/areas/routes.tsx`). Add it to the `features` array in `src/app/features.ts`; its position there is its place in the sidebar.
 6. Run `pnpm test:all`.
 
-Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: only a Super Admin changes it, from the Users page. Admin can modify every dispatch table but not `roles` or `app_permissions`; only Super Admin can modify those two. A new sign-up has **no role** and sees nothing until a Super Admin gives one (see [0001](docs/architecture/0001-Role-Based-Access.md)). Anonymous sign-in is off.
+Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: only a Super Admin changes it, from the Users page. Admin can modify every dispatch table but not `roles` or `app_permissions`; only Super Admin can modify those two. A new sign-up must first confirm its email address ([0016](docs/architecture/0016-Email-Confirmation.md)), and then has **no role** and sees nothing until a Super Admin gives one (see [0001](docs/architecture/0001-Role-Based-Access.md)). Anonymous sign-in is off.
 
 ## E2E Test Convention
 

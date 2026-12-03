@@ -44,7 +44,9 @@ The GitHub **environment** `uat` holds everything. Add each item under Settings,
 
 Also, once per project:
 
-- Supabase, Authentication, URL Configuration: set the Site URL and the Redirect URL to the site address. `db push` does not push auth settings.
+- Supabase, Authentication, URL Configuration: set the Site URL and the Redirect URL to the site address (the confirmation link returns there). `db push` does not push auth settings.
+- Supabase, Authentication, Sign In / Providers, Email: **Confirm email** is on for UAT. The emails use Supabase's default subject and body until custom SMTP and the template are in place (next bullet). The built-in mailer cannot send the branded template (see [0016](architecture/0016-Email-Confirmation.md), "Who sends the email").
+- Supabase, Authentication, Email Templates, Confirm sign up: paste the subject and the HTML from `supabase/templates/confirmation.html`. Only takes effect with a custom SMTP sender, not the built-in one (see "Auth emails"). Email templates are not pushed either; paste again whenever the file changes.
 - Cloudflare: create a **Pages** project with Direct Upload (the address ends in `.pages.dev`). A `.workers.dev` project is a Worker and does not work with this workflow.
 - Sign up on the site, then give your account Super Admin in the Supabase SQL editor (a new sign-up has no role):
 
@@ -66,6 +68,15 @@ age-keygen -o uat-backup.key   # age 1.4 makes a post-quantum key (age1pq1...) b
 - Only the `age1pq1...` public key goes into GitHub.
 - The workflow builds `age` v1.4.0 itself. Ubuntu's own `age` cannot read this key type.
 - Use a separate key pair for each environment.
+
+## Auth emails (sign-up confirmation)
+
+Sign-up sends an email. Locally it lands in Mailpit (http://127.0.0.1:54324). On UAT it goes out through **Supabase's built-in mailer**, which cannot carry the branded template. Sender decision pending: custom SMTP or the unbranded template. Planned (TODO): custom SMTP through the Hostinger mail server, once the main landing page (hosting and email on Hostinger) is done. Until then, **Confirm email** stays on and the emails are unbranded (Supabase's default). The reasons are in [0016](architecture/0016-Email-Confirmation.md).
+
+- A new sign-up must click the link in the confirmation email before it can sign in. Confirming does not give a role: a Super Admin does that on the Users page.
+- The look of the email is the file `supabase/templates/confirmation.html`. Locally it is used automatically. On UAT it is **not** used while the built-in sender is in place: Supabase ignores custom templates for free-tier projects created on or after 3 June 2026. Once custom SMTP is set up, paste the subject and HTML into Authentication, Email Templates, Confirm sign up, and paste again whenever the file changes.
+- The built-in mailer is meant for light use. It has a low hourly cap, sends from a Supabase address (check spam) and may deliver only to members of the Supabase organisation. If someone says no email came: check spam, wait an hour, check they are a member of the organisation. If it keeps failing, set up custom SMTP in the dashboard (Authentication, SMTP Settings) and note it here.
+- Test with a real mailbox you own. The email journey e2e test (`e2e/auth.spec.ts`) only runs against the local stack.
 
 ## Backups
 
@@ -116,6 +127,8 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
 | Secret is empty in a job                                     | it was added at repository level, or to the wrong environment                                |
 | Site shows a blank page after deploy                         | the build used the wrong `SUPABASE_PROJECT_REF` or `SUPABASE_ANON_KEY`                       |
 | `keepalive` fails with 5xx                                   | the project is paused. Restore it in the Supabase dashboard.                                 |
+| Sign-in says "Email not confirmed"                           | the person has not clicked the confirmation link. Check spam, or see "Auth emails".          |
+| No confirmation email arrives                                | see "Auth emails": spam, hourly cap, organisation membership of the recipient                |
 | Restore: `column ... does not exist` in an `auth` table      | the dump is from an older backup. See "Restoring a backup".                                  |
 
 ## Not built yet
