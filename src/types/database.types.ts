@@ -395,6 +395,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invoices": {
+                  Row: {
+                    "cleaning_job_id": string,"client_id": string,"data": NonNullable<Json>,"description": string | null,"id": string,"invoice_status_id": string,"invoice_template_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaning_job_id": string,"client_id": string,"data"?: NonNullable<Json>,"description"?: string | null,"id"?: string,"invoice_status_id"?: string,"invoice_template_id": string
+                  }
+                  Update: {
+                    "cleaning_job_id"?: string,"client_id"?: string,"data"?: NonNullable<Json>,"description"?: string | null,"id"?: string,"invoice_status_id"?: string,"invoice_template_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_cleaning_job_id_fkey"
+      columns: ["cleaning_job_id"]
+isOneToOne: false
+      referencedRelation: "cleaning_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_invoice_status_id_fkey"
+      columns: ["invoice_status_id"]
+isOneToOne: false
+      referencedRelation: "invoice_statuses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_invoice_template_id_fkey"
+      columns: ["invoice_template_id"]
+isOneToOne: false
+      referencedRelation: "invoice_templates"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "description": string | null,"id": string,"name": string
