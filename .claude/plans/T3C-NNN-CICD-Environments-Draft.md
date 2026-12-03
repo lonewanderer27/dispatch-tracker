@@ -11,6 +11,7 @@
 | GitHub environment `uat` with secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and variables `SUPABASE_PROJECT_REF`, `CLOUDFLARE_PAGES_PROJECT`. | GitHub settings |
 | `keepalive.yml`: daily database request so the free UAT project does not pause. Matrix `environment: [uat]`, add `prod` later. | `.github/workflows/keepalive.yml` |
 | Ruleset `main-protection`: PR required, `lint-and-unit` and `db-and-e2e` required, merge commits only, no force push or deletion, no bypass. `ci.yml` has a `changes` job so docs-only PRs skip the heavy jobs. `deploy-uat` ignores fork PRs. | GitHub settings, `ci.yml`, `deploy-uat.yml` |
+| `backup.yml`: nightly dump of UAT, compressed, encrypted with `age`, kept as an artifact for 90 days. Added, waiting for the first run and a manual restore test. | `.github/workflows/backup.yml` |
 | Supabase UAT project, Cloudflare Pages project `dispatch-tracker-uat` (Direct Upload), site `https://dispatch-tracker-uat.pages.dev`. | hosted |
 
 Facts learned while building it (Supabase CLI 3.4.0):
@@ -29,7 +30,7 @@ Facts learned while building it (Supabase CLI 3.4.0):
 1. Create the Supabase `prod` project, the Cloudflare Pages project `dispatch-tracker-prod` and the GitHub environment `prod`. Same secret and variable names as `uat`, different values. Separate tokens named `prod-deploy-github-actions` (never reuse the UAT ones). Consider a separate Supabase organization, because access tokens are account-wide.
 2. On the `prod` environment: required reviewers (free, the repo is public) and a deployment rule limited to `v*` tags.
 3. Write `deploy-prod.yml`: trigger on a `v*` tag, run from a commit already on UAT, back up first (dump prod), print pending migrations, then the same steps as UAT with `environment: prod`.
-4. Backups: `backup.yml` (nightly dump, encrypt, upload to R2), restore test. Free tier has no automated backups.
+4. Backups for prod: `backup.yml` exists for UAT only (workflow artifacts, 90 days). Prod needs a private store, because artifacts on a public repo are downloadable. Add a tested restore procedure.
 5. Add `prod` to the `keepalive.yml` matrix.
 6. Set the prod auth Site URL and Redirect URL, and bootstrap the first Super Admin by hand.
 7. Optional: Playwright smoke test against UAT, post-deploy health check, Slack notification, Dependabot.
@@ -69,7 +70,7 @@ Single trunk. **UAT is a stage, not a branch**: there is no `uat` branch.
 - Environments: local (Docker), UAT (free Supabase project), prod (free Supabase project).
 - Free tiers only. No Supabase paid plan, so **no automated backups and no PITR**: we back up ourselves.
 - Frontend host: **Cloudflare Pages** (free, commercial use allowed). Not Vercel Hobby (non-commercial only). Netlify free is the fallback.
-- Backup storage: **Cloudflare R2** free tier (10 GB), encrypted before upload.
+- Backup storage: **GitHub Actions artifacts** (90 days max on a public repo), encrypted with `age` before upload. Cloudflare R2 was dropped because it needs a payment method. Not suitable for prod data.
 - Schema changes are new migration files only. Never edit UAT or prod through the dashboard.
 - Migrations are forward-only, small, one concern each. Use expand/contract (add nullable, deploy app, backfill, constrain later). Never drop or rename something the running app still uses.
 - UAT never receives prod data (privacy).
@@ -94,7 +95,7 @@ Single trunk. **UAT is a stage, not a branch**: there is no `uat` branch.
 |---|---|---|
 | `deploy-uat.yml` | push to the trunk, after `check` passes | link UAT project, `supabase db push`, deploy edge functions, set secrets, build with UAT env, deploy to Cloudflare Pages, run a small Playwright smoke test. `concurrency: group: deploy-uat`, `cancel-in-progress: false`. |
 | `deploy-prod.yml` | `v*` tag (or manual approval, see open questions) | dump prod first, `supabase db push --dry-run` and print pending migrations in the job summary, then the same steps as UAT with prod credentials. |
-| `backup.yml` | nightly cron | `supabase db dump` for schema, data and roles from prod, encrypt (for example `age`), upload to R2, keep about 14 daily and 8 weekly, fail loudly and notify on failure or a tiny file. |
+| `backup.yml` | nightly cron | `supabase db dump` for schema, data and roles from prod, encrypt with `age`, upload as an artifact. UAT version implemented: 90 days, fails on a tiny dump. Prod needs a private store first. |
 | `keepalive.yml` | cron every ~3 days | cheap request to UAT and prod so the free projects do not pause after about 7 days of inactivity. |
 | restore test | monthly (manual or cron) | restore the latest backup into **local** Supabase and confirm it works. |
 
@@ -125,7 +126,7 @@ Notes:
 
 0. ~~Which branch is the trunk?~~ **Resolved: `main`** (GitHub default, `ci` and `deploy-uat` trigger on it).
 1. ~~Private or public repo?~~ **Resolved: public**, so required reviewers on an Environment are free.
-2. ~~Is a Cloudflare account acceptable?~~ **Resolved for Pages** (a separate account exists). R2 for backups is not yet confirmed.
+2. ~~Is a Cloudflare account acceptable?~~ **Resolved for Pages** (a separate account exists). R2 for backups was dropped (payment method needed).
 3. Prod trigger: `v*` tag, a manual approval, or both. **Still open.** With a public repo both are possible. The tag plus required reviewers on `prod` is the recommended default.
 4. Should prod live in a separate Supabase organization, to isolate the account-wide access token? **Open.**
 
