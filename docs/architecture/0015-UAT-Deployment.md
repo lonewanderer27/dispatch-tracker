@@ -54,4 +54,8 @@ GitHub **environment** `uat` (never repository-level, so `prod` cannot see UAT v
 
 ## Not covered yet
 
-Prod deploy, backups (the free Supabase tier has none), keep-alive for paused free projects, a Playwright smoke test on UAT, notifications. See the plan for the list.
+Prod deploy, backups (the free Supabase tier has none), a Playwright smoke test on UAT, notifications. See the plan for the list.
+
+## Keep-alive
+
+`.github/workflows/keepalive.yml` sends one database request a day through the API, because free Supabase projects pause after about 7 days without activity. A paused or unreachable project fails the job, and GitHub emails the failure. Add `prod` to its matrix when that project exists.
