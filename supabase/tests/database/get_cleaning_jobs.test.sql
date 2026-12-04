@@ -174,7 +174,7 @@ select results_eq(
   $$select client_name, company_name, status_name, address, cleaners, cleaning_types, (select jsonb_agg(e - 'created_at') from jsonb_array_elements(feedbacks) e), avg_rating, rate from public.get_cleaning_jobs(p_client_ids => array['c1000000-0000-0000-0000-000000000001']::uuid[], p_ratings => array[3])$$,
   $$values ('Xavier', 'Alpha Co', 'Booked', '1 Test St, Edmonton, AB, T5J 0N3, CA',
     '[{"cleaner_id": "c2000000-0000-0000-0000-000000000002", "full_name": "Amy Brown"}, {"cleaner_id": "c2000000-0000-0000-0000-000000000001", "full_name": "Zed Adams"}]'::jsonb,
-    '[{"name": "Test Deep", "color": "gold"}, {"name": "Test Move-Out", "color": "default"}]'::jsonb,
+    '[{"id": "c4000000-0000-0000-0000-000000000001", "name": "Test Deep", "color": "gold"}, {"id": "c4000000-0000-0000-0000-000000000002", "name": "Test Move-Out", "color": "default"}]'::jsonb,
     '[{"rating": 3, "feedback": "Missed oven"}, {"rating": 5, "feedback": "Great clean"}]'::jsonb,
     4.0::numeric, 50.00::numeric)$$,
   'a row carries every display column, with the feedback newest first'
@@ -184,8 +184,8 @@ select results_eq(
   $$select id, company_color, status_color, cleaning_types from public.get_cleaning_jobs()$$,
   $$values
     ('c3000000-0000-0000-0000-000000000003'::uuid, 'red', 'blue', '[]'::jsonb),
-    ('c3000000-0000-0000-0000-000000000002'::uuid, 'default', 'blue', '[{"name": "Test Move-Out", "color": "default"}]'::jsonb),
-    ('c3000000-0000-0000-0000-000000000001'::uuid, 'red', 'blue', '[{"name": "Test Deep", "color": "gold"}, {"name": "Test Move-Out", "color": "default"}]'::jsonb)$$,
+    ('c3000000-0000-0000-0000-000000000002'::uuid, 'default', 'blue', '[{"id": "c4000000-0000-0000-0000-000000000002", "name": "Test Move-Out", "color": "default"}]'::jsonb),
+    ('c3000000-0000-0000-0000-000000000001'::uuid, 'red', 'blue', '[{"id": "c4000000-0000-0000-0000-000000000001", "name": "Test Deep", "color": "gold"}, {"id": "c4000000-0000-0000-0000-000000000002", "name": "Test Move-Out", "color": "default"}]'::jsonb)$$,
   'each row carries the colour of its company, its status and each cleaning type'
 );
 reset role;
