@@ -6,8 +6,64 @@ interface Credentials {
   password: string
 }
 
+/**
+ * How long a signed-in user's identity (id, name, role) is reused. Access checks ask for it on every
+ * button of a list, so it must not cost a request each time. A role change shows after this delay.
+ */
+const IDENTITY_TTL_MS = 30_000
+
+let identityCache: { until: number; promise: Promise<IdentityInfo | null> } | null = null
+
+/** Forgets the cached identity, so the next check reads it again (on sign-in and sign-out). */
+export function clearIdentityCache() {
+  identityCache = null
+}
+
+export interface IdentityInfo {
+  id: string
+  email: string | undefined
+  name: string | undefined
+  role: string | null
+  roleId: string | null
+}
+
+function cachedIdentity(): Promise<IdentityInfo | null> {
+  const now = Date.now()
+  if (identityCache && identityCache.until > now) return identityCache.promise
+  const promise = loadIdentity()
+  identityCache = { until: now + IDENTITY_TTL_MS, promise }
+  // A failed lookup is not kept: the next check asks again.
+  promise.catch(() => {
+    identityCache = null
+  })
+  return promise
+}
+
+async function loadIdentity(): Promise<IdentityInfo | null> {
+  const { data: userData } = await supabase.auth.getUser()
+  const user = userData.user
+  if (!user) return null
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('display_name, role_id, roles(name)')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const displayName = profile?.display_name.trim() ?? ''
+  return {
+    id: user.id,
+    email: user.email,
+    name: displayName === '' ? user.email : displayName,
+    // No role (a new sign-up, or a profile that did not load) stays "no role": it never falls back to User.
+    role: profile?.roles?.name ?? null,
+    roleId: profile?.role_id ?? null,
+  }
+}
+
 export const authProvider = {
   login: async ({ email, password }: Credentials) => {
+    clearIdentityCache()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       return { success: false, error: { name: 'Login failed', message: error.message } }
@@ -66,6 +122,7 @@ export const authProvider = {
   },
 
   logout: async () => {
+    clearIdentityCache()
     const { error } = await supabase.auth.signOut()
     if (error) {
       return { success: false, error: { name: 'Logout failed', message: error.message } }
@@ -84,27 +141,7 @@ export const authProvider = {
     }
   },
 
-  getIdentity: async () => {
-    const { data: userData } = await supabase.auth.getUser()
-    const user = userData.user
-    if (!user) return null
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('display_name, role_id, roles(name)')
-      .eq('id', user.id)
-      .maybeSingle()
-
-    const displayName = profile?.display_name.trim() ?? ''
-    return {
-      id: user.id,
-      email: user.email,
-      name: displayName === '' ? user.email : displayName,
-      // No role (a new sign-up, or a profile that did not load) stays "no role": it never falls back to User.
-      role: profile?.roles?.name ?? null,
-      roleId: profile?.role_id ?? null,
-    }
-  },
+  getIdentity: () => cachedIdentity(),
 
   onError: (error) => {
     const raw = (error as { statusCode?: unknown }).statusCode

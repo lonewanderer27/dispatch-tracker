@@ -23,10 +23,11 @@ vi.mock('@/shared/supabase', () => ({
 }))
 
 // Imported after the mock is registered.
-const { authProvider } = await import('@/app/providers/authProvider')
+const { authProvider, clearIdentityCache } = await import('@/app/providers/authProvider')
 
 describe('authProvider', () => {
   beforeEach(() => {
+    clearIdentityCache()
     vi.clearAllMocks()
   })
 
