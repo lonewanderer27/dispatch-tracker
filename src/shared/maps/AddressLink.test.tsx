@@ -38,4 +38,11 @@ describe('AddressLink', () => {
     expect(screen.getByText('No address')).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
+
+  it('says what a click does when the address is hovered', async () => {
+    const user = userEvent.setup()
+    render(<AddressLink address={ADDRESS} />)
+    await user.hover(screen.getByRole('link', { name: `Open ${ADDRESS} in Google Maps` }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Click to view in Google Maps')
+  })
 })
