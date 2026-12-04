@@ -24,7 +24,7 @@ export async function fetchCleaningJobs(
     p_cleaning_type_ids: filters.cleaningTypeIds.length > 0 ? filters.cleaningTypeIds : undefined,
     p_cleaning_status_ids:
       filters.cleaningStatusIds.length > 0 ? filters.cleaningStatusIds : undefined,
-    p_feedback_search: filters.search.trim() === '' ? undefined : filters.search,
+    p_search: filters.search.trim() === '' ? undefined : filters.search,
     p_ratings: filters.ratings.length > 0 ? filters.ratings : undefined,
     p_date_range: filters.dateRange === 'all' ? undefined : filters.dateRange,
     p_date_from: filters.dateRange === 'custom' ? (filters.dateFrom ?? undefined) : undefined,
