@@ -46,7 +46,7 @@ to follow in a demo.
   output is committed.
 - `17_cleaning_job_areas.sql` and `18_cleaning_job_items.sql` fill `cleaning_job_areas` and
   `cleaning_job_items`. Areas follow
-  the cleaning type of each job (Regular, Deep, Move-In, Move-Out, Construction, Diamond Cleaning),
+  the cleaning type of each job (Regular, Deep, Move-In, Move-Out, Construction),
   with Kitchen and Bathroom as priorities on the thorough cleans, plus the Basement where the notes
   ask for it. Items are the ones named in the notes (oven, fridge, cabinets, windows, baseboards,
   walls, carpet) and are flagged as priorities. The areas are typical for the type, not copied from
