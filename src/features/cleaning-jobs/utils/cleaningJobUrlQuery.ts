@@ -20,6 +20,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'status',
   'cleaning_type',
   'rating',
+  'rate',
 ]
 const DATE_RANGE_KEYS = Object.keys(DATE_RANGE_LABELS) as DateRangeKey[]
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -67,7 +68,7 @@ export function parseQuery(params: URLSearchParams): CleaningJobQuery {
     clientIds: readList(params, 'client', isUuid),
     cleaningTypeIds: readList(params, 'type', isUuid),
     cleaningStatusIds: readList(params, 'status', isUuid),
-    feedbackSearch: params.get('q') ?? '',
+    search: params.get('q') ?? '',
     ratings: readList(params, 'rating', isRating).map(Number),
     dateRange,
     dateFrom: dateRange === 'custom' ? readDay(params, 'from') : null,
@@ -91,7 +92,7 @@ export function serializeQuery(query: CleaningJobQuery): URLSearchParams {
     if (filters.dateFrom) params.set('from', filters.dateFrom)
     if (filters.dateTo) params.set('to', filters.dateTo)
   }
-  if (filters.feedbackSearch.trim() !== '') params.set('q', filters.feedbackSearch.trim())
+  if (filters.search.trim() !== '') params.set('q', filters.search.trim())
   for (const { field, param } of ID_PARAMS) writeList(params, param, filters[field])
   writeList(params, 'rating', filters.ratings.map(String))
   if (query.sortBy !== DEFAULT_QUERY.sortBy) params.set('sort', query.sortBy)

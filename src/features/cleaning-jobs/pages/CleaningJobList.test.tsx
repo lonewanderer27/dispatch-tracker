@@ -387,7 +387,7 @@ describe('CleaningJobList', () => {
     renderList('/cleaning-jobs?page=3')
     await user.type(screen.getByLabelText('Search feedback'), 'oven{Enter}')
     expect(screen.getByTestId('search')).toHaveTextContent('?q=oven')
-    expect(lastQuery().filters.feedbackSearch).toBe('oven')
+    expect(lastQuery().filters.search).toBe('oven')
     expect(lastQuery().page).toBe(1)
   })
 })

@@ -28,7 +28,7 @@ describe('parseQuery', () => {
         dateRange: 'custom',
         dateFrom: '2026-11-01',
         dateTo: '2026-11-30',
-        feedbackSearch: 'oven',
+        search: 'oven',
         cleaningStatusIds: [DONE, BOOKED],
         ratings: [5, 4],
       },
@@ -49,6 +49,13 @@ describe('parseQuery', () => {
 
   it('drops bad ids and duplicates but keeps the good ones', () => {
     expect(parse(`status=nope,${DONE},${DONE},,1234`).filters.cleaningStatusIds).toEqual([DONE])
+  })
+
+  it('reads and writes the rate sort', () => {
+    const query = parse('sort=rate&dir=asc')
+    expect(query.sortBy).toBe('rate')
+    expect(query.sortDir).toBe('asc')
+    expect(serializeQuery(query).toString()).toBe('sort=rate&dir=asc')
   })
 
   it('falls back to the default for a bad range, sort, direction, page and size', () => {
@@ -89,7 +96,7 @@ describe('serializeQuery', () => {
         dateRange: 'custom',
         dateFrom: '2026-11-01',
         dateTo: null,
-        feedbackSearch: '  oven ',
+        search: '  oven ',
         cleaningStatusIds: [DONE],
         ratings: [5],
       },

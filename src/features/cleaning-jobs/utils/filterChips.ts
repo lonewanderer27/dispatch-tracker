@@ -59,11 +59,11 @@ export function buildFilterChips(
       next: { ...filters, dateRange: 'all', dateFrom: null, dateTo: null },
     })
   }
-  if (filters.feedbackSearch.trim() !== '') {
+  if (filters.search.trim() !== '') {
     chips.push({
-      key: 'feedbackSearch',
-      label: `Feedback: "${filters.feedbackSearch.trim()}"`,
-      next: { ...filters, feedbackSearch: '' },
+      key: 'search',
+      label: `Feedback: "${filters.search.trim()}"`,
+      next: { ...filters, search: '' },
     })
   }
   for (const { field, title, lookup } of ID_FILTERS) {

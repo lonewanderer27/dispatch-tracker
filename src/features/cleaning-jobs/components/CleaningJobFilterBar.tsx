@@ -211,10 +211,10 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
           allowClear
           placeholder="Search feedback, press Enter"
           style={{ width: 280, maxWidth: '100%' }}
-          defaultValue={value.feedbackSearch}
-          key={value.feedbackSearch}
-          onSearch={(feedbackSearch) => {
-            onChange({ ...value, feedbackSearch })
+          defaultValue={value.search}
+          key={value.search}
+          onSearch={(search) => {
+            onChange({ ...value, search })
           }}
         />
         <Badge count={panelCount} size="small">

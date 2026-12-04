@@ -1,5 +1,11 @@
 // The Cleaning Jobs list's filter and query model. Pure data: no database calls.
-export type CleaningJobSortKey = 'schedule' | 'client' | 'status' | 'cleaning_type' | 'rating'
+export type CleaningJobSortKey =
+  | 'schedule'
+  | 'client'
+  | 'status'
+  | 'cleaning_type'
+  | 'rating'
+  | 'rate'
 type SortDirection = 'asc' | 'desc'
 export type DateRangeKey =
   | 'all'
@@ -26,7 +32,7 @@ export interface CleaningJobFilters {
   clientIds: string[]
   cleaningTypeIds: string[]
   cleaningStatusIds: string[]
-  feedbackSearch: string
+  search: string
   ratings: number[]
   dateRange: DateRangeKey
   /** Custom range only. Calendar days as YYYY-MM-DD, read in the user's time zone. */
@@ -48,7 +54,7 @@ export const EMPTY_FILTERS: CleaningJobFilters = {
   clientIds: [],
   cleaningTypeIds: [],
   cleaningStatusIds: [],
-  feedbackSearch: '',
+  search: '',
   ratings: [],
   dateRange: 'all',
   dateFrom: null,
@@ -71,7 +77,7 @@ export function hasActiveFilters(filters: CleaningJobFilters): boolean {
     filters.clientIds.length > 0 ||
     filters.cleaningTypeIds.length > 0 ||
     filters.cleaningStatusIds.length > 0 ||
-    filters.feedbackSearch.trim() !== '' ||
+    filters.search.trim() !== '' ||
     filters.ratings.length > 0 ||
     filters.dateRange !== 'all'
   )

@@ -81,7 +81,7 @@ describe('CleaningJobFilterBar', () => {
   it('searches the feedback when Enter is pressed', async () => {
     const onChange = setup()
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search feedback' }), 'oven{Enter}')
-    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, feedbackSearch: 'oven' })
+    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, search: 'oven' })
   })
 
   it('opens and closes the filters panel', async () => {

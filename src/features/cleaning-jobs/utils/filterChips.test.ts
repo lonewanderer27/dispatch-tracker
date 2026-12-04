@@ -28,7 +28,7 @@ describe('buildFilterChips', () => {
       {
         ...EMPTY_FILTERS,
         dateRange: 'last_3_months',
-        feedbackSearch: '  late  ',
+        search: '  late  ',
         cleanerIds: ['cl-1'],
         companyIds: ['co-1'],
         cleaningStatusIds: ['s-1'],
@@ -79,7 +79,7 @@ describe('buildFilterChips', () => {
   })
 
   it('ignores a blank feedback search', () => {
-    expect(buildFilterChips({ ...EMPTY_FILTERS, feedbackSearch: '   ' }, LOOKUPS)).toEqual([])
+    expect(buildFilterChips({ ...EMPTY_FILTERS, search: '   ' }, LOOKUPS)).toEqual([])
   })
 })
 
@@ -93,7 +93,7 @@ describe('countPanelFilters', () => {
         cleaningStatusIds: ['s-1', 's-2'],
         ratings: [3],
         dateRange: 'current_week',
-        feedbackSearch: 'late',
+        search: 'late',
       }),
     ).toBe(3)
   })

@@ -43,7 +43,7 @@ describe('fetchCleaningJobs', () => {
           clientIds: ['c1'],
           cleaningTypeIds: ['t1'],
           cleaningStatusIds: ['s1'],
-          feedbackSearch: ' oven ',
+          search: ' oven ',
           ratings: [3, 4],
           dateRange: 'custom',
           dateFrom: '2026-12-01',
