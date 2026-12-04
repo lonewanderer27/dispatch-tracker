@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EditButton, List } from '@refinedev/antd'
+import { EditButton, List, ShowButton } from '@refinedev/antd'
 import { Alert, Button, Empty, Rate, Space, Table, Typography, type TableProps } from 'antd'
 import {
   DEFAULT_QUERY,
@@ -31,6 +31,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'status',
   'cleaning_type',
   'rating',
+  'rate',
 ]
 
 function isSortKey(key: unknown): key is CleaningJobSortKey {
@@ -272,13 +273,19 @@ export function CleaningJobList() {
         <Table.Column<CleaningJobListRow>
           title="Rate (CAD)"
           dataIndex="rate"
+          key="rate"
+          sorter
+          sortOrder={sortOrderFor('rate')}
           render={(value: number) => CAD.format(value)}
         />
         <Table.Column<CleaningJobListRow>
           title="Actions"
           fixed="right"
           render={(_, record) => (
-            <EditButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+            <Space size="small">
+              <ShowButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+              <EditButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+            </Space>
           )}
         />
       </Table>
