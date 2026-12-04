@@ -17,3 +17,15 @@
     flex-direction: column;
   }
 }
+
+/* The search box sits on the same line as the date range and the filter button. Below 1440px wide the
+   box is narrower, so all three fit on one line. */
+.cleaning-jobs-search {
+  width: 360px;
+}
+
+@media (max-width: 1439.98px) {
+  .cleaning-jobs-search {
+    width: 260px;
+  }
+}

@@ -1,11 +1,6 @@
 // The Cleaning Jobs list's filter and query model. Pure data: no database calls.
 export type CleaningJobSortKey =
-  | 'schedule'
-  | 'client'
-  | 'status'
-  | 'cleaning_type'
-  | 'rating'
-  | 'rate'
+  'schedule' | 'client' | 'status' | 'cleaning_type' | 'rating' | 'rate'
 type SortDirection = 'asc' | 'desc'
 export type DateRangeKey =
   | 'all'
@@ -17,10 +12,10 @@ export type DateRangeKey =
   | 'custom'
 
 export const DATE_RANGE_LABELS: Record<DateRangeKey, string> = {
-  all: 'All dates',
+  all: 'All',
   next_month: 'Next month',
-  current_week: 'Current week',
-  current_month: 'Current month',
+  current_week: 'This week',
+  current_month: 'This month',
   last_3_months: 'Last 3 months',
   last_6_months: 'Last 6 months',
   custom: 'Custom range',

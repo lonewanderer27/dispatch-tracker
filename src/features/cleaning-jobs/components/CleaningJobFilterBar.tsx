@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useList } from '@refinedev/core'
 import dayjs from 'dayjs'
+import type { GetRef } from 'antd'
 import '@/features/cleaning-jobs/components/CleaningJobFilterBar.css'
 import { CloseOutlined, FilterOutlined } from '@ant-design/icons'
 import {
@@ -96,6 +97,14 @@ const PANEL_SELECT_STYLE = { flex: '1 1 180px', minWidth: 160 } as const
 export function CleaningJobFilterBar({ value, onChange }: Props) {
   const ids = useId()
   const [panelOpen, setPanelOpen] = useState(false)
+  // Choosing Custom range asks for the start date to be focused once the card is open.
+  const [startFocusRequest, setStartFocusRequest] = useState(0)
+  const pickerRef = useRef<GetRef<typeof DatePicker.RangePicker>>(null)
+  useEffect(() => {
+    if (startFocusRequest > 0) pickerRef.current?.focus()
+    // Runs only when a focus is asked for, not when the card opens by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startFocusRequest])
   // One option list per filter, loaded once (no paging) and searched in the browser.
   const { result: cleanerRows } = useList<Cleaner>({
     resource: 'cleaners',
@@ -133,6 +142,17 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
     cleaningTypes: toLookup(cleaningTypes),
   })
   const panelCount = countPanelFilters(value)
+  // Picking a date range: a custom range opens the card; another range closes it when nothing else is
+  // filtered, so the card is not left open for nothing.
+  const chooseDateRange = (dateRange: DateRangeKey) => {
+    onChange({ ...value, dateRange, dateFrom: null, dateTo: null })
+    if (dateRange === 'custom') {
+      setPanelOpen(true)
+      setStartFocusRequest((n) => n + 1)
+    } else if (countPanelFilters(value) === 0 && value.search.trim() === '') {
+      setPanelOpen(false)
+    }
+  }
   const panelId = `${ids}-panel`
   const filterLabel = panelOpen
     ? 'Hide filters'
@@ -186,9 +206,7 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
             aria-label="Date range"
             value={value.dateRange}
             options={DATE_RANGE_OPTIONS}
-            onChange={(dateRange) => {
-              onChange({ ...value, dateRange, dateFrom: null, dateTo: null })
-            }}
+            onChange={chooseDateRange}
           />
         </div>
         <Select<DateRangeKey>
@@ -197,9 +215,7 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
           value={value.dateRange}
           options={DATE_RANGE_OPTIONS}
           style={{ width: '100%' }}
-          onChange={(dateRange) => {
-            onChange({ ...value, dateRange, dateFrom: null, dateTo: null })
-          }}
+          onChange={chooseDateRange}
         />
         <Flex gap="small" align="center" style={{ marginLeft: 'auto' }}>
           <Badge count={panelCount} size="small" title="">
@@ -221,7 +237,8 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
             allowClear
             enterButton
             placeholder="Search pets, notes, address, feedback"
-            style={{ width: 360, maxWidth: '100%' }}
+            className="cleaning-jobs-search"
+            style={{ maxWidth: '100%' }}
             defaultValue={value.search}
             key={value.search}
             onSearch={(search) => {
@@ -230,30 +247,32 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
           />
         </Flex>
       </Flex>
-      {value.dateRange === 'custom' && (
-        <div style={{ marginTop: 8 }}>
-          <DatePicker.RangePicker
-            aria-label="Custom scheduled date range"
-            allowEmpty={[true, true]}
-            placeholder={['From date', 'To date']}
-            classNames={{ popup: { root: 'cleaning-jobs-range-popup' } }}
-            value={[
-              value.dateFrom ? dayjs(value.dateFrom) : null,
-              value.dateTo ? dayjs(value.dateTo) : null,
-            ]}
-            onChange={(dates) => {
-              onChange({
-                ...value,
-                dateFrom: dates?.[0]?.format(DATE_FORMAT) ?? null,
-                dateTo: dates?.[1]?.format(DATE_FORMAT) ?? null,
-              })
-            }}
-          />
-        </div>
-      )}
       {panelOpen && (
         <Card size="small" id={panelId} style={{ marginTop: 12 }}>
           <Flex wrap gap="small" align="center">
+            <DatePicker.RangePicker
+              ref={pickerRef}
+              aria-label="Custom scheduled date range"
+              allowEmpty={[true, true]}
+              placeholder={['From date', 'To date']}
+              classNames={{ popup: { root: 'cleaning-jobs-range-popup' } }}
+              style={{ width: 280, maxWidth: '100%' }}
+              value={[
+                value.dateFrom ? dayjs(value.dateFrom) : null,
+                value.dateTo ? dayjs(value.dateTo) : null,
+              ]}
+              onChange={(dates) => {
+                const dateFrom = dates?.[0]?.format(DATE_FORMAT) ?? null
+                const dateTo = dates?.[1]?.format(DATE_FORMAT) ?? null
+                // Dates picked here are a custom range; clearing both returns to All.
+                onChange({
+                  ...value,
+                  dateRange: dateFrom === null && dateTo === null ? 'all' : 'custom',
+                  dateFrom,
+                  dateTo,
+                })
+              }}
+            />
             {idFilters.map(({ key, field, label, placeholder, options }) => (
               <Select
                 key={key}
