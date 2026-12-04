@@ -70,6 +70,15 @@ export const DEFAULT_QUERY: CleaningJobQuery = {
 }
 
 /** True when any filter is set. A feedback search of only spaces does not count. */
+/**
+ * Whether the date filter narrows the list. A custom range with neither date set narrows nothing,
+ * so it does not count as a filter.
+ */
+export function isDateFilterActive(filters: CleaningJobFilters): boolean {
+  if (filters.dateRange === 'custom') return filters.dateFrom !== null || filters.dateTo !== null
+  return filters.dateRange !== 'all'
+}
+
 export function hasActiveFilters(filters: CleaningJobFilters): boolean {
   return (
     filters.cleanerIds.length > 0 ||
@@ -79,6 +88,6 @@ export function hasActiveFilters(filters: CleaningJobFilters): boolean {
     filters.cleaningStatusIds.length > 0 ||
     filters.search.trim() !== '' ||
     filters.ratings.length > 0 ||
-    filters.dateRange !== 'all'
+    isDateFilterActive(filters)
   )
 }

@@ -73,7 +73,7 @@ describe('buildFilterChips', () => {
     expect(label('2026-01-01', '2026-01-31')).toBe('Scheduled: 2026-01-01 to 2026-01-31')
     expect(label('2026-01-01', null)).toBe('Scheduled: from 2026-01-01')
     expect(label(null, '2026-01-31')).toBe('Scheduled: until 2026-01-31')
-    expect(label(null, null)).toBe('Scheduled: Custom range')
+    expect(label(null, null)).toBeUndefined()
     const [chip] = buildFilterChips({ ...base, dateFrom: '2026-01-01', dateTo: null }, LOOKUPS)
     expect(chip?.next).toEqual(EMPTY_FILTERS)
   })
