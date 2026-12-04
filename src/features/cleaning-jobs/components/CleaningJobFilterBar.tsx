@@ -1,23 +1,22 @@
 import { useId, useState } from 'react'
 import { useList } from '@refinedev/core'
 import dayjs from 'dayjs'
+import '@/features/cleaning-jobs/components/CleaningJobFilterBar.css'
 import { CloseOutlined, FilterOutlined } from '@ant-design/icons'
 import {
   Badge,
   Button,
   Card,
-  Col,
   DatePicker,
   Flex,
-  Form,
   Input,
   Rate,
-  Row,
   Segmented,
   Select,
   Space,
   Tag,
   Typography,
+  Tooltip,
 } from 'antd'
 import {
   DATE_RANGE_LABELS,
@@ -91,6 +90,9 @@ function toLookup(options: Option[]): Map<string, string> {
 }
 
 /** Date range, feedback search, the "Filters" panel and the removable chips of active filters. */
+/** Each filter in the panel takes at least 160px and shares the line; a filter that does not fit wraps. */
+const PANEL_SELECT_STYLE = { flex: '1 1 180px', minWidth: 160 } as const
+
 export function CleaningJobFilterBar({ value, onChange }: Props) {
   const ids = useId()
   const [panelOpen, setPanelOpen] = useState(false)
@@ -132,7 +134,11 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
   })
   const panelCount = countPanelFilters(value)
   const panelId = `${ids}-panel`
-  const dateLabelId = `${ids}-date`
+  const filterLabel = panelOpen
+    ? 'Hide filters'
+    : panelCount > 0
+      ? `Show filters (${String(panelCount)} active)`
+      : 'Show filters'
 
   const idFilters: IdFilter[] = [
     {
@@ -175,12 +181,9 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
   return (
     <div style={{ marginBottom: 16 }}>
       <Flex wrap gap="small" align="center">
-        <Typography.Text type="secondary" id={dateLabelId}>
-          Scheduled
-        </Typography.Text>
-        <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
+        <div className="filter-dates-wide" style={{ maxWidth: '100%', overflowX: 'auto' }}>
           <Segmented<DateRangeKey>
-            aria-labelledby={dateLabelId}
+            aria-label="Date range"
             value={value.dateRange}
             options={DATE_RANGE_OPTIONS}
             onChange={(dateRange) => {
@@ -188,11 +191,52 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
             }}
           />
         </div>
-        {value.dateRange === 'custom' && (
+        <Select<DateRangeKey>
+          className="filter-dates-narrow"
+          aria-label="Date range"
+          value={value.dateRange}
+          options={DATE_RANGE_OPTIONS}
+          style={{ width: '100%' }}
+          onChange={(dateRange) => {
+            onChange({ ...value, dateRange, dateFrom: null, dateTo: null })
+          }}
+        />
+        <Flex gap="small" align="center" style={{ marginLeft: 'auto' }}>
+          <Badge count={panelCount} size="small" title="">
+            <Tooltip title={filterLabel}>
+              <Button
+                icon={<FilterOutlined />}
+                aria-label={filterLabel}
+                aria-expanded={panelOpen}
+                aria-controls={panelId}
+                type={panelOpen ? 'primary' : 'default'}
+                onClick={() => {
+                  setPanelOpen(!panelOpen)
+                }}
+              />
+            </Tooltip>
+          </Badge>
+          <Input.Search
+            aria-label="Search pets, notes, address or feedback"
+            allowClear
+            enterButton
+            placeholder="Search pets, notes, address, feedback"
+            style={{ width: 360, maxWidth: '100%' }}
+            defaultValue={value.search}
+            key={value.search}
+            onSearch={(search) => {
+              onChange({ ...value, search })
+            }}
+          />
+        </Flex>
+      </Flex>
+      {value.dateRange === 'custom' && (
+        <div style={{ marginTop: 8 }}>
           <DatePicker.RangePicker
             aria-label="Custom scheduled date range"
             allowEmpty={[true, true]}
             placeholder={['From date', 'To date']}
+            classNames={{ popup: { root: 'cleaning-jobs-range-popup' } }}
             value={[
               value.dateFrom ? dayjs(value.dateFrom) : null,
               value.dateTo ? dayjs(value.dateTo) : null,
@@ -205,78 +249,49 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
               })
             }}
           />
-        )}
-        <Input.Search
-          aria-label="Search feedback"
-          allowClear
-          placeholder="Search feedback, press Enter"
-          style={{ width: 280, maxWidth: '100%' }}
-          defaultValue={value.feedbackSearch}
-          key={value.feedbackSearch}
-          onSearch={(feedbackSearch) => {
-            onChange({ ...value, feedbackSearch })
-          }}
-        />
-        <Badge count={panelCount} size="small">
-          <Button
-            icon={<FilterOutlined />}
-            aria-expanded={panelOpen}
-            aria-controls={panelId}
-            type={panelOpen ? 'primary' : 'default'}
-            onClick={() => {
-              setPanelOpen(!panelOpen)
-            }}
-          >
-            {panelOpen ? 'Hide filters' : 'Filters'}
-          </Button>
-        </Badge>
-      </Flex>
+        </div>
+      )}
       {panelOpen && (
         <Card size="small" id={panelId} style={{ marginTop: 12 }}>
-          <Form layout="vertical" component={false}>
-            <Row gutter={[16, 0]}>
-              {idFilters.map(({ key, field, label, placeholder, options }) => (
-                <Col xs={24} sm={12} lg={8} key={key}>
-                  <Form.Item label={label} htmlFor={`${ids}-${key}`} style={{ marginBottom: 8 }}>
-                    <Select
-                      id={`${ids}-${key}`}
-                      mode="multiple"
-                      allowClear
-                      showSearch
-                      optionFilterProp="label"
-                      maxTagCount="responsive"
-                      placeholder={placeholder}
-                      options={options}
-                      value={value[field]}
-                      onChange={(selectedIds: string[]) => {
-                        onChange({ ...value, [field]: selectedIds })
-                      }}
-                    />
-                  </Form.Item>
-                </Col>
-              ))}
-              <Col xs={24} sm={12} lg={8}>
-                <Form.Item label="Rating" htmlFor={`${ids}-rating`} style={{ marginBottom: 8 }}>
-                  <Select
-                    id={`${ids}-rating`}
-                    mode="multiple"
-                    allowClear
-                    maxTagCount="responsive"
-                    optionLabelProp="title"
-                    placeholder="Any rating"
-                    options={RATING_OPTIONS}
-                    value={value.ratings}
-                    onChange={(ratings: number[]) => {
-                      onChange({ ...value, ratings })
-                    }}
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-            <Typography.Text type="secondary">
-              Several values in one filter match any of them. Different filters must all match.
-            </Typography.Text>
-          </Form>
+          <Flex wrap gap="small" align="center">
+            {idFilters.map(({ key, field, label, placeholder, options }) => (
+              <Select
+                key={key}
+                id={`${ids}-${key}`}
+                aria-label={label}
+                mode="multiple"
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                maxTagCount="responsive"
+                placeholder={placeholder}
+                style={PANEL_SELECT_STYLE}
+                options={options}
+                value={value[field]}
+                onChange={(selectedIds: string[]) => {
+                  onChange({ ...value, [field]: selectedIds })
+                }}
+              />
+            ))}
+            <Select
+              id={`${ids}-rating`}
+              aria-label="Rating"
+              mode="multiple"
+              allowClear
+              maxTagCount="responsive"
+              optionLabelProp="title"
+              placeholder="Any rating"
+              style={PANEL_SELECT_STYLE}
+              options={RATING_OPTIONS}
+              value={value.ratings}
+              onChange={(ratings: number[]) => {
+                onChange({ ...value, ratings })
+              }}
+            />
+          </Flex>
+          <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+            Several values in one filter match any of them. Different filters must all match.
+          </Typography.Text>
         </Card>
       )}
       {chips.length > 0 && (

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ClientList } from '@/features/clients/pages/ClientList'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
@@ -47,7 +48,11 @@ const rows: ClientListRow[] = [
 describe('ClientList', () => {
   it('asks for the company and the preferred cleaners with each client', () => {
     useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
-    render(<ClientList />)
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
     expect(useTable).toHaveBeenCalledWith(
       expect.objectContaining({
         meta: {
@@ -60,7 +65,11 @@ describe('ClientList', () => {
 
   it('shows each client preferred cleaners in name order, and a dash when there are none', () => {
     useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
-    render(<ClientList />)
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
     expect(screen.getByRole('columnheader', { name: 'Preferred cleaners' })).toBeInTheDocument()
     const first = screen.getByRole('row', { name: /Xavier Ashby/ })
     // Each tag is drawn twice (once hidden, for measuring), so compare the distinct names.
@@ -74,7 +83,11 @@ describe('ClientList', () => {
 
   it('shows each client company as a pill in the company colour', () => {
     useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
-    render(<ClientList />)
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
     const first = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(first).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
     const second = screen.getByRole('row', { name: /Yara Bexley/ })
@@ -86,7 +99,11 @@ describe('ClientList', () => {
       tableProps: { dataSource: rows, pagination: false },
       searchFormProps: {},
     })
-    render(<ClientList />)
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
     expect(screen.getByRole('textbox', { name: 'Search clients' })).toBeInTheDocument()
     const { onSearch } = useTable.mock.lastCall?.[0] as {
       onSearch: (values: { q?: string }) => unknown

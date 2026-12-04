@@ -1,7 +1,5 @@
 # T3C-NNN Cleaning jobs list: search pets, notes, address and feedback; sort by rate; notes modal; job show screen
 
-> **Status: PENDING REVIEW.** Not approved for implementation until the owner removes this line.
->
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked.
 >
 > **Depends on:** `T3C-NNN-Seed-Job-Pets-And-Pets-Column.md` (the list rows must carry `pets`, and the migration there is `0052`). Do that plan first.
@@ -61,12 +59,12 @@ Expect: only `deno.lock` modified; the start branch; `0052_get_cleaning_jobs_pet
 
 ### Phase 1: database
 
-### Step 1: Create `supabase/migrations/0053_get_cleaning_jobs_search_rate.sql`
+### Step 1: Create `supabase/migrations/0057_get_cleaning_jobs_search_rate.sql`
 
 Header and drop (in full):
 
 ```sql
--- 0053_get_cleaning_jobs_search_rate: the cleaning jobs list searches pets, notes, address and
+-- 0057_get_cleaning_jobs_search_rate: the cleaning jobs list searches pets, notes, address and
 -- feedback (p_search) and sorts by rate (T3C-NNN). The signature gains p_search at the end, so the
 -- 0052 function is dropped and created again. p_feedback_search is kept for existing callers.
 drop function if exists public.get_cleaning_jobs(uuid[], uuid[], uuid[], uuid[], uuid[], text, integer[], text, date, date, text, text, text, integer, integer);
@@ -414,13 +412,13 @@ Manual check (for the owner, not gated): open the list, search `parrot` (finds j
 
 - Before merge: delete the branch.
 - Web first: revert the web commits 9 to 3 in reverse order so the client stops sending `p_search` and `rate`.
-- Then, if the migration is already on a shared database: a new migration `0054_restore_get_cleaning_jobs_0052.sql` drops the 16-argument function and recreates the 0052 function (body unchanged from 0052, grants for the 15-argument signature). Reverting the migration alone would leave the rate sort and search broken in the UI.
+- Then, if the migration is already on a shared database: a new migration `0058_restore_get_cleaning_jobs_0052.sql` drops the 16-argument function and recreates the 0052 function (body unchanged from 0052, grants for the 15-argument signature). Reverting the migration alone would leave the rate sort and search broken in the UI.
 
 ## Conventional commits
 
 Branch `feat/T3C-NNN-Job-List-Search-Sort-Notes-Show`. Stage explicit paths. Each commit ends with `Refs: T3C-NNN` and the `Co-Authored-By` line. Each leaves the suites green.
 
-1. `feat(db): search pets, notes and address and sort cleaning jobs by rate`: `supabase/migrations/0053_get_cleaning_jobs_search_rate.sql`, `src/types/database.types.ts`
+1. `feat(db): search pets, notes and address and sort cleaning jobs by rate`: `supabase/migrations/0057_get_cleaning_jobs_search_rate.sql`, `src/types/database.types.ts`
 2. `test(db): cover the cleaning jobs search and rate sort`: `supabase/tests/database/get_cleaning_jobs_search.test.sql`
 3. `refactor(web): rename the cleaning jobs search field and add the rate sort key`: Step 3 files
 4. `feat(web): send the cleaning jobs search as p_search`: `fetchCleaningJobs.ts` and its test
@@ -433,3 +431,78 @@ Branch `feat/T3C-NNN-Job-List-Search-Sort-Notes-Show`. Stage explicit paths. Eac
 Stage files by path for each commit; the step lists above name them. If one file belongs to two commits (the list page), split it with `git add -p` only after asking.
 
 PR title: `feat(web): search and sort the cleaning jobs list and view a job`
+
+## As built (2026-12-04)
+
+Status: implemented on branch `feat/T3C-NNN-Job-List-Search-Sort-Notes-Show`. Plan steps 0 to 11 are done, with the deviations and additions below. Several later changes went beyond the plan. Their commit state is listed in "Not yet committed".
+
+### Commits on the branch (in order, from `main`)
+
+1. `ef3f9a2` feat(db): search pets, notes and address and sort cleaning jobs by rate (migration `0057_get_cleaning_jobs_search_rate.sql`, `database.types.ts`)
+2. `eb8c635` test(db): cover the cleaning jobs search and rate sort
+3. `c900d01` refactor(web): rename the cleaning jobs search field and add the rate sort key
+4. `bacbb47` feat(web): send the cleaning jobs search as p_search
+5. `c39be5a` feat(web): name all four searched fields in the search box
+6. `72312f5` feat(web): preview long notes in the list with a modal
+7. `6a27e3a` feat(web): sort the cleaning jobs list by rate and show a view button
+8. `3da596a` feat(web): add the cleaning job show screen
+9. `c651a62` feat(web): route the cleaning job show screen
+10. `23264ba` fix(web): ignore a custom date range until a date is set
+11. `18b06b1` feat(web): compact the cleaning jobs filter toolbar and panel
+12. `961024d` feat(web): scroll the cleaning jobs table inside the window
+
+### Deviations from the plan
+
+- **Migration numbers.** The plan's `0053` and `0054` were taken (`0053_invoice_statuses`, `0054_company_invoice_details`). The search migration is `0057`, and the rollback migration is named `0058` in the plan's rollback text. The rollback migration was not needed, so `0058` now holds the status change (see below).
+- **Step 3 and Step 5 files.** `CleaningJobList.test.tsx` also needed the new label, so it went into the Step 5 commit with the filter bar.
+- **Step 8.** The Rate column uses `key="rate"`, `sorter` and `sortOrder`, copied from the Rating column. The Actions column renders `ShowButton` before `EditButton`, as planned.
+- **Step 9, show select.** `SHOW_JOB_SELECT` is written out in full instead of appended to `EDIT_JOB_SELECT`, because the edit select already embeds `cleaning_job_cleaning_types`. It also embeds `cleaning_statuses(name, color_motif)`, which the plan omitted but the page needs for the status. The embed was checked against the local PostgREST (HTTP 200).
+- **Step 9, types.** The show page's cleaning-type type is `Omit<EditJobRow, 'cleaning_job_cleaning_types'> & { ... }`. Intersecting the two array types removed `cleaning_types` and failed typecheck.
+- **Step 9, rate test.** The plan's expectation `CA$75.50` is `$75.50` in the list's `en-CA` formatter. The test asserts `$75.50`.
+- **Step 10.** `routes.test.tsx` has no path list, so the show route is covered by its own test case.
+- **Step 11.** `pnpm test:all` passes apart from one Playwright test (see "Open items").
+
+### Added beyond the plan
+
+Each item was requested during the review. The commit state is in "Not yet committed".
+
+- **Custom date range with no dates** no longer counts as a filter or adds a chip (`isDateFilterActive` in `cleaningJobQuery.ts`).
+- **Filter toolbar.** The filter button is icon-only, with a count badge, a tooltip, and sits at the right with the search. The search button (`enterButton`) is 360px wide. The date range is a drop-down below 768px; the custom range picker has its own row and stacks its months on phones. The panel's six selects share one wrapping row.
+- **Table height.** The table body is sized to the room below it, so the page does not scroll and the table scrolls inside the window. `ResizeObserver` is stubbed in `src/test/setup.ts`, since jsdom lacks it.
+- **Status change (migration `0058`).** The Status cell shows the tag. A click opens a popup listing the four statuses as tags. Picking one calls `set_cleaning_job_status(job, expected status, new status)`, which changes the job only if it still has the status the user saw (SQLSTATE 40001 otherwise). Admin and Super Admin only (`has_permission('cleaning_jobs','update')`, the same rule as the edit screen). `get_cleaning_jobs` returns `status_id`.
+- **Assignees (migration `0059`).** The Assignee cell opens a popup with a checkbox per cleaner, and Save and Cancel buttons. `set_cleaning_job_cleaners(job, expected cleaner ids, cleaner ids)` follows `update_cleaning_job`'s rules: a new cleaner must work for the job's company (`company_cleaners`), and `cleaners_needed` is kept at least 1. The popup lists the company's cleaners, plus anyone already on the job. It marks the client's preferred cleaners (`preferred_cleaners`) with the star and lists them first. `get_cleaning_jobs` returns `company_id` for the company check (migration `0060`); the list rows already carried `client_id`.
+- **Cleaning type (migration `0061`).** The Cleaning Type cell opens a popup with a checkbox per type. Save stays off until one is picked, because a job keeps at least one type. `set_cleaning_job_cleaning_types(job, expected type ids, type ids)` has the same compare-and-set and permission rules. `get_cleaning_jobs` returns each type's `id`; the list's JSON for cleaning types changed, so the `get_cleaning_jobs` pgTAP expectations include the id.
+- **Address tooltip.** `AddressLink` shows "Click to view in Google Maps" on hover. It is shared by the list and the show screen.
+- **Client name link.** The Client Name cell links to `/clients?q=<name>`, with a TODO for the view-client page. The clients list reads `q` once when it opens, applies it as its search, then removes `q` from the URL once Refine has applied the search (so a reload does not bring it back).
+- **Column reorder.** The list's columns can be dragged into a new order (`@dnd-kit`, as the cleaning-status reorder does), and the order is saved in localStorage under `cleaningJobs.columnOrder`. Helpers in `utils/columnOrder.ts` and the `useColumnOrder` hook ignore unknown or repeated keys. Actions stays last. A drag starts after 5px of movement, so a click still sorts.
+- **Diamond Cleaning removed.** The cleaning type was wrong. It was removed from the seeds (`03_cleaning_types.sql`, `17_cleaning_job_areas.sql`), the pgTAP tests, and `docs/architecture/0006-Local-Seed-Data.md`. Historical plans still mention it, as records.
+- **Performance.**
+  - The signed-in identity is cached for 30 seconds in `authProvider.ts`. Concurrent calls share one request, failures are not cached, and sign-in and sign-out clear the cache. Before this change the page made about 100 `profiles` requests on load (every Edit and Show button checks permissions through `getIdentity`); now it makes about 19. A role change can take up to 30 seconds to show.
+  - Columns, lookup sets and the table's `components` object are memoized in `CleaningJobList.tsx`.
+- **Duplicate live subscriptions.** Refine's `liveMode: 'auto'` is the app default. A second live subscription to a resource that another component already watches throws, and this blanked the page once. Each reference list the list page loads (`cleaners`, `company_cleaners`, `cleaning_statuses`, `cleaning_types`, `preferred_cleaners`) sets `liveMode: 'off'`. Any new reference list on this page must do the same.
+
+### Not yet committed
+
+The following is on the working tree and has not been committed. Each group needs a commit with the subject in the Conventional commits style, and each commit should leave the suites green.
+
+- Migrations `0058` to `0061` and their pgTAP tests (`set_cleaning_job_status.test.sql`, `set_cleaning_job_cleaners.test.sql`, `set_cleaning_job_cleaning_types.test.sql`), with `database.types.ts`, `db.ts`, and the `get_cleaning_jobs.test.sql` expectations.
+- The status, assignee and cleaning-type API, hook, component and tests, and the list changes that wire them in.
+- The clients link, `ClientList.tsx` and its test, `AddressLink`, the column reorder, the performance changes (`authProvider.ts` and its test, `CleaningJobList.tsx`), the seeds and their tests, and `0006-Local-Seed-Data.md`.
+- The route-code-splitting plan `T3C-NNN-Route-Code-Splitting.md` is a separate draft for a separate PR. It is not part of this branch.
+
+### Verification (last full run)
+
+- Lint and typecheck: pass.
+- Web unit tests: 100 files, 460 tests, pass.
+- pgTAP: 53 files, 750 tests, pass.
+- Deno: 6 of 6, pass.
+- Playwright: one failure, `e2e/auth.spec.ts`, the password-reset email subject (`Reset your password` instead of `Reset your password for The Tidy Team`). That subject is set in `supabase/config.jsonc` and no commit on this branch touches it. It has not been checked on `main`.
+- Browser checks (local, as Admin, with the status, assignee and cleaning-type changes restored afterwards): status popup, assignee popup, the company-scoped popup, the preferred star, the tag width fix, the client link, and the 61px row height with popups open. Not browser-checked: the cleaning-type popup, the address tooltip, and the column drag.
+
+### Open items
+
+1. Decide whether the password-reset Playwright failure is pre-existing on `main`.
+2. Commit the working tree in the groups listed above, then open the PR. The PR description should name the migration numbers (`0057` to `0061`).
+3. Browser-check the column drag and the cleaning-type popup.
+4. Safari lag: production build and a Safari timeline are the next steps. The route-splitting draft covers the bundle size.
+5. The identity cache is per tab, and a role change takes up to 30 seconds to show. Accepted for now.

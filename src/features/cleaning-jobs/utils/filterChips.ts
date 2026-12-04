@@ -1,6 +1,7 @@
 // Turns the Cleaning Jobs filters into removable chips ("Client: Xavier"). Pure, so it is easy to test.
 import {
   DATE_RANGE_LABELS,
+  isDateFilterActive,
   type CleaningJobFilters,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 
@@ -52,18 +53,18 @@ export function buildFilterChips(
   lookups: FilterLookups,
 ): FilterChip[] {
   const chips: FilterChip[] = []
-  if (filters.dateRange !== 'all') {
+  if (isDateFilterActive(filters)) {
     chips.push({
       key: 'dateRange',
       label: `Scheduled: ${dateRangeLabel(filters)}`,
       next: { ...filters, dateRange: 'all', dateFrom: null, dateTo: null },
     })
   }
-  if (filters.feedbackSearch.trim() !== '') {
+  if (filters.search.trim() !== '') {
     chips.push({
-      key: 'feedbackSearch',
-      label: `Feedback: "${filters.feedbackSearch.trim()}"`,
-      next: { ...filters, feedbackSearch: '' },
+      key: 'search',
+      label: `Search: "${filters.search.trim()}"`,
+      next: { ...filters, search: '' },
     })
   }
   for (const { field, title, lookup } of ID_FILTERS) {

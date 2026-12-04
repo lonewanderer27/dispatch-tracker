@@ -21,3 +21,19 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 })
+
+// The list sizes its table from the page's layout; jsdom does not implement ResizeObserver.
+Object.defineProperty(window, 'ResizeObserver', {
+  writable: true,
+  value: class {
+    observe() {
+      /* no layout in jsdom */
+    }
+    unobserve() {
+      /* no layout in jsdom */
+    }
+    disconnect() {
+      /* no layout in jsdom */
+    }
+  },
+})

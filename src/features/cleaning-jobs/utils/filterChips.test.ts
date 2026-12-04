@@ -28,7 +28,7 @@ describe('buildFilterChips', () => {
       {
         ...EMPTY_FILTERS,
         dateRange: 'last_3_months',
-        feedbackSearch: '  late  ',
+        search: '  late  ',
         cleanerIds: ['cl-1'],
         companyIds: ['co-1'],
         cleaningStatusIds: ['s-1'],
@@ -40,7 +40,7 @@ describe('buildFilterChips', () => {
     )
     expect(chips.map((chip) => chip.label)).toEqual([
       'Scheduled: Last 3 months',
-      'Feedback: "late"',
+      'Search: "late"',
       'Cleaner: Ana Cruz',
       'Company: Acme',
       'Status: Booked',
@@ -73,13 +73,13 @@ describe('buildFilterChips', () => {
     expect(label('2026-01-01', '2026-01-31')).toBe('Scheduled: 2026-01-01 to 2026-01-31')
     expect(label('2026-01-01', null)).toBe('Scheduled: from 2026-01-01')
     expect(label(null, '2026-01-31')).toBe('Scheduled: until 2026-01-31')
-    expect(label(null, null)).toBe('Scheduled: Custom range')
+    expect(label(null, null)).toBeUndefined()
     const [chip] = buildFilterChips({ ...base, dateFrom: '2026-01-01', dateTo: null }, LOOKUPS)
     expect(chip?.next).toEqual(EMPTY_FILTERS)
   })
 
   it('ignores a blank feedback search', () => {
-    expect(buildFilterChips({ ...EMPTY_FILTERS, feedbackSearch: '   ' }, LOOKUPS)).toEqual([])
+    expect(buildFilterChips({ ...EMPTY_FILTERS, search: '   ' }, LOOKUPS)).toEqual([])
   })
 })
 
@@ -93,7 +93,7 @@ describe('countPanelFilters', () => {
         cleaningStatusIds: ['s-1', 's-2'],
         ratings: [3],
         dateRange: 'current_week',
-        feedbackSearch: 'late',
+        search: 'late',
       }),
     ).toBe(3)
   })

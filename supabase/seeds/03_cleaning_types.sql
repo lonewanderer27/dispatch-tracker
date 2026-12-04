@@ -7,6 +7,5 @@ insert into public.cleaning_types (name, color_motif) values
   ('Move-In', 'cyan'),
   ('Move-Out', 'orange'),
   ('Construction', 'gold'),
-  ('1500+ Square Feet', 'geekblue'),
-  ('Diamond Cleaning', 'magenta')
+  ('1500+ Square Feet', 'geekblue')
 on conflict (name) do update set color_motif = excluded.color_motif;

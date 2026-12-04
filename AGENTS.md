@@ -93,6 +93,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Deployment: [0015 UAT deployment](docs/architecture/0015-UAT-Deployment.md). A merge to `main` deploys to UAT after `ci` passes.
 - Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md). Password reset: [0017 Password reset](docs/architecture/0017-Password-Reset.md).
 - Invoices: [0018 Invoice templates](docs/architecture/0018-Invoice-Templates.md).
+- Cleaning job list edits: [0019 Compare-and-set updates](docs/architecture/0019-Compare-And-Set-Updates.md).
 
 ## Adding a table
 

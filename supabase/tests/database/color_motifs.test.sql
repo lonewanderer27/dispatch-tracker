@@ -88,8 +88,8 @@ select results_eq(
 );
 select results_eq(
   $$select name, color_motif from public.cleaning_types
-    where name in ('Regular', 'Deep', 'Move-In', 'Move-Out', 'Construction', '1500+ Square Feet', 'Diamond Cleaning') order by name$$,
-  $$values ('1500+ Square Feet', 'geekblue'), ('Construction', 'gold'), ('Deep', 'purple'), ('Diamond Cleaning', 'magenta'), ('Move-In', 'cyan'), ('Move-Out', 'orange'), ('Regular', 'lime')$$,
+    where name in ('Regular', 'Deep', 'Move-In', 'Move-Out', 'Construction', '1500+ Square Feet') order by name$$,
+  $$values ('1500+ Square Feet', 'geekblue'), ('Construction', 'gold'), ('Deep', 'purple'), ('Move-In', 'cyan'), ('Move-Out', 'orange'), ('Regular', 'lime')$$,
   'the seeded cleaning types have their colours'
 );
 select results_eq(

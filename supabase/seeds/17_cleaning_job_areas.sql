@@ -6,7 +6,7 @@
 
 -- Areas by cleaning type. A job with several types gets the union; priority is true if any of
 -- its types marks the area as a priority. Kitchen and Bathroom are the priority areas of the
--- thorough cleans (Deep, Move-In, Move-Out, Diamond Cleaning).
+-- thorough cleans (Deep, Move-In, Move-Out).
 insert into public.cleaning_job_areas (cleaning_job_id, area_id, priority)
 select jct.cleaning_job_id, a.id, bool_or(m.priority)
 from public.cleaning_job_cleaning_types jct
@@ -19,10 +19,7 @@ join (values
   ('Move-In', 'Hallway', false), ('Move-In', 'Floor', false),
   ('Move-Out', 'Kitchen', true), ('Move-Out', 'Bathroom', true), ('Move-Out', 'Bedroom', false), ('Move-Out', 'Living Area', false),
   ('Move-Out', 'Hallway', false), ('Move-Out', 'Floor', false),
-  ('Construction', 'Living Area', false), ('Construction', 'Floor', false),
-  ('Diamond Cleaning', 'Kitchen', true), ('Diamond Cleaning', 'Bathroom', true), ('Diamond Cleaning', 'Bedroom', false),
-  ('Diamond Cleaning', 'Living Area', false), ('Diamond Cleaning', 'Dining Room', false), ('Diamond Cleaning', 'Hallway', false),
-  ('Diamond Cleaning', 'Floor', false)
+  ('Construction', 'Living Area', false), ('Construction', 'Floor', false)
 ) as m(type_name, area_name, priority) on m.type_name = ct.name
 join public.areas a on a.name = m.area_name
 where jct.cleaning_job_id::text like 'e3000000%'

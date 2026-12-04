@@ -4,10 +4,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(13);
 
--- Seed (runs after db:reset): exactly the seven types, and no duplicates on re-run.
+-- Seed (runs after db:reset): exactly the six types, and no duplicates on re-run.
 select set_eq(
   $$select name from public.cleaning_types$$,
-  $$values ('Regular'), ('Deep'), ('Move-In'), ('Move-Out'), ('Construction'), ('1500+ Square Feet'), ('Diamond Cleaning')$$,
+  $$values ('Regular'), ('Deep'), ('Move-In'), ('Move-Out'), ('Construction'), ('1500+ Square Feet')$$,
   'seed creates exactly the standard cleaning types'
 );
 
@@ -17,13 +17,12 @@ insert into public.cleaning_types (name) values
   ('Move-In'),
   ('Move-Out'),
   ('Construction'),
-  ('1500+ Square Feet'),
-  ('Diamond Cleaning')
+  ('1500+ Square Feet')
 on conflict (name) do nothing;
 
 select is(
   (select count(*) from public.cleaning_types),
-  7::bigint,
+  6::bigint,
   'seeding twice creates no duplicate cleaning types'
 );
 
