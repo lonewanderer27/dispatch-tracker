@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "color_motif": string,"id": string,"name": string
+                    "color_motif": string,"gst_percent": number | null,"id": string,"invoice_email": string | null,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"id"?: string,"name": string
+                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name": string
                   }
                   Update: {
-                    "color_motif"?: string,"id"?: string,"name"?: string
+                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name"?: string
                   }
                   Relationships: [
                     
@@ -358,6 +358,78 @@ isOneToOne: false
       columns: ["client_id"]
 isOneToOne: false
       referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoice_statuses": {
+                  Row: {
+                    "id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name": string
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invoice_templates": {
+                  Row: {
+                    "company_id": string,"draft": boolean,"id": string,"locked": boolean,"template": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template": string,"version"?: number
+                  }
+                  Update: {
+                    "company_id"?: string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoice_templates_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoices": {
+                  Row: {
+                    "cleaning_job_id": string,"client_id": string,"data": NonNullable<Json>,"description": string | null,"id": string,"invoice_status_id": string,"invoice_template_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaning_job_id": string,"client_id": string,"data"?: NonNullable<Json>,"description"?: string | null,"id"?: string,"invoice_status_id"?: string,"invoice_template_id": string
+                  }
+                  Update: {
+                    "cleaning_job_id"?: string,"client_id"?: string,"data"?: NonNullable<Json>,"description"?: string | null,"id"?: string,"invoice_status_id"?: string,"invoice_template_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_cleaning_job_id_fkey"
+      columns: ["cleaning_job_id"]
+isOneToOne: false
+      referencedRelation: "cleaning_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_invoice_status_id_fkey"
+      columns: ["invoice_status_id"]
+isOneToOne: false
+      referencedRelation: "invoice_statuses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_invoice_template_id_fkey"
+      columns: ["invoice_template_id"]
+isOneToOne: false
+      referencedRelation: "invoice_templates"
       referencedColumns: ["id"]
     }
                   ]

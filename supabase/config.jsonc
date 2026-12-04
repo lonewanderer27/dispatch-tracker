@@ -98,7 +98,9 @@
         "./seeds/16_cleaning_feedbacks.sql",
         "./seeds/17_cleaning_job_areas.sql",
         "./seeds/18_cleaning_job_items.sql",
-        "./seeds/19_preferred_cleaners.sql"
+        "./seeds/19_preferred_cleaners.sql",
+        "./seeds/20_invoice_statuses.sql",
+        "./seeds/21_invoice_templates.sql"
       ]
     },
 
