@@ -1,0 +1,19 @@
+/* The date range is a segmented control from the tablet width up, and a drop-down below it. */
+.ant-select.filter-dates-narrow {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .filter-dates-wide {
+    display: none;
+  }
+
+  .ant-select.filter-dates-narrow {
+    display: inline-block;
+  }
+
+  /* On a phone the two calendar months of the custom range stack, so both fit the screen. */
+  .cleaning-jobs-range-popup .ant-picker-panels {
+    flex-direction: column;
+  }
+}
