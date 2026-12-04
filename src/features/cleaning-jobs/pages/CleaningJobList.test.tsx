@@ -18,7 +18,69 @@ vi.mock('@refinedev/antd', () => ({
   EditButton: () => null,
   ShowButton: () => null,
 }))
-vi.mock('@refinedev/core', () => ({ useList: () => ({ result: { data: [] } }) }))
+// The status options and whether the user may change a job's status, set per test.
+const statusMock = vi.hoisted(() => ({
+  canEdit: false,
+  mutate: vi.fn(),
+  mutateCleaners: vi.fn(),
+  mutateTypes: vi.fn(),
+  cleaningTypes: [
+    { id: 'ct-deep', name: 'Deep', color_motif: 'purple', sort_order: 1 },
+    { id: 'ct-move', name: 'Move-Out', color_motif: 'orange', sort_order: 2 },
+  ],
+  cleaners: [
+    { id: 'k1', first_name: 'Zed', middle_name: null, last_name: 'Adams' },
+    { id: 'k2', first_name: 'Bea', middle_name: null, last_name: 'Brown' },
+    { id: 'k3', first_name: 'Cal', middle_name: null, last_name: 'Outsider' },
+  ],
+  preferredLinks: [{ client_id: 'c1', cleaner_id: 'k2' }],
+  companyCleaners: [
+    { company_id: 'co1', cleaner_id: 'k1' },
+    { company_id: 'co1', cleaner_id: 'k2' },
+  ],
+  statuses: [
+    {
+      id: '10000000-0000-0000-0000-000000000001',
+      name: 'Booked',
+      color_motif: 'blue',
+      sort_order: 1,
+    },
+    {
+      id: '10000000-0000-0000-0000-000000000002',
+      name: 'Confirmed',
+      color_motif: 'cyan',
+      sort_order: 2,
+    },
+  ],
+}))
+vi.mock('@refinedev/core', () => ({
+  useList: ({ resource }: { resource: string }) => ({
+    result: {
+      data:
+        resource === 'cleaning_statuses'
+          ? statusMock.statuses
+          : resource === 'cleaning_types'
+            ? statusMock.cleaningTypes
+            : resource === 'cleaners'
+              ? statusMock.cleaners
+              : resource === 'company_cleaners'
+                ? statusMock.companyCleaners
+                : resource === 'preferred_cleaners'
+                  ? statusMock.preferredLinks
+                  : [],
+    },
+  }),
+  useCan: () => ({ data: { can: statusMock.canEdit } }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useSetCleaningJobCleaningTypes', () => ({
+  useSetCleaningJobCleaningTypes: () => ({ mutate: statusMock.mutateTypes, isPending: false }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useSetCleaningJobCleaners', () => ({
+  useSetCleaningJobCleaners: () => ({ mutate: statusMock.mutateCleaners, isPending: false }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useSetCleaningJobStatus', () => ({
+  useSetCleaningJobStatus: () => ({ mutate: statusMock.mutate, isPending: false }),
+}))
 vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
   useCleaningJobs: (...args: unknown[]) => useCleaningJobs(...args) as unknown,
 }))
@@ -43,6 +105,8 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     rate: 150,
     pets: 'Two dogs',
     description: '6 hr deep clean: oven',
+    status_id: '10000000-0000-0000-0000-000000000001',
+    company_id: 'co1',
     status_name: 'Booked',
     client_id: 'c1',
     client_name: 'Xavier Ashby',
@@ -52,8 +116,8 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     address: '12 Maple Ridge Crescent, Edmonton, AB, T5J 0N3, CA',
     cleaners: [{ cleaner_id: 'k1', full_name: 'Zed Adams' }],
     cleaning_types: [
-      { name: 'Deep', color: 'purple' },
-      { name: 'Move-Out', color: 'orange' },
+      { id: 'ct-deep', name: 'Deep', color: 'purple' },
+      { id: 'ct-move', name: 'Move-Out', color: 'orange' },
     ],
     feedbacks: [],
     avg_rating: null,
@@ -83,6 +147,8 @@ function lastQuery(): CleaningJobQuery {
 }
 
 beforeEach(() => {
+  window.localStorage.clear()
+  statusMock.canEdit = false
   useCleaningJobs.mockReturnValue({
     data: { rows: [job()], total: 1 },
     isFetching: false,
@@ -141,7 +207,7 @@ describe('CleaningJobList', () => {
     renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(row).getByText('No address')).toBeInTheDocument()
-    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(row).queryByRole('link', { name: /Google Maps/ })).not.toBeInTheDocument()
   })
 
   it('shows a job with its cleaners, types, date in the chosen zone and rate in CAD', () => {
@@ -174,7 +240,7 @@ describe('CleaningJobList', () => {
           job({
             company_color: 'pink',
             status_color: 'default',
-            cleaning_types: [{ name: 'Deep', color: '#ff0000' }],
+            cleaning_types: [{ id: 'ct-deep', name: 'Deep', color: '#ff0000' }],
           }),
         ],
         total: 1,
@@ -418,5 +484,118 @@ describe('CleaningJobList notes', () => {
     renderList()
     await user.click(screen.getByRole('button', { name: 'Read more' }))
     expect(within(screen.getByRole('dialog')).getByText(notes)).toBeInTheDocument()
+  })
+})
+
+describe('CleaningJobList status', () => {
+  it('shows the status as a tag to a user who may not change it', () => {
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(row).getByText('Booked')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Status of Xavier Ashby' })).toBeNull()
+  })
+
+  it('lets a user who may change it pick a status, and sends the status it saw', async () => {
+    statusMock.canEdit = true
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmed' }))
+    expect(statusMock.mutate).toHaveBeenCalledWith(
+      {
+        jobId: 'j1',
+        expectedStatusId: '10000000-0000-0000-0000-000000000001',
+        newStatusId: '10000000-0000-0000-0000-000000000002',
+      },
+      expect.anything(),
+    )
+  })
+})
+
+describe('CleaningJobList assignees', () => {
+  it('lets a user who may change it pick cleaners and save them', async () => {
+    statusMock.canEdit = true
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change assignees of Xavier Ashby' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Bea Brown/ }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(statusMock.mutateCleaners).toHaveBeenCalledWith(
+      {
+        jobId: 'j1',
+        expectedCleanerIds: ['k1'],
+        cleanerIds: expect.arrayContaining(['k1', 'k2']) as unknown,
+      },
+      expect.anything(),
+    )
+  })
+
+  it('does not offer the assignee popup to a user who may not change jobs', () => {
+    renderList()
+    expect(screen.queryByRole('button', { name: 'Change assignees of Xavier Ashby' })).toBeNull()
+  })
+})
+
+describe('CleaningJobList assignee choices', () => {
+  it('offers only the cleaners who work for the job company, and the ones already on the job', async () => {
+    statusMock.canEdit = true
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change assignees of Xavier Ashby' }))
+    expect(await screen.findByRole('checkbox', { name: /Bea Brown/ })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Zed Adams/ })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Cal Outsider/ })).toBeNull()
+  })
+})
+
+describe('CleaningJobList preferred cleaners in the assignee popup', () => {
+  it("marks the client's preferred cleaner with the star", async () => {
+    statusMock.canEdit = true
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change assignees of Xavier Ashby' }))
+    const bea = (await screen.findByRole('checkbox', { name: /Bea Brown/ })).closest('label')
+    expect(bea).not.toBeNull()
+    expect(within(bea as HTMLElement).getByLabelText('Preferred cleaner')).toBeInTheDocument()
+    const zed = screen.getByRole('checkbox', { name: /Zed Adams/ }).closest('label')
+    expect(within(zed as HTMLElement).queryByLabelText('Preferred cleaner')).toBeNull()
+  })
+})
+
+describe('CleaningJobList cleaning type and column order', () => {
+  it('lets a user who may change it pick cleaning types and save them', async () => {
+    statusMock.canEdit = true
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change cleaning type of Xavier Ashby' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Deep/ }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(statusMock.mutateTypes).toHaveBeenCalledWith(
+      {
+        jobId: 'j1',
+        expectedTypeIds: expect.arrayContaining(['ct-deep', 'ct-move']) as unknown,
+        typeIds: ['ct-move'],
+      },
+      expect.anything(),
+    )
+  })
+
+  it('shows the columns in the order saved in this browser', () => {
+    window.localStorage.setItem(
+      'cleaningJobs.columnOrder',
+      JSON.stringify(['rate', 'assignee', 'company']),
+    )
+    renderList()
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers.slice(0, 3)).toEqual(['Rate (CAD)', 'Assignee', 'Company'])
+    expect(headers[headers.length - 1]).toBe('Actions')
+  })
+})
+
+describe('CleaningJobList client link', () => {
+  it('opens the clients list searched for the client name', () => {
+    renderList()
+    const link = screen.getByRole('link', { name: 'Xavier Ashby' })
+    expect(link).toHaveAttribute('href', '/clients?q=Xavier%20Ashby')
   })
 })

@@ -1,5 +1,23 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactElement,
+} from 'react'
+import { Link } from 'react-router'
+import {
+  closestCenter,
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { EditButton, List, ShowButton } from '@refinedev/antd'
+import { useCan, useList } from '@refinedev/core'
 import { Alert, Button, Empty, Rate, Space, Table, Typography, type TableProps } from 'antd'
 import {
   DEFAULT_QUERY,
@@ -9,12 +27,25 @@ import {
   type CleaningJobSortKey,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { firstName } from '@/features/cleaning-jobs/utils/cleanerName'
+import { useColumnOrder } from '@/features/cleaning-jobs/hooks/useColumnOrder'
+import { type ColumnKey } from '@/features/cleaning-jobs/utils/columnOrder'
+import { SortableHeaderCell } from '@/features/cleaning-jobs/components/SortableHeaderCell'
+import { CleaningJobCleaningTypesSelect } from '@/features/cleaning-jobs/components/CleaningJobCleaningTypesSelect'
 import { useCleaningJobs } from '@/features/cleaning-jobs/hooks/useCleaningJobs'
 import { useCleaningJobUrlQuery } from '@/features/cleaning-jobs/hooks/useCleaningJobUrlQuery'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import '@/features/cleaning-jobs/pages/CleaningJobList.css'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
-import type { CleaningJobListRow } from '@/types/db'
+import type {
+  Cleaner,
+  CleaningJobListRow,
+  CleaningStatus,
+  CleaningType,
+  CompanyCleaner,
+  PreferredCleaner,
+} from '@/types/db'
+import { CleaningJobAssigneesSelect } from '@/features/cleaning-jobs/components/CleaningJobAssigneesSelect'
+import { CleaningJobStatusSelect } from '@/features/cleaning-jobs/components/CleaningJobStatusSelect'
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
@@ -38,6 +69,14 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'rate',
 ]
 
+/** The table's header component, the same object on every render (a new one would re-render the table). */
+const TABLE_COMPONENTS = { header: { cell: SortableHeaderCell } }
+
+/** Marks a column header as draggable, and tells the drag handler which column it is. */
+const headerCell = (key: ColumnKey) => ({
+  onHeaderCell: () => ({ 'data-key': key }) as HTMLAttributes<HTMLTableCellElement>,
+})
+
 function isSortKey(key: unknown): key is CleaningJobSortKey {
   return SORT_KEYS.some((sortKey) => sortKey === key)
 }
@@ -49,6 +88,75 @@ export function CleaningJobList() {
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
   const [notesJob, setNotesJob] = useState<CleaningJobListRow | null>(null)
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
+  // Only a user who may edit jobs gets the status dropdown; everyone else sees the colour tag.
+  const { data: canEdit } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
+  const { result: cleanerRows } = useList<Cleaner>({
+    resource: 'cleaners',
+    pagination: { mode: 'off' },
+    // The filter bar already watches this resource live; a second live subscription to it throws.
+    liveMode: 'off',
+  })
+  const { result: companyCleanerRows } = useList<CompanyCleaner>({
+    resource: 'company_cleaners',
+    pagination: { mode: 'off' },
+    liveMode: 'off',
+  })
+  const worksForCompany = useMemo(
+    () => new Set(companyCleanerRows.data.map((link) => `${link.company_id}:${link.cleaner_id}`)),
+    [companyCleanerRows.data],
+  )
+  // Each client's preferred cleaners (the same rows the create and edit pickers read).
+  const { result: preferredRows } = useList<PreferredCleaner>({
+    resource: 'preferred_cleaners',
+    pagination: { mode: 'off' },
+    meta: { select: 'client_id, cleaner_id' },
+    liveMode: 'off',
+  })
+  const preferredPairs = useMemo(
+    () => new Set(preferredRows.data.map((link) => `${link.client_id}:${link.cleaner_id}`)),
+    [preferredRows.data],
+  )
+  const cleanerChoices = useMemo(
+    () =>
+      cleanerRows.data
+        .map((cleaner) => ({
+          id: cleaner.id,
+          name: [cleaner.first_name, cleaner.middle_name, cleaner.last_name]
+            .filter(Boolean)
+            .join(' '),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [cleanerRows.data],
+  )
+  const { result: statusRows } = useList<CleaningStatus>({
+    resource: 'cleaning_statuses',
+    pagination: { mode: 'off' },
+    // The filter bar already watches this resource live; a second live subscription to it throws.
+    liveMode: 'off',
+  })
+  const statuses = useMemo(
+    () => [...statusRows.data].sort((a, b) => a.sort_order - b.sort_order),
+    [statusRows.data],
+  )
+  const { result: typeRows } = useList<CleaningType>({
+    resource: 'cleaning_types',
+    pagination: { mode: 'off' },
+    // The filter bar already watches this resource live; a second live subscription to it throws.
+    liveMode: 'off',
+  })
+  const cleaningTypes = useMemo(
+    () => [...typeRows.data].sort((a, b) => a.name.localeCompare(b.name)),
+    [typeRows.data],
+  )
+  const { order, setOrder } = useColumnOrder()
+  // Columns are dragged by their headers; a short press still sorts, so a drag needs 5px of movement.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const handleColumnDrag = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    const from = order.indexOf(active.id as ColumnKey)
+    const to = order.indexOf(over.id as ColumnKey)
+    setOrder(arrayMove(order, from, to))
+  }
   // The table scrolls inside the window: its body is as tall as the room left below its top edge.
   const rootRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLDivElement>(null)
@@ -68,9 +176,6 @@ export function CleaningJobList() {
       window.removeEventListener('resize', update)
     }
   }, [])
-
-  const sortOrderFor = (key: CleaningJobSortKey) =>
-    query.sortBy === key ? (query.sortDir === 'asc' ? 'ascend' : 'descend') : null
 
   const handleChange: TableProps<CleaningJobListRow>['onChange'] = (
     pagination,
@@ -133,6 +238,291 @@ export function CleaningJobList() {
       }
     : undefined
 
+  // Each column is a keyed element, so the table can render them in the saved order. A header
+  // carries its key (data-key) so it can be dragged; Actions is fixed last and cannot move.
+  const columns = useMemo((): Record<ColumnKey | 'actions', ReactElement> => {
+    const sortOrderFor = (key: CleaningJobSortKey) =>
+      query.sortBy === key ? (query.sortDir === 'asc' ? 'ascend' : 'descend') : null
+    return {
+      assignee: (
+        <Table.Column<CleaningJobListRow>
+          key="assignee"
+          title="Assignee"
+          width={180}
+          {...headerCell('assignee')}
+          render={(_, record) => {
+            const content =
+              record.cleaners.length === 0 ? (
+                <Typography.Text type="secondary">Unassigned</Typography.Text>
+              ) : (
+                <FitTags
+                  tags={record.cleaners.map((cleaner) => ({
+                    id: cleaner.cleaner_id,
+                    label: firstName(cleaner.full_name),
+                    title: cleaner.full_name,
+                  }))}
+                />
+              )
+            return canEdit?.can === true ? (
+              <CleaningJobAssigneesSelect
+                jobId={record.id}
+                clientName={record.client_name}
+                assigned={record.cleaners.map((cleaner) => ({
+                  id: cleaner.cleaner_id,
+                  name: cleaner.full_name,
+                }))}
+                cleaners={cleanerChoices
+                  .filter(
+                    (cleaner) =>
+                      worksForCompany.has(`${record.company_id}:${cleaner.id}`) ||
+                      record.cleaners.some((assigned) => assigned.cleaner_id === cleaner.id),
+                  )
+                  .map((cleaner) => ({
+                    ...cleaner,
+                    preferred: preferredPairs.has(`${record.client_id}:${cleaner.id}`),
+                  }))
+                  // The client's preferred cleaners come first; each group keeps the name order.
+                  .sort((a, b) => (b.preferred ? 1 : 0) - (a.preferred ? 1 : 0))}
+              >
+                {content}
+              </CleaningJobAssigneesSelect>
+            ) : (
+              content
+            )
+          }}
+        />
+      ),
+      company: (
+        <Table.Column<CleaningJobListRow>
+          key="company"
+          title="Company"
+          {...headerCell('company')}
+          render={(_, record) => (
+            <CompanyTag
+              company={{ name: record.company_name, color_motif: record.company_color }}
+            />
+          )}
+        />
+      ),
+      status: (
+        <Table.Column<CleaningJobListRow>
+          key="status"
+          title="Status"
+          sorter
+          sortOrder={sortOrderFor('status')}
+          {...headerCell('status')}
+          render={(_, record) =>
+            canEdit?.can === true ? (
+              <CleaningJobStatusSelect
+                jobId={record.id}
+                clientName={record.client_name}
+                statusId={record.status_id}
+                statusName={record.status_name}
+                statusColor={record.status_color}
+                statuses={statuses}
+              />
+            ) : (
+              <ColorMotifTag motif={record.status_color}>{record.status_name}</ColorMotifTag>
+            )
+          }
+        />
+      ),
+      schedule: (
+        <Table.Column<CleaningJobListRow>
+          key="schedule"
+          title="Scheduled Date"
+          dataIndex="schedule"
+          sorter
+          // The list starts newest first, so a click must go to oldest first, and switching to this
+          // column from another one starts newest first. The default order of the cycle is ascending.
+          sortDirections={['descend', 'ascend']}
+          sortOrder={sortOrderFor('schedule')}
+          {...headerCell('schedule')}
+          render={(value: string) => formatSchedule(value, timeZone)}
+        />
+      ),
+      client: (
+        <Table.Column<CleaningJobListRow>
+          key="client"
+          title="Client Name"
+          dataIndex="client_name"
+          sorter
+          sortOrder={sortOrderFor('client')}
+          {...headerCell('client')}
+          // TODO: link to the view client page instead of the clients list once that page exists.
+          render={(value: string) => (
+            <Link to={`/clients?q=${encodeURIComponent(value)}`}>{value}</Link>
+          )}
+        />
+      ),
+      address: (
+        <Table.Column<CleaningJobListRow>
+          key="address"
+          title="Address"
+          dataIndex="address"
+          {...headerCell('address')}
+          render={(value: string | null) => <AddressLink address={value} />}
+        />
+      ),
+      cleaning_type: (
+        <Table.Column<CleaningJobListRow>
+          key="cleaning_type"
+          title="Cleaning Type"
+          sorter
+          sortOrder={sortOrderFor('cleaning_type')}
+          {...headerCell('cleaning_type')}
+          render={(_, record) => {
+            const content = (
+              <Space wrap>
+                {record.cleaning_types.map((type) => (
+                  <ColorMotifTag key={type.id} motif={type.color}>
+                    {type.name}
+                  </ColorMotifTag>
+                ))}
+              </Space>
+            )
+            return canEdit?.can === true ? (
+              <CleaningJobCleaningTypesSelect
+                jobId={record.id}
+                clientName={record.client_name}
+                assignedIds={record.cleaning_types.map((type) => type.id)}
+                types={cleaningTypes.map((type) => ({
+                  id: type.id,
+                  name: type.name,
+                  color_motif: type.color_motif,
+                }))}
+              >
+                {content}
+              </CleaningJobCleaningTypesSelect>
+            ) : (
+              content
+            )
+          }}
+        />
+      ),
+      pets: (
+        <Table.Column<CleaningJobListRow>
+          key="pets"
+          title="Pets"
+          dataIndex="pets"
+          width={180}
+          {...headerCell('pets')}
+          render={(value: string | null) => (
+            <span style={{ whiteSpace: 'pre-wrap' }}>{value ?? '-'}</span>
+          )}
+        />
+      ),
+      notes: (
+        <Table.Column<CleaningJobListRow>
+          key="notes"
+          title="Notes"
+          dataIndex="description"
+          width={220}
+          ellipsis
+          {...headerCell('notes')}
+          render={(value: string | null, record) => {
+            if (!value) return '-'
+            const { preview, isLong } = notesPreview(value)
+            return (
+              <>
+                {preview}
+                {isLong ? (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => {
+                      setNotesJob(record)
+                    }}
+                  >
+                    Read more
+                  </Button>
+                ) : null}
+              </>
+            )
+          }}
+        />
+      ),
+      feedback: (
+        <Table.Column<CleaningJobListRow>
+          key="feedback"
+          title="Feedback"
+          {...headerCell('feedback')}
+          render={(_, record) => {
+            if (record.feedbacks.length === 0) return '-'
+            if (record.feedbacks.length === 1) return record.feedbacks[0]?.feedback ?? '-'
+            return (
+              <Button
+                size="small"
+                onClick={() => {
+                  setFeedbackJob(record)
+                }}
+              >
+                View all ({record.feedbacks.length})
+              </Button>
+            )
+          }}
+        />
+      ),
+      rating: (
+        <Table.Column<CleaningJobListRow>
+          key="rating"
+          title="Rating"
+          sorter
+          sortOrder={sortOrderFor('rating')}
+          {...headerCell('rating')}
+          render={(_, record) =>
+            record.avg_rating === null ? (
+              '-'
+            ) : (
+              <Space size={4}>
+                <Rate disabled allowHalf value={Math.round(record.avg_rating * 2) / 2} />
+                {record.feedbacks.length > 1 && (
+                  <Typography.Text type="secondary">
+                    avg of {record.feedbacks.length}
+                  </Typography.Text>
+                )}
+              </Space>
+            )
+          }
+        />
+      ),
+      rate: (
+        <Table.Column<CleaningJobListRow>
+          key="rate"
+          title="Rate (CAD)"
+          dataIndex="rate"
+          sorter
+          sortOrder={sortOrderFor('rate')}
+          {...headerCell('rate')}
+          render={(value: number) => CAD.format(value)}
+        />
+      ),
+      actions: (
+        <Table.Column<CleaningJobListRow>
+          key="actions"
+          title="Actions"
+          fixed="right"
+          render={(_, record) => (
+            <Space size="small">
+              <ShowButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+              <EditButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+            </Space>
+          )}
+        />
+      ),
+    }
+  }, [
+    canEdit?.can,
+    cleanerChoices,
+    cleaningTypes,
+    preferredPairs,
+    query.sortBy,
+    query.sortDir,
+    statuses,
+    timeZone,
+    worksForCompany,
+  ])
+
   return (
     <List>
       <div ref={rootRef}>
@@ -141,196 +531,36 @@ export function CleaningJobList() {
           <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
         )}
         <div ref={tableRef}>
-          <Table<CleaningJobListRow>
-            size="small"
-            rowKey="id"
-            dataSource={data?.rows ?? []}
-            loading={isFetching}
-            scroll={{ x: 'max-content', y: tableHeight }}
-            onChange={handleChange}
-            locale={tableLocale}
-            pagination={{
-              current: query.page,
-              pageSize: query.pageSize,
-              total: data?.total ?? 0,
-              showSizeChanger: true,
-              pageSizeOptions: [10, 25, 50],
-              className: 'cleaning-jobs-pagination',
-              showTotal: () => `Times in ${timeZone}`,
-            }}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleColumnDrag}
           >
-            <Table.Column<CleaningJobListRow>
-              title="Assignee"
-              width={180}
-              render={(_, record) =>
-                record.cleaners.length === 0 ? (
-                  <Typography.Text type="secondary">Unassigned</Typography.Text>
-                ) : (
-                  <FitTags
-                    tags={record.cleaners.map((cleaner) => ({
-                      id: cleaner.cleaner_id,
-                      label: firstName(cleaner.full_name),
-                      title: cleaner.full_name,
-                    }))}
-                  />
-                )
-              }
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Company"
-              render={(_, record) => (
-                <CompanyTag
-                  company={{ name: record.company_name, color_motif: record.company_color }}
-                />
-              )}
-            />
-            <Table.Column<CleaningJobListRow>
-              key="status"
-              title="Status"
-              sorter
-              sortOrder={sortOrderFor('status')}
-              render={(_, record) => (
-                <ColorMotifTag motif={record.status_color}>{record.status_name}</ColorMotifTag>
-              )}
-            />
-            <Table.Column<CleaningJobListRow>
-              key="schedule"
-              title="Scheduled Date"
-              dataIndex="schedule"
-              sorter
-              // The list starts newest first, so a click must go to oldest first, and switching to this
-              // column from another one starts newest first. The default order of the cycle is ascending.
-              sortDirections={['descend', 'ascend']}
-              sortOrder={sortOrderFor('schedule')}
-              render={(value: string) => formatSchedule(value, timeZone)}
-            />
-            <Table.Column<CleaningJobListRow>
-              key="client"
-              title="Client Name"
-              dataIndex="client_name"
-              sorter
-              sortOrder={sortOrderFor('client')}
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Address"
-              dataIndex="address"
-              render={(value: string | null) => <AddressLink address={value} />}
-            />
-            <Table.Column<CleaningJobListRow>
-              key="cleaning_type"
-              title="Cleaning Type"
-              sorter
-              sortOrder={sortOrderFor('cleaning_type')}
-              render={(_, record) => (
-                <Space wrap>
-                  {record.cleaning_types.map((type) => (
-                    <ColorMotifTag key={type.name} motif={type.color}>
-                      {type.name}
-                    </ColorMotifTag>
-                  ))}
-                </Space>
-              )}
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Pets"
-              dataIndex="pets"
-              width={180}
-              render={(value: string | null) => (
-                <span style={{ whiteSpace: 'pre-wrap' }}>{value ?? '-'}</span>
-              )}
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Notes"
-              dataIndex="description"
-              width={220}
-              ellipsis
-              render={(value: string | null, record) => {
-                if (!value) return '-'
-                const { preview, isLong } = notesPreview(value)
-                return (
-                  <>
-                    {preview}
-                    {isLong ? (
-                      <Button
-                        type="link"
-                        size="small"
-                        onClick={() => {
-                          setNotesJob(record)
-                        }}
-                      >
-                        Read more
-                      </Button>
-                    ) : null}
-                  </>
-                )
-              }}
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Feedback"
-              render={(_, record) => {
-                if (record.feedbacks.length === 0) return '-'
-                if (record.feedbacks.length === 1) return record.feedbacks[0]?.feedback ?? '-'
-                return (
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setFeedbackJob(record)
-                    }}
-                  >
-                    View all ({record.feedbacks.length})
-                  </Button>
-                )
-              }}
-            />
-            <Table.Column<CleaningJobListRow>
-              key="rating"
-              title="Rating"
-              sorter
-              sortOrder={sortOrderFor('rating')}
-              render={(_, record) =>
-                record.avg_rating === null ? (
-                  '-'
-                ) : (
-                  <Space size={4}>
-                    <Rate disabled allowHalf value={Math.round(record.avg_rating * 2) / 2} />
-                    {record.feedbacks.length > 1 && (
-                      <Typography.Text type="secondary">
-                        avg of {record.feedbacks.length}
-                      </Typography.Text>
-                    )}
-                  </Space>
-                )
-              }
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Rate (CAD)"
-              dataIndex="rate"
-              key="rate"
-              sorter
-              sortOrder={sortOrderFor('rate')}
-              render={(value: number) => CAD.format(value)}
-            />
-            <Table.Column<CleaningJobListRow>
-              title="Actions"
-              fixed="right"
-              render={(_, record) => (
-                <Space size="small">
-                  <ShowButton
-                    hideText
-                    size="small"
-                    resource="cleaning_jobs"
-                    recordItemId={record.id}
-                  />
-                  <EditButton
-                    hideText
-                    size="small"
-                    resource="cleaning_jobs"
-                    recordItemId={record.id}
-                  />
-                </Space>
-              )}
-            />
-          </Table>
+            <SortableContext items={order} strategy={horizontalListSortingStrategy}>
+              <Table<CleaningJobListRow>
+                size="small"
+                rowKey="id"
+                dataSource={data?.rows ?? []}
+                loading={isFetching}
+                scroll={{ x: 'max-content', y: tableHeight }}
+                onChange={handleChange}
+                locale={tableLocale}
+                components={TABLE_COMPONENTS}
+                pagination={{
+                  current: query.page,
+                  pageSize: query.pageSize,
+                  total: data?.total ?? 0,
+                  showSizeChanger: true,
+                  pageSizeOptions: [10, 25, 50],
+                  className: 'cleaning-jobs-pagination',
+                  showTotal: () => `Times in ${timeZone}`,
+                }}
+              >
+                {order.map((key) => columns[key])}
+                {columns.actions}
+              </Table>
+            </SortableContext>
+          </DndContext>
         </div>
       </div>
       <FeedbackModal
