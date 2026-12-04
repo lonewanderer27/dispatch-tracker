@@ -17,6 +17,8 @@ import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { CleaningJobListRow } from '@/types/db'
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
+import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
+import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
@@ -40,6 +42,7 @@ export function CleaningJobList() {
   // The filters, sort and page live in the URL (T3C-F38), so refresh, Back and shared links work.
   const [query, setQuery] = useCleaningJobUrlQuery()
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
+  const [notesJob, setNotesJob] = useState<CleaningJobListRow | null>(null)
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
 
   const sortOrderFor = (key: CleaningJobSortKey) =>
@@ -208,7 +211,26 @@ export function CleaningJobList() {
           dataIndex="description"
           width={220}
           ellipsis
-          render={(value: string | null) => value ?? '-'}
+          render={(value: string | null, record) => {
+            if (!value) return '-'
+            const { preview, isLong } = notesPreview(value)
+            return (
+              <>
+                {preview}
+                {isLong ? (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => {
+                      setNotesJob(record)
+                    }}
+                  >
+                    Read more
+                  </Button>
+                ) : null}
+              </>
+            )
+          }}
         />
         <Table.Column<CleaningJobListRow>
           title="Feedback"
@@ -265,6 +287,13 @@ export function CleaningJobList() {
         timeZone={timeZone}
         onClose={() => {
           setFeedbackJob(null)
+        }}
+      />
+      <NotesModal
+        notes={notesJob?.description ?? null}
+        clientName={notesJob?.client_name ?? ''}
+        onClose={() => {
+          setNotesJob(null)
         }}
       />
     </List>

@@ -403,3 +403,19 @@ describe('CleaningJobList after a reload', () => {
     expect(queries.size).toBe(1)
   })
 })
+
+describe('CleaningJobList notes', () => {
+  it('shows Read more for long notes and the full text in the modal', async () => {
+    const user = userEvent.setup()
+    const notes = `${'a'.repeat(65)} ${'b'.repeat(64)}`
+    expect(notes.length).toBe(130)
+    useCleaningJobs.mockReturnValue({
+      data: { rows: [job({ description: notes })], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Read more' }))
+    expect(within(screen.getByRole('dialog')).getByText(notes)).toBeInTheDocument()
+  })
+})
