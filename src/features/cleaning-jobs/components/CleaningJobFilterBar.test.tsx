@@ -37,14 +37,14 @@ beforeEach(() => {
 })
 
 describe('CleaningJobFilterBar', () => {
-  it('lists the date choices in order, starting with All dates and Next month', () => {
+  it('lists the date choices in order, starting with All and Next month', () => {
     setup()
     const labels = screen.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)
     expect(labels).toEqual([
-      'All dates',
+      'All',
       'Next month',
-      'Current week',
-      'Current month',
+      'This week',
+      'This month',
       'Last 3 months',
       'Last 6 months',
       'Custom range',
@@ -67,20 +67,45 @@ describe('CleaningJobFilterBar', () => {
     })
   })
 
-  it('shows the range picker only for the custom range', () => {
+  it('shows the range picker in the filters card for every range', async () => {
     setup()
-    expect(screen.queryByPlaceholderText('From date')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show filters' }))
+    expect(screen.getByPlaceholderText('From date')).toBeInTheDocument()
   })
 
-  it('shows the range picker for the custom range', () => {
+  it('closes the filters card when another range is chosen and nothing else is filtered', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Show filters' }))
+    await userEvent.click(screen.getByText('Last 3 months'))
+    expect(screen.getByRole('button', { name: 'Show filters' })).toBeInTheDocument()
+  })
+
+  it('keeps the filters card open when another range is chosen and other filters are set', async () => {
+    setup({ ...EMPTY_FILTERS, cleanerIds: ['k1'] })
+    await userEvent.click(screen.getByRole('button', { name: /Show filters/ }))
+    await userEvent.click(screen.getByText('Last 3 months'))
+    expect(screen.getByRole('button', { name: 'Hide filters' })).toBeInTheDocument()
+  })
+
+  it('shows the range picker first in the filters card for the custom range', async () => {
     setup({ ...EMPTY_FILTERS, dateRange: 'custom' })
+    await userEvent.click(screen.getByRole('button', { name: 'Show filters' }))
     expect(screen.getByPlaceholderText('From date')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('To date')).toBeInTheDocument()
   })
 
+  it('opens the filters card when Custom range is chosen', async () => {
+    setup()
+    await userEvent.click(screen.getByText('Custom range'))
+    expect(screen.getByRole('button', { name: 'Hide filters' })).toBeInTheDocument()
+  })
+
   it('searches the feedback when Enter is pressed', async () => {
     const onChange = setup()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search pets, notes, address or feedback' }), 'oven{Enter}')
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search pets, notes, address or feedback' }),
+      'oven{Enter}',
+    )
     expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, search: 'oven' })
   })
 
