@@ -25,6 +25,9 @@ vi.mock('@/features/cleaning-jobs/pages/CleaningJobList', () => ({
 vi.mock('@/features/cleaning-jobs/pages/CleaningJobCreate', () => ({
   CleaningJobCreate: () => <h1>Create cleaning job form</h1>,
 }))
+vi.mock('@/features/cleaning-jobs/pages/CleaningJobShow', () => ({
+  CleaningJobShow: () => <h1>Show cleaning job</h1>,
+}))
 // The edit page reads the Supabase client at import time; this suite only checks routing.
 vi.mock('@/features/cleaning-jobs/pages/CleaningJobEdit', () => ({
   CleaningJobEdit: () => <h1>Edit cleaning job form</h1>,
@@ -66,5 +69,13 @@ describe('cleaning jobs routes: create page access', () => {
     access.allowed = false
     renderAt('/cleaning-jobs')
     expect(screen.getByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
+  })
+})
+
+describe('cleaning jobs routes: show page', () => {
+  it('shows one job to a User, who may not edit it', () => {
+    access.allowed = false
+    renderAt('/cleaning-jobs/show/x')
+    expect(screen.getByRole('heading', { name: 'Show cleaning job' })).toBeInTheDocument()
   })
 })
