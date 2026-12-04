@@ -39,7 +39,8 @@ test('sign up, confirm by email, reset the password, and still have no role', as
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(oldPassword)
     await page.getByRole('button', { name: /sign in/i }).click()
-    await expect(page.getByText(/email not confirmed/i)).toBeVisible()
+    // Our own notification title, not GoTrue's wording, which changes between Supabase CLI versions.
+    await expect(page.getByText('Login failed')).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
   })
 
