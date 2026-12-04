@@ -80,7 +80,7 @@ describe('CleaningJobFilterBar', () => {
 
   it('searches the feedback when Enter is pressed', async () => {
     const onChange = setup()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search feedback' }), 'oven{Enter}')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search pets, notes, address or feedback' }), 'oven{Enter}')
     expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, search: 'oven' })
   })
 

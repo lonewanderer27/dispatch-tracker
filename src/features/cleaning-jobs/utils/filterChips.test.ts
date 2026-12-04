@@ -40,7 +40,7 @@ describe('buildFilterChips', () => {
     )
     expect(chips.map((chip) => chip.label)).toEqual([
       'Scheduled: Last 3 months',
-      'Feedback: "late"',
+      'Search: "late"',
       'Cleaner: Ana Cruz',
       'Company: Acme',
       'Status: Booked',

@@ -62,7 +62,7 @@ export function buildFilterChips(
   if (filters.search.trim() !== '') {
     chips.push({
       key: 'search',
-      label: `Feedback: "${filters.search.trim()}"`,
+      label: `Search: "${filters.search.trim()}"`,
       next: { ...filters, search: '' },
     })
   }

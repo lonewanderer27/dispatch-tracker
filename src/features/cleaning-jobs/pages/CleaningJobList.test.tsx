@@ -385,7 +385,7 @@ describe('CleaningJobList', () => {
   it('writes a feedback search to the URL and goes back to page 1', async () => {
     const user = userEvent.setup()
     renderList('/cleaning-jobs?page=3')
-    await user.type(screen.getByLabelText('Search feedback'), 'oven{Enter}')
+    await user.type(screen.getByLabelText('Search pets, notes, address or feedback'), 'oven{Enter}')
     expect(screen.getByTestId('search')).toHaveTextContent('?q=oven')
     expect(lastQuery().filters.search).toBe('oven')
     expect(lastQuery().page).toBe(1)

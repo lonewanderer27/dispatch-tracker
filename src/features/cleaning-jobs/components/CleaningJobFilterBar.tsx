@@ -207,9 +207,9 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
           />
         )}
         <Input.Search
-          aria-label="Search feedback"
+          aria-label="Search pets, notes, address or feedback"
           allowClear
-          placeholder="Search feedback, press Enter"
+          placeholder="Search pets, notes, address or feedback, press Enter"
           style={{ width: 280, maxWidth: '100%' }}
           defaultValue={value.search}
           key={value.search}
