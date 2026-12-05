@@ -610,6 +610,9 @@ isOneToOne: false
 "set_cleaning_job_status":
 { Args: { "p_expected_status_id": string,"p_job_id": string,"p_new_status_id": string }; Returns: undefined
                            },
+"set_client_preferred_cleaner":
+{ Args: { "p_cleaner_id": string,"p_client_id": string,"p_preferred"?: boolean }; Returns: undefined
+                           },
 "update_cleaner_and_companies":
 { Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
                            },
