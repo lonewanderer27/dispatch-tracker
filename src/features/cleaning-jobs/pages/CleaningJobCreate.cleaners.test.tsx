@@ -6,6 +6,11 @@ import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCre
 
 const useSelect = vi.fn()
 
+vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
+  PreferredStar: ({ preferred }: { preferred: boolean }) =>
+    preferred ? <span aria-label="Preferred cleaner" /> : null,
+}))
+
 vi.mock('@refinedev/antd', () => ({
   Create: ({ children, title }: { children: ReactNode; title?: string }) => (
     <div>

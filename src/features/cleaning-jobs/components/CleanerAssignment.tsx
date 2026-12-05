@@ -1,6 +1,6 @@
 import { useList } from '@refinedev/core'
 import { Grid, Tag, Transfer } from 'antd'
-import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
+import { PreferredStar } from '@/features/cleaning-jobs/components/PreferredStar'
 import { usePreferredCleanerIds } from '@/features/cleaning-jobs/hooks/usePreferredCleanerIds'
 import { cleanerLabel } from '@/shared/cleaner/cleanerLabel'
 import { compareCleaners } from '@/shared/cleaner/cleanerOrder'
@@ -93,17 +93,17 @@ export function CleanerAssignment({
       showSearch
       filterOption={(input, item) => item.title.toLowerCase().includes(input.trim().toLowerCase())}
       render={(item) => (
-        <>
-          {item.title}
-          {item.locked ? (
-            <Tag style={{ marginInlineStart: 8 }}>No longer with the company</Tag>
-          ) : null}
-          {item.preferred ? (
-            <span style={{ marginInlineStart: 8 }}>
-              <PreferredMark />
-            </span>
-          ) : null}
-        </>
+        <span className="cleaner-transfer-item">
+          <span>
+            {item.title}
+            {item.locked ? (
+              <Tag style={{ marginInlineStart: 8 }}>No longer with the company</Tag>
+            ) : null}
+          </span>
+          {item.locked ? null : (
+            <PreferredStar clientId={clientId} cleanerId={item.key} preferred={item.preferred} />
+          )}
+        </span>
       )}
       titles={['Available', 'Assigned']}
       operations={['Add', 'Remove']}

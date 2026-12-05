@@ -13,6 +13,11 @@ import type { CleaningJobListRow } from '@/types/db'
 
 const useCleaningJobs = vi.fn()
 
+vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
+  PreferredStar: ({ preferred }: { preferred: boolean }) =>
+    preferred ? <span aria-label="Preferred cleaner" /> : null,
+}))
+
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   EditButton: () => null,

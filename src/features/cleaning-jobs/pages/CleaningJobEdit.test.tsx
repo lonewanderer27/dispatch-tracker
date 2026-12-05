@@ -21,6 +21,11 @@ const { messageSuccess, messageError } = vi.hoisted(() => ({
 // Whether the saved time zone has loaded; a test turns it off to check Save waits for it.
 const zone = vi.hoisted(() => ({ loaded: true }))
 
+vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
+  PreferredStar: ({ preferred }: { preferred: boolean }) =>
+    preferred ? <span aria-label="Preferred cleaner" /> : null,
+}))
+
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 vi.mock('@/features/cleaning-jobs/api/updateCleaningJob', () => ({
   updateCleaningJob: vi.fn(),
