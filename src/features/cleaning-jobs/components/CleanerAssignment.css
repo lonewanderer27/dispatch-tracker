@@ -9,3 +9,12 @@
   margin: 8px 0;
   padding: 8px 0;
 }
+
+/* The name on the left, the preferred star at the end of the row. */
+.cleaner-transfer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}

@@ -266,6 +266,7 @@ export function CleaningJobList() {
             return canEdit?.can === true ? (
               <CleaningJobAssigneesSelect
                 jobId={record.id}
+                clientId={record.client_id}
                 clientName={record.client_name}
                 assigned={record.cleaners.map((cleaner) => ({
                   id: cleaner.cleaner_id,

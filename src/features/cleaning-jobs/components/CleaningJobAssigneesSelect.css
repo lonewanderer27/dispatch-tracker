@@ -1,0 +1,24 @@
+/* One column with a set height: the list scrolls up and down, never into a second column. */
+.assignee-checkboxes {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  height: 200px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.assignee-checkboxes .ant-checkbox-wrapper {
+  flex: none;
+  margin-inline-start: 0;
+}
+
+/* Each cleaner's row fills the popup, so the preferred star sits at the end of it. */
+.assignee-checkboxes .ant-checkbox-wrapper {
+  width: 100%;
+  align-items: center;
+}
+.assignee-checkboxes .ant-checkbox-wrapper > span:last-child {
+  flex: 1;
+}

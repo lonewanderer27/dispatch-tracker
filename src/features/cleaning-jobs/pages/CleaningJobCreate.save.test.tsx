@@ -23,6 +23,11 @@ const zone = vi.hoisted(() => ({ loaded: true }))
 
 // The date picker is replaced by a plain input so the test can type a date; the message toasts come
 // from App.useApp(), so the test checks what it is asked to show.
+vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
+  PreferredStar: ({ preferred }: { preferred: boolean }) =>
+    preferred ? <span aria-label="Preferred cleaner" /> : null,
+}))
+
 vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
   const { default: dayjs } = await import('dayjs')

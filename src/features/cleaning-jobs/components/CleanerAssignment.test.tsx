@@ -7,6 +7,11 @@ import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAs
 const useList = vi.fn()
 const usePreferredCleanerIds = vi.fn<(clientId?: string) => Set<string>>()
 
+vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
+  PreferredStar: ({ preferred }: { preferred: boolean }) =>
+    preferred ? <span aria-label="Preferred cleaner" /> : null,
+}))
+
 vi.mock('@/features/cleaning-jobs/hooks/usePreferredCleanerIds', () => ({
   usePreferredCleanerIds: (clientId?: string) => usePreferredCleanerIds(clientId),
 }))

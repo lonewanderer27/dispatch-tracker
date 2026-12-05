@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Checkbox, Flex, message, Popover } from 'antd'
 import { useSetCleaningJobCleaners } from '@/features/cleaning-jobs/hooks/useSetCleaningJobCleaners'
-import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
+import './CleaningJobAssigneesSelect.css'
+import { PreferredStar } from '@/features/cleaning-jobs/components/PreferredStar'
 
 export interface CleanerChoice {
   id: string
@@ -12,6 +13,8 @@ export interface CleanerChoice {
 
 interface Props {
   jobId: string
+  /** The job's client: the star on a cleaner marks them as preferred for this client. */
+  clientId?: string
   clientName: string
   /** The cleaners on the job when the list was loaded; the change is refused if they have moved on. */
   assigned: CleanerChoice[]
@@ -28,6 +31,7 @@ interface Props {
  */
 export function CleaningJobAssigneesSelect({
   jobId,
+  clientId,
   clientName,
   assigned,
   cleaners,
@@ -61,7 +65,7 @@ export function CleaningJobAssigneesSelect({
   }
 
   const content = (
-    <Flex vertical gap="small" style={{ minWidth: 200 }}>
+    <Flex vertical gap="small" style={{ width: 240 }}>
       <Checkbox.Group
         value={picked}
         onChange={(values) => {
@@ -70,23 +74,24 @@ export function CleaningJobAssigneesSelect({
         options={cleaners.map((cleaner) => ({
           value: cleaner.id,
           label: (
-            <>
-              {cleaner.name}
-              {cleaner.preferred ? (
-                <span style={{ marginInlineStart: 8 }}>
-                  <PreferredMark />
-                </span>
-              ) : null}
-            </>
+            <span
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <span>{cleaner.name}</span>
+              <PreferredStar
+                clientId={clientId}
+                cleanerId={cleaner.id}
+                preferred={Boolean(cleaner.preferred)}
+              />
+            </span>
           ),
         }))}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-          maxHeight: 280,
-          overflowY: 'auto',
-        }}
+        className="assignee-checkboxes"
       />
       <Flex justify="flex-end" gap="small">
         <Button

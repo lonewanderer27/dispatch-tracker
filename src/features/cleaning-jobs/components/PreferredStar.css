@@ -1,0 +1,29 @@
+/* Filled and outline star share one fixed box, so they line up at the end of every row. */
+.preferred-star-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.preferred-star-slot .preferred-star-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  min-width: 0;
+  opacity: 0;
+}
+
+/* The outline star shows only while the row is hovered (or the star has keyboard focus). */
+.ant-checkbox-wrapper:hover .preferred-star-button,
+.ant-transfer-list-content-item:hover .preferred-star-button,
+.preferred-star-slot .preferred-star-button:focus-visible {
+  opacity: 1;
+}
+
+/* A preferred cleaner's filled star is always visible; only the outline star hides until hover. */
+.preferred-star-slot .preferred-star-on {
+  opacity: 1;
+}
