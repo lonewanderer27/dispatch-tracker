@@ -7,11 +7,11 @@ function company(id: string, worksFor: string | null = null): Company {
     id,
     name: `Company ${id}`,
     color_motif: 'default',
+    works_for_company_id: worksFor,
     email: null,
     contact_no: null,
     messenger_link: null,
     whatsapp: null,
-    works_for_company_id: worksFor,
   }
 }
 
