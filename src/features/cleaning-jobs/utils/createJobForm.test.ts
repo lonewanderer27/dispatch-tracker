@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   contactLabel,
+  contactName,
+  contactSummary,
   dependentFieldsToClear,
   newPropertyAddress,
   newPropertyMapUrl,
@@ -18,6 +20,42 @@ describe('contactLabel', () => {
   it('shows only the name when the phone number is blank', () => {
     expect(contactLabel({ first_name: 'Xavier', last_name: 'Ashby', contact_no: ' ' })).toBe(
       'Xavier Ashby',
+    )
+  })
+
+  it('shows only the first name and the number when there is no last name', () => {
+    expect(
+      contactLabel({ first_name: 'Xavier', last_name: null, contact_no: '780-555-0100' }),
+    ).toBe('Xavier · 780-555-0100')
+  })
+
+  it('shows only the first name when the last name and number are missing', () => {
+    expect(contactLabel({ first_name: 'Xavier', last_name: null, contact_no: null })).toBe('Xavier')
+  })
+})
+
+describe('contactName', () => {
+  it('joins the first and last name', () => {
+    expect(contactName({ first_name: 'Xavier', last_name: 'Ashby' })).toBe('Xavier Ashby')
+  })
+
+  it('skips a missing or blank last name', () => {
+    expect(contactName({ first_name: 'Xavier', last_name: null })).toBe('Xavier')
+    expect(contactName({ first_name: 'Xavier', last_name: '  ' })).toBe('Xavier')
+  })
+})
+
+describe('contactSummary', () => {
+  it('puts the number in brackets', () => {
+    expect(
+      contactSummary({ first_name: 'Ada', last_name: 'Lovelace', contact_no: '555-0100' }),
+    ).toBe('Ada Lovelace (555-0100)')
+  })
+
+  it('shows only the name when the number is missing or blank', () => {
+    expect(contactSummary({ first_name: 'Ada', last_name: null, contact_no: null })).toBe('Ada')
+    expect(contactSummary({ first_name: 'Ada', last_name: 'Lovelace', contact_no: ' ' })).toBe(
+      'Ada Lovelace',
     )
   })
 })

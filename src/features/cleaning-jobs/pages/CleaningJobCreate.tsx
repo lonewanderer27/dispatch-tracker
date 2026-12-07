@@ -2,10 +2,12 @@ import { useRef } from 'react'
 import { Create, useSelect } from '@refinedev/antd'
 import { App, Col, Divider, Form, Row, Select, Typography } from 'antd'
 import { useNavigate } from 'react-router'
-import { ClientContactPropertyFields } from '@/features/cleaning-jobs/components/ClientContactPropertyFields'
+import { ClientContactFields } from '@/features/cleaning-jobs/components/ClientContactFields'
 import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleanersFields'
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
+import { JobNotesField } from '@/features/cleaning-jobs/components/JobNotesField'
 import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
+import { JobPropertyFields } from '@/features/cleaning-jobs/components/JobPropertyFields'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import {
@@ -125,14 +127,18 @@ export function CleaningJobCreate() {
               Client
             </Divider>
             <Row gutter={[24, 0]}>
-              <ClientContactPropertyFields form={form} companyId={companyId} />
-              <JobPetsField />
+              <ClientContactFields form={form} companyId={companyId} />
             </Row>
 
             <Divider orientation="left" orientationMargin={0}>
               Job details
             </Divider>
-            <JobDetailFields />
+            <Row gutter={[24, 0]}>
+              <JobPropertyFields form={form} />
+              <JobDetailFields />
+              <JobPetsField />
+              <JobNotesField />
+            </Row>
           </Col>
           <Col xs={24} xxl={9}>
             <JobCleanersFields

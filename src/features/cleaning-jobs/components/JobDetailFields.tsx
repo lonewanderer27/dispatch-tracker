@@ -1,10 +1,10 @@
-import { Col, Form, Input, InputNumber, Row } from 'antd'
+import { Col, Form, InputNumber } from 'antd'
 import { FIELD_COL, MAX_HOURS, MAX_RATE } from '@/features/cleaning-jobs/utils/createJobForm'
 
-/** "Job details": the estimated hours, the rate and the notes. */
+/** "Job details" hours and rate: two columns, meant to sit inside the page's `Row`. */
 export function JobDetailFields() {
   return (
-    <Row gutter={[24, 0]}>
+    <>
       <Col {...FIELD_COL}>
         <Form.Item
           label="Estimated hours"
@@ -40,15 +40,6 @@ export function JobDetailFields() {
           <InputNumber min={0} max={MAX_RATE} precision={2} prefix="$" style={{ width: '100%' }} />
         </Form.Item>
       </Col>
-      <Col span={24}>
-        <Form.Item
-          label="Notes"
-          name="notes"
-          rules={[{ max: 2000, message: 'Keep it under 2000 characters' }]}
-        >
-          <Input.TextArea rows={3} placeholder="Optional" />
-        </Form.Item>
-      </Col>
-    </Row>
+    </>
   )
 }

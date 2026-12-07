@@ -7,7 +7,7 @@
 export const SHOW_JOB_SELECT = [
   '*',
   'clients(name, company_id, companies(name))',
-  'contacts(first_name, last_name, contact_no)',
+  'contacts(first_name, last_name, contact_no, messenger_link, whatsapp)',
   'cleaning_statuses(name, color_motif)',
   'cleaning_job_cleaning_types(cleaning_type_id, cleaning_types(name, color_motif))',
   'cleaning_job_assignments(cleaner_id, cleaners(id, first_name, middle_name, last_name))',

@@ -15,6 +15,10 @@ export interface NewContactValues {
   first_name?: string
   last_name?: string
   contact_no?: string
+  /** Optional. Blank is saved as null. */
+  messenger_link?: string
+  /** Optional. Blank is saved as null. */
+  whatsapp?: string
 }
 
 /** The property typed in for a client who is not in the system yet. */
@@ -60,17 +64,34 @@ export const MAX_PETS = 500
 /** Column span for each field: three across from lg, two from md, one below. */
 export const FIELD_COL = { xs: 24, md: 12, lg: 8 } as const
 
-/** A contact's name and phone number as shown in a select. A blank last name or number is skipped. */
+/** A contact's name: the first and last name, skipping a missing or blank part. */
+export function contactName(contact: { first_name: string; last_name: string | null }): string {
+  return [contact.first_name, contact.last_name]
+    .filter((part): part is string => part !== null && part.trim() !== '')
+    .map((part) => part.trim())
+    .join(' ')
+}
+
+/** A contact's name and phone number as shown in a select. The number is skipped when blank or missing. */
 export function contactLabel(contact: {
   first_name: string
   last_name: string | null
   contact_no: string | null
 }): string {
-  const name = [contact.first_name, contact.last_name]
-    .filter((part): part is string => part !== null && part.trim() !== '')
-    .join(' ')
+  const name = contactName(contact)
   const phone = contact.contact_no?.trim() ?? ''
   return phone === '' ? name : `${name} · ${phone}`
+}
+
+/** A contact's name with the number in brackets, as shown on the job screen. Skips a missing number. */
+export function contactSummary(contact: {
+  first_name: string
+  last_name: string | null
+  contact_no: string | null
+}): string {
+  const name = contactName(contact)
+  const phone = contact.contact_no?.trim() ?? ''
+  return phone === '' ? name : `${name} (${phone})`
 }
 
 /** A property's address as shown in a select. Blank parts are skipped. */

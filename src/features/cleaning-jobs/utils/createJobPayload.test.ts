@@ -122,6 +122,8 @@ describe('buildCreateJobPayload: existing client', () => {
       first_name: 'Nia',
       last_name: 'Fox',
       contact_no: '555-0199',
+      messenger_link: null,
+      whatsapp: null,
     })
     expect(payload.property).toEqual({
       property_type_id: 'pt1',
@@ -133,6 +135,42 @@ describe('buildCreateJobPayload: existing client', () => {
       postal_code: 'T5J 0N3',
       country_code: 'CA',
       parking_instructions: 'Gate 4',
+    })
+  })
+
+  it("sends a typed-in new contact's Messenger link and WhatsApp, trimmed, with blanks as null", () => {
+    const contactFields = (channels: { messenger_link?: string; whatsapp?: string }) =>
+      buildCreateJobPayload(
+        {
+          ...base,
+          client_id: 'cl1',
+          new_contact: { first_name: 'Nia', last_name: 'Fox', contact_no: '555-0199', ...channels },
+          new_property: {
+            property_type_id: 'pt1',
+            sqft: 800,
+            address_line_1: '44 Side St',
+            address_line_2: '',
+            city: 'Edmonton',
+            province_state: 'AB',
+            postal_code: 'T5J 0N3',
+            country_code: 'CA',
+            parking_instructions: '',
+          },
+        },
+        'UTC',
+      ).contact
+    expect(
+      contactFields({ messenger_link: ' https://m.me/nia ', whatsapp: ' +61 400 000 000 ' }),
+    ).toEqual({
+      first_name: 'Nia',
+      last_name: 'Fox',
+      contact_no: '555-0199',
+      messenger_link: 'https://m.me/nia',
+      whatsapp: '+61 400 000 000',
+    })
+    expect(contactFields({ messenger_link: '  ', whatsapp: '' })).toMatchObject({
+      messenger_link: null,
+      whatsapp: null,
     })
   })
 

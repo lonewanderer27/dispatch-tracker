@@ -153,6 +153,14 @@ async function waitForSaveEnabled() {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 }
+/** The section divider with this text. Throws when the page does not show it, so a test fails clearly. */
+function dividerNamed(text: string): Element {
+  const node = Array.from(document.querySelectorAll('.ant-divider-inner-text')).find(
+    (item) => item.textContent === text,
+  )
+  if (!node) throw new Error(`no divider named ${text}`)
+  return node
+}
 
 describe('CleaningJobEdit', () => {
   it('fills the form from the job; a job with no contact opens with Contact empty and Save off', async () => {
@@ -168,6 +176,20 @@ describe('CleaningJobEdit', () => {
     expect(screen.getByDisplayValue('The Tidy Team')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Client One')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('puts Property and Pets under Job details, after Contact', async () => {
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    const details = dividerNamed('Job details')
+    const follows = (before: Node, after: Node) =>
+      Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(screen.getByLabelText('Contact'), details)).toBe(true)
+    expect(follows(details, screen.getByLabelText('Property'))).toBe(true)
+    expect(follows(screen.getByLabelText('Property'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Rate (CAD)'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Notes'))).toBe(true)
+    expect(screen.queryByRole('button', { name: /Preview in Google Maps/ })).not.toBeInTheDocument()
   })
 
   it('keeps Save off until the job and the time zone have loaded', async () => {

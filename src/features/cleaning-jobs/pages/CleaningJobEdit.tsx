@@ -5,8 +5,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { App, Col, Divider, Form, Input, Row, Select, Typography } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJob'
+import { ContactChannelFields } from '@/features/cleaning-jobs/components/ContactChannelFields'
 import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleanersFields'
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
+import { JobNotesField } from '@/features/cleaning-jobs/components/JobNotesField'
 import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
@@ -64,6 +66,7 @@ export function CleaningJobEdit() {
   const formReady = useSaveReady(form, formValues)
   const canSave = formReady && filled
 
+  const contactId = Form.useWatch('contact_id', form)
   const clientId = job?.client_id
   const companyId = job?.clients?.company_id
   const companyName = job?.clients?.companies?.name
@@ -190,6 +193,13 @@ export function CleaningJobEdit() {
                   <Select {...contactSelectProps} placeholder="Contact" />
                 </Form.Item>
               </Col>
+              <ContactChannelFields contactId={contactId} />
+            </Row>
+
+            <Divider orientation="left" orientationMargin={0}>
+              Job details
+            </Divider>
+            <Row gutter={[24, 0]}>
               <Col {...FIELD_COL}>
                 <Form.Item
                   label="Property"
@@ -199,13 +209,10 @@ export function CleaningJobEdit() {
                   <Select {...propertySelectProps} placeholder="Property" />
                 </Form.Item>
               </Col>
+              <JobDetailFields />
               <JobPetsField />
+              <JobNotesField />
             </Row>
-
-            <Divider orientation="left" orientationMargin={0}>
-              Job details
-            </Divider>
-            <JobDetailFields />
           </Col>
           <Col xs={24} xxl={9}>
             <JobCleanersFields
