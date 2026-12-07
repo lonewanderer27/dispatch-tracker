@@ -119,6 +119,9 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     company_color: 'geekblue',
     status_color: 'blue',
     address: '12 Maple Ridge Crescent, Edmonton, AB, T5J 0N3, CA',
+    contact_no: null,
+    whatsapp: null,
+    messenger_link: null,
     cleaners: [{ cleaner_id: 'k1', full_name: 'Zed Adams' }],
     cleaning_types: [
       { id: 'ct-deep', name: 'Deep', color: 'purple' },
