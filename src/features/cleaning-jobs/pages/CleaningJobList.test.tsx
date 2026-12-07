@@ -119,6 +119,9 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     company_color: 'geekblue',
     status_color: 'blue',
     address: '12 Maple Ridge Crescent, Edmonton, AB, T5J 0N3, CA',
+    contact_no: null,
+    whatsapp: null,
+    messenger_link: null,
     cleaners: [{ cleaner_id: 'k1', full_name: 'Zed Adams' }],
     cleaning_types: [
       { id: 'ct-deep', name: 'Deep', color: 'purple' },
@@ -180,6 +183,7 @@ describe('CleaningJobList', () => {
       'Status',
       'Scheduled Date',
       'Client Name',
+      'Contact',
       'Address',
       'Cleaning Type',
       'Pets',
@@ -189,6 +193,53 @@ describe('CleaningJobList', () => {
       'Rate (CAD)',
       'Actions',
     ])
+  })
+
+  it("shows the job's contact number, WhatsApp and Messenger, one per line", () => {
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            contact_no: '780-555-0100',
+            whatsapp: '+61 400 000 000',
+            messenger_link: 'https://m.me/ada',
+          }),
+        ],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(row).getByLabelText('Contact number')).toBeInTheDocument()
+    expect(within(row).getByLabelText('WhatsApp')).toBeInTheDocument()
+    expect(within(row).getByLabelText('Messenger')).toBeInTheDocument()
+    expect(within(row).getByText('780-555-0100')).toBeInTheDocument()
+    expect(within(row).getByText('+61 400 000 000')).toBeInTheDocument()
+    expect(within(row).getByText('https://m.me/ada')).toBeInTheDocument()
+  })
+
+  it('shows only the lines the contact has', () => {
+    useCleaningJobs.mockReturnValue({
+      data: { rows: [job({ contact_no: '780-555-0100', whatsapp: '  ' })], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(row).getByText('780-555-0100')).toBeInTheDocument()
+    expect(within(row).queryByLabelText('WhatsApp')).not.toBeInTheDocument()
+    expect(within(row).queryByLabelText('Messenger')).not.toBeInTheDocument()
+  })
+
+  it('shows an empty Contact cell for a job with no contact, without "null"', () => {
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(
+      within(row).queryByLabelText(/Contact number|WhatsApp|Messenger/),
+    ).not.toBeInTheDocument()
+    expect(within(row).queryByText(/null|undefined/)).not.toBeInTheDocument()
   })
 
   it('shows the address as a link that opens Google Maps in a new tab', () => {

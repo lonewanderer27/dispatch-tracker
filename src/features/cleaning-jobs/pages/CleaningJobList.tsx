@@ -49,6 +49,7 @@ import { CleaningJobStatusSelect } from '@/features/cleaning-jobs/components/Cle
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
+import { ContactMethods } from '@/features/cleaning-jobs/components/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
@@ -354,6 +355,15 @@ export function CleaningJobList() {
           render={(value: string) => (
             <Link to={`/clients?q=${encodeURIComponent(value)}`}>{value}</Link>
           )}
+        />
+      ),
+      contact: (
+        <Table.Column<CleaningJobListRow>
+          key="contact"
+          title="Contact"
+          width={220}
+          {...headerCell('contact')}
+          render={(_, record) => <ContactMethods methods={record} />}
         />
       ),
       address: (

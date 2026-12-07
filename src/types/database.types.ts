@@ -575,7 +575,7 @@ isOneToOne: false
                            },
 "get_cleaning_jobs":
 { Args: { "p_cleaner_ids"?: (string)[],"p_cleaning_status_ids"?: (string)[],"p_cleaning_type_ids"?: (string)[],"p_client_ids"?: (string)[],"p_company_ids"?: (string)[],"p_date_from"?: string,"p_date_range"?: string,"p_date_to"?: string,"p_feedback_search"?: string,"p_page"?: number,"p_page_size"?: number,"p_ratings"?: (number)[],"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_time_zone"?: string }; Returns: {
-              "address": string,"avg_rating": number,"cleaners": Json,"cleaning_types": Json,"client_id": string,"client_name": string,"company_color": string,"company_id": string,"company_name": string,"description": string,"feedbacks": Json,"id": string,"pets": string,"rate": number,"schedule": string,"status_color": string,"status_id": string,"status_name": string,"total_count": number
+              "address": string,"avg_rating": number,"cleaners": Json,"cleaning_types": Json,"client_id": string,"client_name": string,"company_color": string,"company_id": string,"company_name": string,"contact_no": string,"description": string,"feedbacks": Json,"id": string,"messenger_link": string,"pets": string,"rate": number,"schedule": string,"status_color": string,"status_id": string,"status_name": string,"total_count": number,"whatsapp": string
             }[]
                            },
 "get_client_feedbacks_for_cleaning_job_id":

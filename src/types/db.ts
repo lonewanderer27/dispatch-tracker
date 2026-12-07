@@ -41,9 +41,20 @@ type CleaningJobListReturn = PublicFunctions['get_cleaning_jobs']['Returns'][num
 // The function returns the nested lists as jsonb; these are the shapes it builds.
 export type CleaningJobListRow = Omit<
   CleaningJobListReturn,
-  'cleaners' | 'cleaning_types' | 'feedbacks' | 'avg_rating'
+  | 'cleaners'
+  | 'cleaning_types'
+  | 'feedbacks'
+  | 'avg_rating'
+  | 'contact_no'
+  | 'whatsapp'
+  | 'messenger_link'
 > & {
   avg_rating: number | null
+  // The job's contact (0065_get_cleaning_jobs_contact.sql). Null when the job has no contact, or
+  // the value is missing or blank.
+  contact_no: string | null
+  whatsapp: string | null
+  messenger_link: string | null
   cleaners: { cleaner_id: string; full_name: string }[]
   // Each cleaning type's name and color_motif (0029_color_motifs.sql), ordered by name.
   cleaning_types: { id: string; name: string; color: string }[]
