@@ -4,6 +4,7 @@ import { Descriptions, List, Rate, Space, Typography } from 'antd'
 import { useParams } from 'react-router'
 import { useClientFeedbacks } from '@/features/cleaning-jobs/hooks/useClientFeedbacks'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
+import { contactSummary } from '@/features/cleaning-jobs/utils/createJobForm'
 import type { EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
 import { SHOW_JOB_SELECT } from '@/features/cleaning-jobs/utils/showJobQuery'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
@@ -15,7 +16,13 @@ const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' 
 
 /** A cleaning job as loaded for the show screen (see SHOW_JOB_SELECT). */
 type ShowJobRow = Omit<EditJobRow, 'cleaning_job_cleaning_types'> & {
-  contacts: { first_name: string; last_name: string; contact_no: string } | null
+  contacts: {
+    first_name: string
+    last_name: string | null
+    contact_no: string | null
+    messenger_link: string | null
+    whatsapp: string | null
+  } | null
   cleaning_statuses: { name: string; color_motif: string } | null
   cleaning_job_cleaning_types: {
     cleaning_types: { name: string; color_motif: string } | null
@@ -31,7 +38,16 @@ function cleanerFullName(cleaner: {
   return [cleaner.first_name, cleaner.middle_name, cleaner.last_name].filter(Boolean).join(' ')
 }
 
-/** Every field of one job, read-only, with its notes in full and its feedback. Edit is in the header. */
+/** A text value, or a dash when it is missing or blank. */
+function orDash(value: string | null | undefined): string {
+  const text = value?.trim() ?? ''
+  return text === '' ? '-' : text
+}
+
+/**
+ * Every field of one job, read-only, in three groups (when and what, client, job details), with its
+ * notes in full and its feedback. Edit is in the header.
+ */
 export function CleaningJobShow() {
   const { id } = useParams()
   const { timeZone } = usePreferredTimeZone()
@@ -52,6 +68,7 @@ export function CleaningJobShow() {
       isLoading={query.isLoading}
       headerButtons={<EditButton resource="cleaning_jobs" recordItemId={id} />}
     >
+      <Typography.Title level={5}>When and what</Typography.Title>
       <Descriptions bordered column={1} size="small">
         <Descriptions.Item label="Date and time">
           {job ? formatSchedule(job.schedule, timeZone) : '-'}
@@ -65,18 +82,6 @@ export function CleaningJobShow() {
             '-'
           )}
         </Descriptions.Item>
-        <Descriptions.Item label="Company">
-          {job?.clients?.companies?.name ?? '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label="Client">{job?.clients?.name ?? '-'}</Descriptions.Item>
-        <Descriptions.Item label="Contact">
-          {job?.contacts
-            ? `${job.contacts.first_name} ${job.contacts.last_name} (${job.contacts.contact_no})`
-            : '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label="Property address">
-          <AddressLink address={address.data} />
-        </Descriptions.Item>
         <Descriptions.Item label="Cleaning types">
           <Space wrap>
             {(job?.cleaning_job_cleaning_types ?? []).map((row, index) =>
@@ -88,6 +93,35 @@ export function CleaningJobShow() {
             )}
           </Space>
         </Descriptions.Item>
+      </Descriptions>
+
+      <Typography.Title level={5} style={{ marginTop: 24 }}>
+        Client
+      </Typography.Title>
+      <Descriptions bordered column={1} size="small">
+        <Descriptions.Item label="Company">
+          {job?.clients?.companies?.name ?? '-'}
+        </Descriptions.Item>
+        <Descriptions.Item label="Client">{job?.clients?.name ?? '-'}</Descriptions.Item>
+        <Descriptions.Item label="Contact">
+          {job?.contacts ? contactSummary(job.contacts) : '-'}
+        </Descriptions.Item>
+        <Descriptions.Item label="Messenger">
+          {orDash(job?.contacts?.messenger_link)}
+        </Descriptions.Item>
+        <Descriptions.Item label="WhatsApp">{orDash(job?.contacts?.whatsapp)}</Descriptions.Item>
+      </Descriptions>
+
+      <Typography.Title level={5} style={{ marginTop: 24 }}>
+        Job details
+      </Typography.Title>
+      <Descriptions bordered column={1} size="small">
+        <Descriptions.Item label="Property address">
+          <AddressLink address={address.data} />
+        </Descriptions.Item>
+        <Descriptions.Item label="Pets">
+          <span style={{ whiteSpace: 'pre-wrap' }}>{job?.pets ?? '-'}</span>
+        </Descriptions.Item>
         <Descriptions.Item label="Cleaners">
           {job && job.cleaning_job_assignments.length > 0
             ? job.cleaning_job_assignments
@@ -98,9 +132,6 @@ export function CleaningJobShow() {
         </Descriptions.Item>
         <Descriptions.Item label="Rate">{job ? CAD.format(job.rate) : '-'}</Descriptions.Item>
         <Descriptions.Item label="Est. hours">{job?.est_hours ?? '-'}</Descriptions.Item>
-        <Descriptions.Item label="Pets">
-          <span style={{ whiteSpace: 'pre-wrap' }}>{job?.pets ?? '-'}</span>
-        </Descriptions.Item>
       </Descriptions>
 
       <Typography.Title level={5} style={{ marginTop: 24 }}>

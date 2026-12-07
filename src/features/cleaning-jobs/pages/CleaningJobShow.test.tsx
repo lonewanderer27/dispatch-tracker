@@ -40,7 +40,13 @@ function showJob() {
     property_id: 'p1',
     contact_id: 'ct1',
     clients: { name: 'Xavier Ashby', company_id: 'co1', companies: { name: 'The Tidy Team' } },
-    contacts: { first_name: 'Ada', last_name: 'Lovelace', contact_no: '555-0100' },
+    contacts: {
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      contact_no: '555-0100',
+      messenger_link: 'https://m.me/ada',
+      whatsapp: '+61 400 000 000',
+    },
     cleaning_statuses: { name: 'Booked', color_motif: 'blue' },
     cleaning_job_cleaning_types: [{ cleaning_types: { name: 'Deep', color_motif: 'purple' } }],
     cleaning_job_assignments: [
@@ -50,6 +56,14 @@ function showJob() {
       },
     ],
   }
+}
+
+/** The value cell of a Descriptions row, found from its label (the label and value are in one row). */
+function valueOf(label: string): HTMLElement {
+  const row = screen.getByText(label).closest('tr')
+  const cell = row?.querySelector('td')
+  if (!cell) throw new Error(`no value cell for ${label}`)
+  return cell
 }
 
 function renderShow() {
@@ -85,6 +99,46 @@ describe('CleaningJobShow', () => {
   it('shows the pets text', () => {
     renderShow()
     expect(screen.getByText('Two dogs in the garden')).toBeInTheDocument()
+  })
+
+  it('shows the contact with its Messenger link and WhatsApp number', () => {
+    renderShow()
+    expect(screen.getByText('Ada Lovelace (555-0100)')).toBeInTheDocument()
+    expect(screen.getByText('https://m.me/ada')).toBeInTheDocument()
+    expect(screen.getByText('+61 400 000 000')).toBeInTheDocument()
+  })
+
+  it('shows a contact with no last name, number, Messenger link or WhatsApp number without "null"', () => {
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        contacts: {
+          first_name: 'Ada',
+          last_name: null,
+          contact_no: null,
+          messenger_link: null,
+          whatsapp: null,
+        },
+      },
+      query: { isLoading: false },
+    })
+    renderShow()
+    expect(screen.getByText('Ada')).toBeInTheDocument()
+    expect(screen.queryByText(/null|undefined/)).not.toBeInTheDocument()
+    expect(valueOf('Messenger')).toHaveTextContent('-')
+    expect(valueOf('WhatsApp')).toHaveTextContent('-')
+  })
+
+  it('groups the property address and pets under Job details, after the Client group', () => {
+    renderShow()
+    const client = screen.getByRole('heading', { name: 'Client' })
+    const details = screen.getByRole('heading', { name: 'Job details' })
+    const follows = (before: Node, after: Node) =>
+      Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(client, screen.getByText('Messenger'))).toBe(true)
+    expect(follows(screen.getByText('WhatsApp'), details)).toBe(true)
+    expect(follows(details, screen.getByText('Property address'))).toBe(true)
+    expect(follows(details, screen.getByText('Pets'))).toBe(true)
   })
 
   it('shows "No comment" for a feedback with no text', () => {
