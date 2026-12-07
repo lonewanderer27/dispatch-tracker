@@ -212,14 +212,12 @@ describe('CleaningJobList', () => {
     })
     renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
-    const lines = within(row)
-      .getAllByText(/^(Contact No|WhatsApp|Messenger): /)
-      .map((line) => line.textContent)
-    expect(lines).toEqual([
-      'Contact No: 780-555-0100',
-      'WhatsApp: +61 400 000 000',
-      'Messenger: https://m.me/ada',
-    ])
+    expect(within(row).getByLabelText('Contact number')).toBeInTheDocument()
+    expect(within(row).getByLabelText('WhatsApp')).toBeInTheDocument()
+    expect(within(row).getByLabelText('Messenger')).toBeInTheDocument()
+    expect(within(row).getByText('780-555-0100')).toBeInTheDocument()
+    expect(within(row).getByText('+61 400 000 000')).toBeInTheDocument()
+    expect(within(row).getByText('https://m.me/ada')).toBeInTheDocument()
   })
 
   it('shows only the lines the contact has', () => {
@@ -230,15 +228,17 @@ describe('CleaningJobList', () => {
     })
     renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
-    expect(within(row).getByText('Contact No: 780-555-0100')).toBeInTheDocument()
-    expect(within(row).queryByText(/WhatsApp:/)).not.toBeInTheDocument()
-    expect(within(row).queryByText(/Messenger:/)).not.toBeInTheDocument()
+    expect(within(row).getByText('780-555-0100')).toBeInTheDocument()
+    expect(within(row).queryByLabelText('WhatsApp')).not.toBeInTheDocument()
+    expect(within(row).queryByLabelText('Messenger')).not.toBeInTheDocument()
   })
 
   it('shows an empty Contact cell for a job with no contact, without "null"', () => {
     renderList()
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
-    expect(within(row).queryByText(/Contact No:|WhatsApp:|Messenger:/)).not.toBeInTheDocument()
+    expect(
+      within(row).queryByLabelText(/Contact number|WhatsApp|Messenger/),
+    ).not.toBeInTheDocument()
     expect(within(row).queryByText(/null|undefined/)).not.toBeInTheDocument()
   })
 

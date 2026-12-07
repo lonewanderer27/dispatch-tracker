@@ -49,7 +49,7 @@ import { CleaningJobStatusSelect } from '@/features/cleaning-jobs/components/Cle
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
-import { contactMethodLines } from '@/features/cleaning-jobs/utils/contactMethods'
+import { ContactMethods } from '@/features/cleaning-jobs/components/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
@@ -363,14 +363,7 @@ export function CleaningJobList() {
           title="Contact"
           width={220}
           {...headerCell('contact')}
-          // One line per way to reach the job's contact; a job with none shows an empty cell.
-          render={(_, record) =>
-            contactMethodLines(record).map((line) => (
-              <div key={line} style={{ overflowWrap: 'anywhere' }}>
-                {line}
-              </div>
-            ))
-          }
+          render={(_, record) => <ContactMethods methods={record} />}
         />
       ),
       address: (
