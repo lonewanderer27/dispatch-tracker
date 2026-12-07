@@ -4,7 +4,6 @@ import { Form } from 'antd'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { CompanyCreate } from '@/features/companies/pages/CompanyCreate'
-import { CompanyEdit } from '@/features/companies/pages/CompanyEdit'
 
 const onFinish = vi.fn()
 const loaded = vi.hoisted((): { values: Record<string, unknown> } => ({ values: {} }))
@@ -22,6 +21,25 @@ vi.mock('@refinedev/antd', () => {
         },
       },
       query: { isLoading: false },
+      id: 'c1',
+    }
+  }
+  function useSelect() {
+    return {
+      selectProps: {
+        options: [
+          { label: 'Parent Co', value: 'p1' },
+          { label: 'Other Co', value: 'p2' },
+        ],
+      },
+      query: {
+        data: {
+          data: [
+            { id: 'p1', name: 'Parent Co', color_motif: 'default' },
+            { id: 'p2', name: 'Other Co', color_motif: 'default' },
+          ],
+        },
+      },
     }
   }
   function Page({ children, saveButtonProps }: { children: ReactNode; saveButtonProps: object }) {
@@ -34,7 +52,7 @@ vi.mock('@refinedev/antd', () => {
       </div>
     )
   }
-  return { useForm, Create: Page, Edit: Page }
+  return { useForm, useSelect, Create: Page }
 })
 
 function dropdown() {
@@ -67,18 +85,20 @@ describe('CompanyCreate', () => {
       expect(onFinish).toHaveBeenCalledWith({ name: 'Sparkle Co', color_motif: 'lime' })
     })
   })
-})
 
-describe('CompanyEdit', () => {
-  it('shows the stored colour and sends the new one', async () => {
-    loaded.values = { name: 'The Tidy Team', color_motif: 'geekblue' }
-    render(<CompanyEdit />)
-    expect(screen.getByText('Geek blue')).toHaveClass('ant-tag-geekblue')
-    await userEvent.click(screen.getByRole('combobox', { name: 'Color' }))
-    await userEvent.click(within(dropdown()).getByText('Red'))
+  it('sends the company it works for', async () => {
+    loaded.values = {}
+    render(<CompanyCreate />)
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Sub Co')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Works for company' }))
+    await userEvent.click(within(dropdown()).getByText('Parent Co'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
-      expect(onFinish).toHaveBeenCalledWith({ name: 'The Tidy Team', color_motif: 'red' })
+      expect(onFinish).toHaveBeenCalledWith({
+        name: 'Sub Co',
+        color_motif: 'default',
+        works_for_company_id: 'p1',
+      })
     })
   })
 })

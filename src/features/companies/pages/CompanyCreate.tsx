@@ -3,6 +3,7 @@ import { Form, Input } from 'antd'
 import type { TablesInsert } from '@/types/db'
 import { ColorMotifSelect } from '@/shared/color-motif/ColorMotifSelect'
 import { DEFAULT_COLOR_MOTIF } from '@/shared/color-motif/colorMotif'
+import { WorksForCompanyField } from '@/features/companies/components/WorksForCompanyField'
 
 export function CompanyCreate() {
   const { formProps, saveButtonProps } = useForm<TablesInsert<'companies'>>({ action: 'create' })
@@ -28,6 +29,7 @@ export function CompanyCreate() {
         >
           <ColorMotifSelect />
         </Form.Item>
+        <WorksForCompanyField />
       </Form>
     </Create>
   )
