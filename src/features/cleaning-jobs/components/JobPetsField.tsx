@@ -1,13 +1,10 @@
 import { Col, Form, Input } from 'antd'
-import { MAX_PETS } from '@/features/cleaning-jobs/utils/createJobForm'
+import { FIELD_COL, MAX_PETS } from '@/features/cleaning-jobs/utils/createJobForm'
 
-/**
- * The pets field: in the Job details section on both screens, after Property. A full-width column,
- * so it goes inside a `Row`.
- */
+/** The pets field: in the Job details section on both screens, one standard-width column in its `Row`. */
 export function JobPetsField() {
   return (
-    <Col span={24}>
+    <Col {...FIELD_COL}>
       <Form.Item
         label="Pets"
         name="pets"

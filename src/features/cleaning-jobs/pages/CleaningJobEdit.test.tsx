@@ -187,9 +187,8 @@ describe('CleaningJobEdit', () => {
     expect(follows(screen.getByLabelText('Contact'), details)).toBe(true)
     expect(follows(details, screen.getByLabelText('Property'))).toBe(true)
     expect(follows(screen.getByLabelText('Property'), screen.getByLabelText('Pets'))).toBe(true)
-    expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Estimated hours'))).toBe(
-      true,
-    )
+    expect(follows(screen.getByLabelText('Rate (CAD)'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Notes'))).toBe(true)
     expect(screen.queryByRole('button', { name: /Preview in Google Maps/ })).not.toBeInTheDocument()
   })
 

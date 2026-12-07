@@ -8,6 +8,7 @@ import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJo
 import { ContactChannelFields } from '@/features/cleaning-jobs/components/ContactChannelFields'
 import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleanersFields'
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
+import { JobNotesField } from '@/features/cleaning-jobs/components/JobNotesField'
 import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
@@ -208,9 +209,10 @@ export function CleaningJobEdit() {
                   <Select {...propertySelectProps} placeholder="Property" />
                 </Form.Item>
               </Col>
+              <JobDetailFields />
               <JobPetsField />
+              <JobNotesField />
             </Row>
-            <JobDetailFields />
           </Col>
           <Col xs={24} xxl={9}>
             <JobCleanersFields

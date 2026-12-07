@@ -115,7 +115,7 @@ export function JobPropertyFields({ form }: Props) {
       </Button>
       {/* Visible text, not a tooltip: a disabled button cannot be reached by keyboard. */}
       {propertyMapUrl ? null : (
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
+        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 24px' }}>
           Choose a property to preview.
         </Typography.Paragraph>
       )}

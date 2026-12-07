@@ -137,9 +137,8 @@ describe('CleaningJobCreate', () => {
     )
     expect(follows(details, screen.getByLabelText('Pets'))).toBe(true)
     expect(follows(screen.getByLabelText('Property'), screen.getByLabelText('Pets'))).toBe(true)
-    expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Estimated hours'))).toBe(
-      true,
-    )
+    expect(follows(screen.getByLabelText('Rate (CAD)'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Notes'))).toBe(true)
   })
 
   it('starts with Contact and Property disabled', () => {
