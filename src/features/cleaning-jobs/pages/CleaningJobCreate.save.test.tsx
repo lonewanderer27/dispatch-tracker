@@ -411,7 +411,13 @@ describe('CleaningJobCreate: save', () => {
       pets: null,
       cleaner_ids: [],
       client: { id: 'cl1' },
-      contact: { first_name: 'Nia', last_name: 'Fox', contact_no: '780-555-0177' },
+      contact: {
+        first_name: 'Nia',
+        last_name: 'Fox',
+        contact_no: '780-555-0177',
+        messenger_link: null,
+        whatsapp: null,
+      },
       property: {
         property_type_id: 'pt1',
         sqft: 900,

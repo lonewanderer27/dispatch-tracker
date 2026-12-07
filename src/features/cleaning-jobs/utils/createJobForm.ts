@@ -15,6 +15,10 @@ export interface NewContactValues {
   first_name?: string
   last_name?: string
   contact_no?: string
+  /** Optional. Blank is saved as null. */
+  messenger_link?: string
+  /** Optional. Blank is saved as null. */
+  whatsapp?: string
 }
 
 /** The property typed in for a client who is not in the system yet. */

@@ -23,7 +23,15 @@ export type CreateCleaningJobPayload = {
   pets: string | null
   cleaner_ids: string[]
   client: { id: string } | { name: string }
-  contact: { id: string } | { first_name: string; last_name: string; contact_no: string }
+  contact:
+    | { id: string }
+    | {
+        first_name: string
+        last_name: string
+        contact_no: string | null
+        messenger_link?: string | null
+        whatsapp?: string | null
+      }
   property:
     | { id: string }
     | {
@@ -117,16 +125,20 @@ export function buildCreateJobPayload(
   }
 }
 
-/** A typed-in contact's name and number, trimmed. */
+/** A typed-in contact's name, optional number and optional channels, trimmed; blanks become null. */
 function contactDetails(contact: NewContactValues): {
   first_name: string
   last_name: string
-  contact_no: string
+  contact_no: string | null
+  messenger_link: string | null
+  whatsapp: string | null
 } {
   return {
     first_name: trimmed(contact.first_name, 'first name'),
     last_name: trimmed(contact.last_name, 'last name'),
-    contact_no: trimmed(contact.contact_no, 'contact number'),
+    contact_no: blankToNull(contact.contact_no),
+    messenger_link: blankToNull(contact.messenger_link),
+    whatsapp: blankToNull(contact.whatsapp),
   }
 }
 
