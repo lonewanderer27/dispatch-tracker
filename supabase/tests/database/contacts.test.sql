@@ -118,18 +118,14 @@ select throws_ok(
   'first_name is required'
 );
 
-select throws_ok(
+select lives_ok(
   $$insert into public.contacts (client_id, first_name, last_name, contact_no) values ('c1000000-0000-0000-0000-000000000001', 'A', null, '1')$$,
-  '23502',
-  null,
-  'last_name is required'
+  'last_name is optional (T3C-B34)'
 );
 
-select throws_ok(
+select lives_ok(
   $$insert into public.contacts (client_id, first_name, last_name, contact_no) values ('c1000000-0000-0000-0000-000000000001', 'A', 'B', null)$$,
-  '23502',
-  null,
-  'contact_no is required'
+  'contact_no is optional (T3C-B34)'
 );
 
 select throws_ok(
