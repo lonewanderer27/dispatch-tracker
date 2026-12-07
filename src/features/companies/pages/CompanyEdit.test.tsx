@@ -11,11 +11,11 @@ function company(id: string, name: string, worksFor: string | null = null): Comp
     id,
     name,
     color_motif: 'default',
+    works_for_company_id: worksFor,
     email: null,
     contact_no: null,
     messenger_link: null,
     whatsapp: null,
-    works_for_company_id: worksFor,
   }
 }
 
@@ -29,6 +29,27 @@ const TREE = [
   company('w', 'Taken Co', 'z'),
 ]
 
+// A form that passes every required rule: the company's email and the billing and address fields.
+const COMPLETE = {
+  name: 'Edited Co',
+  color_motif: 'red',
+  email: 'hello@edited.example',
+  company_billing_details: {
+    invoice_email: 'accounts@edited.example',
+    gst_percent: 10,
+    address_line_1: '1 Road',
+    address_line_2: null,
+    city: 'Edmonton',
+    province_state: 'AB',
+    postal_code: 'T5J 0A1',
+    country_code: 'CA',
+  },
+}
+
+function complete(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { ...COMPLETE, ...extra }
+}
+
 // Stable data, as React Query returns it: a fresh object each render would make the page re-render forever.
 const parents = vi.hoisted(() => ({
   data: { data: [{ id: 'p1', name: 'Parent Co', color_motif: 'default' }] },
@@ -39,10 +60,9 @@ const state = vi.hoisted((): { values: Record<string, unknown>; companies: Compa
   companies: [],
 }))
 const mocks = vi.hoisted(() => ({
-  update: vi.fn(),
+  save: vi.fn(),
   invalidate: vi.fn(),
   navigate: vi.fn(),
-  assign: vi.fn(),
   messageError: vi.fn(),
   messageSuccess: vi.fn(),
 }))
@@ -83,14 +103,11 @@ vi.mock('@refinedev/antd', () => {
 })
 vi.mock('@refinedev/core', () => ({
   useList: () => ({ result: { data: state.companies }, query: { isSuccess: true } }),
-  useUpdate: () => ({ mutateAsync: mocks.update }),
   useInvalidate: () => mocks.invalidate,
 }))
 vi.mock('react-router', () => ({ useNavigate: () => mocks.navigate }))
 vi.mock('@/shared/supabase', () => ({ supabase: { tag: 'client' } }))
-vi.mock('@/features/companies/api/assignSubcontractorCompany', () => ({
-  assignSubcontractorCompany: mocks.assign,
-}))
+vi.mock('@/features/companies/api/saveCompany', () => ({ saveCompany: mocks.save }))
 vi.mock('antd', async (importOriginal) => {
   const actual = await importOriginal<typeof import('antd')>()
   return { ...actual, message: { error: mocks.messageError, success: mocks.messageSuccess } }
@@ -110,11 +127,10 @@ async function save() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.update.mockResolvedValue({})
-  mocks.assign.mockResolvedValue(undefined)
+  mocks.save.mockResolvedValue('c1')
   mocks.invalidate.mockResolvedValue(undefined)
   state.companies = TREE
-  state.values = { name: 'Edited Co', color_motif: 'red' }
+  state.values = complete()
 })
 
 describe('CompanyEdit subcontractors', () => {
@@ -134,18 +150,21 @@ describe('CompanyEdit subcontractors', () => {
     expect(list.queryByText('Taken Co')).not.toBeInTheDocument()
   })
 
-  it('saves the company fields and leaves the subcontractors alone when the list is unchanged', async () => {
+  it('saves the company and leaves the subcontractors alone when the list is unchanged', async () => {
     render(<CompanyEdit />)
     await save()
     await waitFor(() => {
-      expect(mocks.update).toHaveBeenCalledWith({
-        resource: 'companies',
-        id: 'c1',
-        values: { name: 'Edited Co', color_motif: 'red' },
-        successNotification: false,
-      })
+      expect(mocks.save).toHaveBeenCalledWith(
+        { tag: 'client' },
+        expect.objectContaining({
+          companyId: 'c1',
+          name: 'Edited Co',
+          colorMotif: 'red',
+          worksForCompanyId: null,
+          subcontractorIds: null,
+        }),
+      )
     })
-    expect(mocks.assign).not.toHaveBeenCalled()
     await waitFor(() => {
       expect(mocks.navigate).toHaveBeenCalledWith('/companies')
     })
@@ -157,14 +176,11 @@ describe('CompanyEdit subcontractors', () => {
     await userEvent.click(within(dropdown()).getByText('Free Co'))
     await save()
     await waitFor(() => {
-      expect(mocks.assign).toHaveBeenCalledWith(
+      expect(mocks.save).toHaveBeenCalledWith(
         { tag: 'client' },
-        { parentCompanyId: 'c1', childCompanyIds: ['b', 'a'] },
+        expect.objectContaining({ companyId: 'c1', subcontractorIds: ['b', 'a'] }),
       )
     })
-    expect(mocks.update.mock.invocationCallOrder[0] ?? 0).toBeLessThan(
-      mocks.assign.mock.invocationCallOrder[0] ?? 0,
-    )
     await waitFor(() => {
       expect(mocks.invalidate).toHaveBeenCalledWith({
         resource: 'companies',
@@ -181,55 +197,42 @@ describe('CompanyEdit subcontractors', () => {
     fireEvent.click(remove)
     await save()
     await waitFor(() => {
-      expect(mocks.assign).toHaveBeenCalledWith(
+      expect(mocks.save).toHaveBeenCalledWith(
         { tag: 'client' },
-        { parentCompanyId: 'c1', childCompanyIds: [] },
+        expect.objectContaining({ companyId: 'c1', subcontractorIds: [] }),
       )
     })
   })
 
-  it('keeps the selection and shows the message when the subcontractors are refused', async () => {
-    mocks.assign.mockRejectedValue(
-      new Error('A company in this list has subcontractors of its own'),
-    )
+  it('keeps the selection and shows the message when the save is refused, and does not navigate', async () => {
+    mocks.save.mockRejectedValue(new Error('A company in this list has subcontractors of its own'))
     render(<CompanyEdit />)
     await userEvent.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
     await userEvent.click(within(dropdown()).getByText('Free Co'))
     await save()
     await waitFor(() => {
       expect(mocks.messageError).toHaveBeenCalledWith(
-        'The company was saved, but its subcontractors were not: A company in this list has subcontractors of its own',
+        'The company was not saved: A company in this list has subcontractors of its own',
       )
     })
     expect(mocks.navigate).not.toHaveBeenCalled()
     expect(screen.getAllByText('Linked Co').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Free Co').length).toBeGreaterThan(0)
   })
-
-  it('does not call the function when the company fields fail to save', async () => {
-    mocks.update.mockRejectedValue(new Error('duplicate name'))
-    render(<CompanyEdit />)
-    await userEvent.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
-    await userEvent.click(within(dropdown()).getByText('Free Co'))
-    await save()
-    await waitFor(() => {
-      expect(mocks.update).toHaveBeenCalled()
-    })
-    expect(mocks.assign).not.toHaveBeenCalled()
-    expect(mocks.navigate).not.toHaveBeenCalled()
-  })
 })
 
 describe('CompanyEdit works for and subcontractors exclude each other', () => {
   it('hides the subcontractor field when the company works for another company', async () => {
-    state.values = { name: 'Edited Co', color_motif: 'red', works_for_company_id: 'z' }
+    state.values = complete({ works_for_company_id: 'z' })
     render(<CompanyEdit />)
     expect(screen.queryByRole('combobox', { name: 'Sub-contractors' })).not.toBeInTheDocument()
     await save()
     await waitFor(() => {
-      expect(mocks.update).toHaveBeenCalled()
+      expect(mocks.save).toHaveBeenCalledWith(
+        { tag: 'client' },
+        expect.objectContaining({ worksForCompanyId: 'z', subcontractorIds: null }),
+      )
     })
-    expect(mocks.assign).not.toHaveBeenCalled()
   })
 
   it('hides Works for company when the company has subcontractors', async () => {
@@ -248,7 +251,7 @@ describe('CompanyEdit works for and subcontractors exclude each other', () => {
 
   it('shows the company it works for and clears it with null', async () => {
     state.companies = [company('c1', 'Edited Co'), company('a', 'Free Co')]
-    state.values = { name: 'Sub Co', color_motif: 'red', works_for_company_id: 'p1' }
+    state.values = complete({ name: 'Sub Co', works_for_company_id: 'p1' })
     render(<CompanyEdit />)
     expect(screen.getByText('Parent Co')).toBeInTheDocument()
     const clear = document.querySelector('.ant-select-clear')
@@ -256,12 +259,80 @@ describe('CompanyEdit works for and subcontractors exclude each other', () => {
     fireEvent.mouseDown(clear)
     await save()
     await waitFor(() => {
-      expect(mocks.update).toHaveBeenCalledWith({
-        resource: 'companies',
-        id: 'c1',
-        values: { name: 'Sub Co', color_motif: 'red', works_for_company_id: null },
-        successNotification: false,
-      })
+      expect(mocks.save).toHaveBeenCalledWith(
+        { tag: 'client' },
+        expect.objectContaining({
+          companyId: 'c1',
+          name: 'Sub Co',
+          colorMotif: 'red',
+          worksForCompanyId: null,
+        }),
+      )
     })
+  })
+})
+
+describe('CompanyEdit contact and billing details', () => {
+  it('shows the contact and billing fields', () => {
+    render(<CompanyEdit />)
+    for (const label of [
+      'Email',
+      'Contact number',
+      'Invoice email',
+      'GST percent',
+      'Address line 1',
+      'Province or state',
+    ]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument()
+    }
+  })
+
+  it('saves the contact details to the company and the billing details to the billing row, trimmed', async () => {
+    state.values = complete({
+      email: '  hello@edited.example ',
+      contact_no: '   ',
+      company_billing_details: {
+        ...COMPLETE.company_billing_details,
+        invoice_email: '  accounts@edited.example ',
+        city: 'Edmonton',
+      },
+    })
+    render(<CompanyEdit />)
+    await save()
+    await waitFor(() => {
+      expect(mocks.save).toHaveBeenCalled()
+    })
+    expect(mocks.save).toHaveBeenCalledTimes(1)
+    const input = mocks.save.mock.calls[0]?.[1] as {
+      contact: Record<string, unknown>
+      billing: Record<string, unknown>
+    }
+    expect(input.contact).toMatchObject({ email: 'hello@edited.example', contact_no: null })
+    expect(input.billing).toMatchObject({
+      invoice_email: 'accounts@edited.example',
+      city: 'Edmonton',
+      address_line_2: null,
+    })
+  })
+
+  it('does not save and shows the required messages when the email and billing fields are empty', async () => {
+    state.values = { name: 'Edited Co', color_motif: 'red' }
+    render(<CompanyEdit />)
+    await save()
+    expect(await screen.findByText('Email is required')).toBeInTheDocument()
+    expect(screen.getByText('Invoice email is required')).toBeInTheDocument()
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
+
+  it('shows the message and does not navigate when the save is refused', async () => {
+    mocks.save.mockRejectedValue(new Error('new row violates check constraint'))
+    render(<CompanyEdit />)
+    await save()
+    await waitFor(() => {
+      expect(mocks.messageError).toHaveBeenCalledWith(
+        'The company was not saved: new row violates check constraint',
+      )
+    })
+    expect(mocks.navigate).not.toHaveBeenCalled()
   })
 })
