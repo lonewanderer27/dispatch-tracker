@@ -1,6 +1,7 @@
 import type { HttpError } from '@refinedev/core'
 import { Edit, useForm, useSelect } from '@refinedev/antd'
 import { Form, Input, Select } from 'antd'
+import { blankChannelsToNull } from '@/features/contacts/utils/contactChannels'
 import type { Client, Contact, TablesUpdate } from '@/types/db'
 
 export function ContactEdit() {
@@ -18,7 +19,13 @@ export function ContactEdit() {
 
   return (
     <Edit saveButtonProps={saveButtonProps} isLoading={isLoading}>
-      <Form {...formProps} layout="vertical">
+      <Form
+        {...formProps}
+        layout="vertical"
+        onFinish={(values: TablesUpdate<'contacts'>) =>
+          formProps.onFinish?.(blankChannelsToNull(values))
+        }
+      >
         <Form.Item
           label="Client"
           name="client_id"
@@ -52,6 +59,20 @@ export function ContactEdit() {
           rules={[{ required: true, whitespace: true, message: 'Contact number is required' }]}
         >
           <Input />
+        </Form.Item>
+        <Form.Item
+          label="Messenger link"
+          name="messenger_link"
+          rules={[{ max: 500, message: 'Keep it under 500 characters' }]}
+        >
+          <Input placeholder="Optional, e.g. https://m.me/username" />
+        </Form.Item>
+        <Form.Item
+          label="WhatsApp"
+          name="whatsapp"
+          rules={[{ max: 50, message: 'Keep it under 50 characters' }]}
+        >
+          <Input inputMode="tel" placeholder="Optional, e.g. +61 400 000 000" />
         </Form.Item>
       </Form>
     </Edit>
