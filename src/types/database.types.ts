@@ -321,6 +321,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"company_billing_details": {
+                  Row: {
+                    "address_line_1": string | null,"address_line_2": string | null,"city": string | null,"company_id": string,"contact_no": string | null,"country_code": string | null,"email": string | null,"gst_percent": number | null,"invoice_email": string | null,"messenger_link": string | null,"postal_code": string | null,"province_state": string | null,"whatsapp": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id": string,"contact_no"?: string | null,"country_code"?: string | null,"email"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"messenger_link"?: string | null,"postal_code"?: string | null,"province_state"?: string | null,"whatsapp"?: string | null
+                  }
+                  Update: {
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id"?: string,"contact_no"?: string | null,"country_code"?: string | null,"email"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"messenger_link"?: string | null,"postal_code"?: string | null,"province_state"?: string | null,"whatsapp"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_billing_details_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"company_cleaners": {
                   Row: {
                     "cleaner_id": string,"company_id": string,"id": string
