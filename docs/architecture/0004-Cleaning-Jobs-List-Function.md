@@ -22,7 +22,7 @@ small, so the work moved to where the data is.
 
 - `get_cleaning_jobs` takes the filters (cleaner, company, client, cleaning type, cleaning status,
   feedback text, rating, date range), the sort (scheduled date, client, status, cleaning type, rating), a page and a page
-  size. It returns one page with every display column and the total count. Sort values are computed
+  size. It returns one page with every display column and the total count. The display columns include the job's contact number, WhatsApp number and Messenger link, read from its contact with a left join in the final select (NULL when the job has no contact or the value is blank); they cannot be filtered, searched or sorted. Sort values are computed
   only for the sort that is chosen. The page size is capped at 100. The status sort follows the
   life cycle (Booked, Confirmed, In Progress, Done) through `cleaning_statuses.sort_order`, not the
   names; a status added later sorts after Done until its order is set.
