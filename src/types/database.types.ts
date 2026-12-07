@@ -303,17 +303,23 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "color_motif": string,"gst_percent": number | null,"id": string,"invoice_email": string | null,"name": string
+                    "color_motif": string,"gst_percent": number | null,"id": string,"invoice_email": string | null,"name": string,"works_for_company_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name": string
+                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name": string,"works_for_company_id"?: string | null
                   }
                   Update: {
-                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name"?: string
+                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name"?: string,"works_for_company_id"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "companies_works_for_company_id_fkey"
+      columns: ["works_for_company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"company_cleaners": {
                   Row: {
@@ -555,6 +561,9 @@ isOneToOne: false
           Functions: {
             "admin_update_profile":
 { Args: { "p_display_name": string,"p_role_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"assign_subcontractor_company":
+{ Args: { "p_child_company_ids": (string)[],"p_parent_company_id": string }; Returns: undefined
                            },
 "color_motifs":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
