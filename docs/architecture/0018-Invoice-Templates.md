@@ -23,7 +23,7 @@ invoice-assets/
 - A company has one row per version of its template (`version`, unique with `company_id`), and a row is a `draft` (default true) until it is approved. The code that picks a template for an invoice uses the highest `version` with `draft = false`; an invoice keeps the row it used. `locked` (default false) is set by backend code once an invoice uses the row, so it is final. Assets are shared by all versions of a company: one asset folder per company.
 - **Lock rules, enforced by the database for every role:** a draft cannot be locked (check constraint `invoice_templates_locked_not_draft`), and a locked row cannot be updated, unlocked or deleted (trigger `invoice_templates_block_locked`, SQLSTATE `23001`). To change a locked template, add a new version.
 - **The current template** of a company is its latest non-draft version, locked or not: the row with the highest `version` where `draft = false`. New invoices use it. A draft is never used for an invoice. As a query: `select * from invoice_templates where company_id = $1 and not draft order by version desc limit 1`.
-- The invoice email and the GST rate are not part of the template: they are the columns `invoice_email` and `gst_percent` of `companies`.
+- The invoice email and the GST rate are not part of the template: they are the columns `invoice_email` and `gst_percent` of `company_billing_details` ([0020](0020-Company-Billing-Details.md)).
 
 ## Placeholders
 
@@ -39,10 +39,10 @@ The template is Mustache-style text: `{{name}}` is replaced by an HTML-escaped v
 | `{{service_date}}`     | the job's scheduled date                                                                                                                                       |
 | `{{line_items}}`       | a list of area or item names with prices, as multi-line text, one per line (for example `Regular cleaning, 3 BR: $239.00`); the template keeps the line breaks |
 | `{{subtotal}}`         | the sum of the line prices                                                                                                                                     |
-| `{{gst_percent}}`      | `companies.gst_percent`, for example `5`                                                                                                                       |
+| `{{gst_percent}}`      | `company_billing_details.gst_percent`, for example `5`                                                                                                         |
 | `{{gst_amount}}`       | the GST on the subtotal                                                                                                                                        |
 | `{{total_due}}`        | the subtotal plus the GST                                                                                                                                      |
-| `{{invoice_email}}`    | `companies.invoice_email`, where payment is sent                                                                                                               |
+| `{{invoice_email}}`    | `company_billing_details.invoice_email`, where payment is sent                                                                                                 |
 | `{{assets_url}}`       | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                                                                              |
 
 Nothing builds these values yet: generating the invoice number, pricing the lines and filling the template belong to the code that raises an invoice.

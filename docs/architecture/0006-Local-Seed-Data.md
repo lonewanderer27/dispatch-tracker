@@ -28,6 +28,7 @@ to follow in a demo.
   6. `19_preferred_cleaners.sql`.
   7. `20_invoice_statuses.sql`: the invoice statuses Draft, Sent, Paid and Void, with fixed ids.
   8. `21_invoice_templates.sql`: one starting invoice template per company, from the pages in `supabase/seeds/invoice_templates/`.
+  9. `22_company_billing_details.sql`: each company's invoice email, GST rate, address and contact details: one company fully filled, two partly, one empty.
 
   New rows go in the file of their table; a new table gets its own file, numbered after the
   tables it references, and a line in `seed.sql_paths`.
