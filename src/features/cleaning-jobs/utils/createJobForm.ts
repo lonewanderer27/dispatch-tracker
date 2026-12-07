@@ -60,14 +60,16 @@ export const MAX_PETS = 500
 /** Column span for each field: three across from lg, two from md, one below. */
 export const FIELD_COL = { xs: 24, md: 12, lg: 8 } as const
 
-/** A contact's name and phone number as shown in a select. The number is skipped when blank. */
+/** A contact's name and phone number as shown in a select. A blank last name or number is skipped. */
 export function contactLabel(contact: {
   first_name: string
-  last_name: string
-  contact_no: string
+  last_name: string | null
+  contact_no: string | null
 }): string {
-  const name = `${contact.first_name} ${contact.last_name}`
-  const phone = contact.contact_no.trim()
+  const name = [contact.first_name, contact.last_name]
+    .filter((part): part is string => part !== null && part.trim() !== '')
+    .join(' ')
+  const phone = contact.contact_no?.trim() ?? ''
   return phone === '' ? name : `${name} · ${phone}`
 }
 

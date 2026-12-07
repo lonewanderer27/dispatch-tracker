@@ -343,14 +343,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "client_id": string,"contact_no": string,"first_name": string,"id": string,"last_name": string
+                    "client_id": string,"contact_no": string | null,"first_name": string,"id": string,"last_name": string | null,"messenger_link": string | null,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id": string,"contact_no": string,"first_name": string,"id"?: string,"last_name": string
+                    "client_id": string,"contact_no"?: string | null,"first_name": string,"id"?: string,"last_name"?: string | null,"messenger_link"?: string | null,"whatsapp"?: string | null
                   }
                   Update: {
-                    "client_id"?: string,"contact_no"?: string,"first_name"?: string,"id"?: string,"last_name"?: string
+                    "client_id"?: string,"contact_no"?: string | null,"first_name"?: string,"id"?: string,"last_name"?: string | null,"messenger_link"?: string | null,"whatsapp"?: string | null
                   }
                   Relationships: [
                     {

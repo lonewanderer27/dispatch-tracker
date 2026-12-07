@@ -22,7 +22,9 @@ export function ContactList() {
       <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<ContactRow>
           title="Name"
-          render={(_, record) => `${record.first_name} ${record.last_name}`}
+          render={(_, record) =>
+            [record.first_name, record.last_name].filter((part) => part !== null).join(' ')
+          }
         />
         <Table.Column<ContactRow> dataIndex="contact_no" title="Contact number" />
         <Table.Column<ContactRow>
