@@ -95,6 +95,14 @@ async function choose(label: string, option: string) {
   await userEvent.click(screen.getByLabelText(label))
   await userEvent.click(await screen.findByTitle(option))
 }
+/** The section divider with this text. Throws when the page does not show it, so a test fails clearly. */
+function dividerNamed(text: string): Element {
+  const node = Array.from(document.querySelectorAll('.ant-divider-inner-text')).find(
+    (item) => item.textContent === text,
+  )
+  if (!node) throw new Error(`no divider named ${text}`)
+  return node
+}
 
 describe('CleaningJobCreate', () => {
   it('shows every field and the time zone the date is in', () => {
@@ -113,6 +121,25 @@ describe('CleaningJobCreate', () => {
       expect(screen.getByLabelText(label)).toBeInTheDocument()
     }
     expect(screen.getByText('Times are in America/Edmonton.')).toBeInTheDocument()
+  })
+
+  it('puts Property, its map preview and Pets under Job details, after Client and Contact', () => {
+    render(<CleaningJobCreate />)
+    const client = dividerNamed('Client')
+    const details = dividerNamed('Job details')
+    const follows = (before: Node, after: Node) =>
+      Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(client, screen.getByLabelText('Contact'))).toBe(true)
+    expect(follows(screen.getByLabelText('Contact'), details)).toBe(true)
+    expect(follows(details, screen.getByLabelText('Property'))).toBe(true)
+    expect(follows(details, screen.getByRole('button', { name: /Preview in Google Maps/ }))).toBe(
+      true,
+    )
+    expect(follows(details, screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Property'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Estimated hours'))).toBe(
+      true,
+    )
   })
 
   it('starts with Contact and Property disabled', () => {
