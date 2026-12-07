@@ -5,6 +5,7 @@ export const DEFAULT_COLUMN_ORDER = [
   'status',
   'schedule',
   'client',
+  'contact',
   'address',
   'cleaning_type',
   'pets',

@@ -183,6 +183,7 @@ describe('CleaningJobList', () => {
       'Status',
       'Scheduled Date',
       'Client Name',
+      'Contact',
       'Address',
       'Cleaning Type',
       'Pets',
@@ -192,6 +193,53 @@ describe('CleaningJobList', () => {
       'Rate (CAD)',
       'Actions',
     ])
+  })
+
+  it("shows the job's contact number, WhatsApp and Messenger, one per line", () => {
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            contact_no: '780-555-0100',
+            whatsapp: '+61 400 000 000',
+            messenger_link: 'https://m.me/ada',
+          }),
+        ],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    const lines = within(row)
+      .getAllByText(/^(Contact No|WhatsApp|Messenger): /)
+      .map((line) => line.textContent)
+    expect(lines).toEqual([
+      'Contact No: 780-555-0100',
+      'WhatsApp: +61 400 000 000',
+      'Messenger: https://m.me/ada',
+    ])
+  })
+
+  it('shows only the lines the contact has', () => {
+    useCleaningJobs.mockReturnValue({
+      data: { rows: [job({ contact_no: '780-555-0100', whatsapp: '  ' })], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(row).getByText('Contact No: 780-555-0100')).toBeInTheDocument()
+    expect(within(row).queryByText(/WhatsApp:/)).not.toBeInTheDocument()
+    expect(within(row).queryByText(/Messenger:/)).not.toBeInTheDocument()
+  })
+
+  it('shows an empty Contact cell for a job with no contact, without "null"', () => {
+    renderList()
+    const row = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(row).queryByText(/Contact No:|WhatsApp:|Messenger:/)).not.toBeInTheDocument()
+    expect(within(row).queryByText(/null|undefined/)).not.toBeInTheDocument()
   })
 
   it('shows the address as a link that opens Google Maps in a new tab', () => {
