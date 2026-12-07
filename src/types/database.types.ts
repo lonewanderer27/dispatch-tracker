@@ -630,6 +630,12 @@ isOneToOne: false
 "save_client":
 { Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
                            },
+"save_company":
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_color_motif"?: string,"p_company_id"?: string,"p_contact_no"?: string,"p_country_code"?: string,"p_email"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_messenger_link"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string,"p_subcontractor_ids"?: (string)[],"p_whatsapp"?: string,"p_works_for_company_id"?: string }; Returns: string
+                           },
+"save_company_billing_details":
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_company_id": string,"p_country_code"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_postal_code"?: string,"p_province_state"?: string }; Returns: undefined
+                           },
 "set_cleaning_job_cleaners":
 { Args: { "p_cleaner_ids": (string)[],"p_expected_cleaner_ids": (string)[],"p_job_id": string }; Returns: undefined
                            },
