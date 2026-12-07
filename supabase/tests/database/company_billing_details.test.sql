@@ -35,8 +35,7 @@ select is(
 select is(
   (select count(*) from public.company_billing_details
     where company_id = 'b9300000-0000-0000-0000-00000000000a'
-      and invoice_email is null and gst_percent is null and address_line_1 is null
-      and email is null and contact_no is null and messenger_link is null and whatsapp is null),
+      and invoice_email is null and gst_percent is null and address_line_1 is null),
   1::bigint,
   'the new billing row is empty'
 );
@@ -141,13 +140,13 @@ select throws_ok(
   'country_code must be two uppercase letters'
 );
 select throws_ok(
-  $$update public.company_billing_details set contact_no = repeat('1', 51) where company_id = 'b9300000-0000-0000-0000-00000000000a'$$,
+  $$update public.companies set contact_no = repeat('1', 51) where id = 'b9300000-0000-0000-0000-00000000000a'$$,
   '23514',
   null,
   'contact_no cannot be longer than 50 characters'
 );
 select throws_ok(
-  $$update public.company_billing_details set email = '   ' where company_id = 'b9300000-0000-0000-0000-00000000000a'$$,
+  $$update public.companies set email = '   ' where id = 'b9300000-0000-0000-0000-00000000000a'$$,
   '23514',
   null,
   'email cannot be blank'

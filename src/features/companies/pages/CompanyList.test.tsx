@@ -20,8 +20,10 @@ function company(id: string, name: string, worksFor: string | null = null): Comp
     id,
     name,
     color_motif: 'default',
-    invoice_email: null,
-    gst_percent: null,
+    email: null,
+    contact_no: null,
+    messenger_link: null,
+    whatsapp: null,
     works_for_company_id: worksFor,
   }
 }

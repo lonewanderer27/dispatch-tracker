@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "color_motif": string,"gst_percent": number | null,"id": string,"invoice_email": string | null,"name": string,"works_for_company_id": string | null
+                    "color_motif": string,"contact_no": string | null,"email": string | null,"id": string,"messenger_link": string | null,"name": string,"whatsapp": string | null,"works_for_company_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name": string,"works_for_company_id"?: string | null
+                    "color_motif"?: string,"contact_no"?: string | null,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name": string,"whatsapp"?: string | null,"works_for_company_id"?: string | null
                   }
                   Update: {
-                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name"?: string,"works_for_company_id"?: string | null
+                    "color_motif"?: string,"contact_no"?: string | null,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name"?: string,"whatsapp"?: string | null,"works_for_company_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -323,14 +323,14 @@ isOneToOne: false
                   ]
                 },"company_billing_details": {
                   Row: {
-                    "address_line_1": string | null,"address_line_2": string | null,"city": string | null,"company_id": string,"contact_no": string | null,"country_code": string | null,"email": string | null,"gst_percent": number | null,"invoice_email": string | null,"messenger_link": string | null,"postal_code": string | null,"province_state": string | null,"whatsapp": string | null
+                    "address_line_1": string | null,"address_line_2": string | null,"city": string | null,"company_id": string,"country_code": string | null,"gst_percent": number | null,"invoice_email": string | null,"postal_code": string | null,"province_state": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id": string,"contact_no"?: string | null,"country_code"?: string | null,"email"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"messenger_link"?: string | null,"postal_code"?: string | null,"province_state"?: string | null,"whatsapp"?: string | null
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id": string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
                   }
                   Update: {
-                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id"?: string,"contact_no"?: string | null,"country_code"?: string | null,"email"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"messenger_link"?: string | null,"postal_code"?: string | null,"province_state"?: string | null,"whatsapp"?: string | null
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id"?: string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
                   }
                   Relationships: [
                     {

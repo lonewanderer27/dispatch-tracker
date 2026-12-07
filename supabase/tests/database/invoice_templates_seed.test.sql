@@ -31,7 +31,7 @@ select is(
 );
 
 select is(
-  (select count(*) from public.companies where name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') and invoice_email is not null and gst_percent is not null),
+  (select count(*) from public.companies c join public.company_billing_details b on b.company_id = c.id where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') and b.invoice_email is not null and b.gst_percent is not null),
   4::bigint,
   'every seeded company has an invoice email and GST rate'
 );
