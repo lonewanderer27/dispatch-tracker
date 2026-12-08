@@ -1,0 +1,475 @@
+import { MinusCircleOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import { useSelect } from '@refinedev/antd'
+import { useList, useWarnAboutChange } from '@refinedev/core'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  Alert,
+  App,
+  Button,
+  Col,
+  DatePicker,
+  Descriptions,
+  Flex,
+  Form,
+  Input,
+  InputNumber,
+  Radio,
+  Row,
+  Select,
+  Space,
+  Typography,
+} from 'antd'
+import type { Dayjs } from 'dayjs'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { issueInvoice } from '@/features/invoices/api/issueInvoice'
+import { renderInvoice, type RenderDraft } from '@/features/invoices/api/renderInvoice'
+import { saveInvoice } from '@/features/invoices/api/saveInvoice'
+import { InvoiceFrame } from '@/features/invoices/components/InvoiceFrame'
+import { useBillingDetails } from '@/features/invoices/hooks/useBillingDetails'
+import { useDebouncedValue } from '@/features/invoices/hooks/useDebouncedValue'
+import { useIssuerTemplates } from '@/features/invoices/hooks/useIssuerTemplates'
+import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
+import {
+  DEFAULT_ISSUER_NAME,
+  toDraft,
+  toSaveInput,
+  type InvoiceFormValues,
+  type InvoiceLineValues,
+} from '@/features/invoices/utils/invoiceForm'
+import { invoiceKeys } from '@/features/invoices/utils/invoiceKeys'
+import { variantLabel } from '@/features/invoices/utils/invoiceVariants'
+import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
+import { errorMessage } from '@/features/invoices/utils/rpcError'
+import { billingAddressSummary } from '@/shared/company/billingAddress'
+import { supabase } from '@/shared/supabase'
+import type { Client, Company } from '@/types/db'
+
+/** How long typing must pause before the preview is rendered again. */
+const PREVIEW_DELAY_MS = 400
+
+/** Shown after Save: the print dialog may have been cancelled, and nobody can tell. */
+export const SAVED_AND_PRINTED =
+  'Invoice saved. Use Print / Save as PDF on the invoice page to print it again.'
+
+type SaveMode = 'draft' | 'issue'
+
+interface Props {
+  /** null for a new invoice. */
+  invoiceId: string | null
+  /** The draft's updated_at exactly as loaded (compare-and-set, 0019); null for a new invoice. */
+  expectedUpdatedAt: string | null
+  initialValues: InvoiceFormValues
+}
+
+// Form rules: each resolves when the value is fine and rejects with the message to show.
+function check(ok: boolean, text: string): Promise<void> {
+  return ok ? Promise.resolve() : Promise.reject(new Error(text))
+}
+
+function aboveZero(_rule: unknown, value: number | null | undefined) {
+  return check(value == null || value > 0, 'Above 0')
+}
+
+function notNegative(_rule: unknown, value: number | null | undefined) {
+  return check(value == null || value >= 0, '0 or more')
+}
+
+function atLeastOneLine(_rule: unknown, lines: InvoiceLineValues[] | undefined) {
+  return check(lines !== undefined && lines.length > 0, 'Add at least one line')
+}
+
+/**
+ * The invoice form of the Create and Edit pages. Left: who issues it (The Tidy Team by default)
+ * and their billing details, who is billed (a client or a company), the style, the dates, the
+ * lines and the notes. Right: the live preview, rendered by render-invoice from the form (the
+ * browser computes no money). "Save as draft" saves; "Save" saves, sends (Draft to Sent) and
+ * opens the print dialog. Leaving with unsaved changes asks first.
+ */
+export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Props) {
+  const [form] = Form.useForm<InvoiceFormValues>()
+  const { message } = App.useApp()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { warnWhen, setWarnWhen } = useWarnAboutChange()
+  const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState<SaveMode | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [leaveTo, setLeaveTo] = useState<string | null>(null)
+
+  // Undefined on the first render, before the form is connected.
+  const values = Form.useWatch((all: InvoiceFormValues) => all, form) as
+    InvoiceFormValues | undefined
+  const issuerId = values?.issued_by_company_id ?? initialValues.issued_by_company_id
+  const billToKind = values?.bill_to_kind ?? initialValues.bill_to_kind
+
+  const { result: companyResult } = useList<Company>({
+    resource: 'companies',
+    pagination: { mode: 'off' },
+    sorters: [{ field: 'name', order: 'asc' }],
+  })
+  const companies = companyResult.data
+  const issuerOptions = companies.map((company) => ({ value: company.id, label: company.name }))
+  // A company never bills itself (invoices_bill_to_not_issuer).
+  const billToCompanyOptions = issuerOptions.filter((option) => option.value !== issuerId)
+  const { selectProps: clientSelectProps } = useSelect<Client>({
+    resource: 'clients',
+    optionLabel: 'name',
+    optionValue: 'id',
+    sorters: [{ field: 'name', order: 'asc' }],
+    defaultValue: initialValues.client_id,
+    onSearch: (text) => [{ field: 'name', operator: 'contains', value: text }],
+  })
+
+  const templates = useIssuerTemplates(issuerId)
+  const billing = useBillingDetails(issuerId)
+
+  // A new invoice is issued by The Tidy Team unless the user picks another company.
+  const defaultIssuerId = companies.find((company) => company.name === DEFAULT_ISSUER_NAME)?.id
+  useEffect(() => {
+    if (defaultIssuerId && !form.getFieldValue('issued_by_company_id')) {
+      form.setFieldValue('issued_by_company_id', defaultIssuerId)
+    }
+  }, [form, defaultIssuerId])
+
+  // A style the issuer has no template for is replaced by the issuer's first style.
+  useEffect(() => {
+    const available = templates.data
+    if (!available) return
+    const current: unknown = form.getFieldValue('variant')
+    if (!available.some((template) => template.variant === current)) {
+      form.setFieldValue('variant', available[0]?.variant)
+    }
+  }, [form, templates.data])
+
+  // The preview follows the form, once typing pauses.
+  const draftKey = JSON.stringify(toDraft(values))
+  const debouncedKey = useDebouncedValue(draftKey, PREVIEW_DELAY_MS)
+  const previewBody = useMemo(() => {
+    const draft = JSON.parse(debouncedKey) as RenderDraft | null
+    return draft ? { draft } : null
+  }, [debouncedKey])
+  const preview = useRenderedInvoice(previewBody)
+
+  // Leaving the page with unsaved changes asks first (Refine's UnsavedChangesNotifier in App.tsx).
+  useEffect(() => {
+    setWarnWhen(dirty)
+  }, [dirty, setWarnWhen])
+  // After a save, leave only once the warning is off, or the notifier would ask.
+  useEffect(() => {
+    if (leaveTo !== null && !warnWhen) void navigate(leaveTo)
+  }, [leaveTo, warnWhen, navigate])
+
+  const details = billing.data
+  const missing = [
+    details?.gst_percent == null ? 'a GST rate' : null,
+    details?.invoice_email?.trim() ? null : 'an invoice email',
+  ].filter((part) => part !== null)
+  const noTemplates = templates.data?.length === 0
+  const blocked =
+    !issuerId ||
+    billing.data === undefined ||
+    missing.length > 0 ||
+    templates.data === undefined ||
+    noTemplates
+
+  // Marks every invoice query stale without reloading the ones on this page: the Edit page must
+  // not see its draft turn Sent before the form leaves. The next page loads fresh data.
+  const leave = async (path: string) => {
+    await queryClient.invalidateQueries({ queryKey: invoiceKeys.all, refetchType: 'none' })
+    setLeaveTo(path)
+  }
+
+  const save = async (mode: SaveMode) => {
+    try {
+      await form.validateFields()
+    } catch {
+      return
+    }
+    const all = form.getFieldsValue(true) as InvoiceFormValues
+    const template = templates.data?.find((row) => row.variant === all.variant)
+    if (!template) return
+    setSaving(mode)
+    setSaveError(null)
+    let savedId: string
+    try {
+      savedId = await saveInvoice(
+        supabase,
+        toSaveInput(all, { invoiceId, expectedUpdatedAt, templateId: template.id }),
+      )
+    } catch (error) {
+      setSaveError(errorMessage(error, 'The invoice could not be saved'))
+      setSaving(null)
+      return
+    }
+    setDirty(false)
+    if (mode === 'draft') {
+      void message.success('Draft saved')
+      await leave('/invoices')
+      return
+    }
+    try {
+      await issueInvoice(supabase, savedId)
+    } catch (error) {
+      void message.error(errorMessage(error, 'The invoice was saved as a draft but not sent'))
+      await leave(`/invoices/show/${savedId}`)
+      return
+    }
+    try {
+      await printInvoiceHtml(await renderInvoice(supabase, { invoice_id: savedId }))
+      void message.success(SAVED_AND_PRINTED)
+    } catch (error) {
+      void message.error(
+        `Invoice saved and sent, but it could not be printed: ${errorMessage(error, 'unknown error')}. Use Print / Save as PDF on the invoice page.`,
+      )
+    }
+    await leave(`/invoices/show/${savedId}`)
+  }
+
+  return (
+    <Row gutter={[24, 24]}>
+      <Col xs={24} xl={11}>
+        <Form<InvoiceFormValues>
+          form={form}
+          layout="vertical"
+          initialValues={initialValues}
+          onValuesChange={() => {
+            setDirty(true)
+          }}
+        >
+          <Form.Item
+            name="issued_by_company_id"
+            label="Issued by"
+            rules={[{ required: true, message: 'Pick the issuing company' }]}
+          >
+            <Select
+              showSearch
+              optionFilterProp="label"
+              options={issuerOptions}
+              onChange={(companyId: string) => {
+                if (form.getFieldValue('bill_to_company_id') === companyId) {
+                  form.setFieldValue('bill_to_company_id', undefined)
+                }
+              }}
+            />
+          </Form.Item>
+          {details ? (
+            <Descriptions size="small" column={1} style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="Address">
+                {billingAddressSummary(details) ?? 'Not set'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Invoice email">
+                {details.invoice_email ?? 'Not set'}
+              </Descriptions.Item>
+              <Descriptions.Item label="GST rate">
+                {details.gst_percent == null ? 'Not set' : `${String(details.gst_percent)}%`}
+              </Descriptions.Item>
+            </Descriptions>
+          ) : null}
+          {issuerId && billing.isSuccess && missing.length > 0 ? (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={`The issuing company needs ${missing.join(' and ')} before an invoice can be saved.`}
+              description="Add them on the company's page (Companies, Edit)."
+            />
+          ) : null}
+
+          <Form.Item name="bill_to_kind" label="Bill to">
+            <Radio.Group
+              optionType="button"
+              options={[
+                { value: 'client', label: 'Client' },
+                { value: 'company', label: 'Company' },
+              ]}
+            />
+          </Form.Item>
+          {billToKind === 'client' ? (
+            <Form.Item
+              name="client_id"
+              label="Client"
+              rules={[{ required: true, message: 'Pick who is billed' }]}
+            >
+              <Select {...clientSelectProps} showSearch placeholder="Search clients" />
+            </Form.Item>
+          ) : (
+            <Form.Item
+              name="bill_to_company_id"
+              label="Company"
+              rules={[{ required: true, message: 'Pick who is billed' }]}
+            >
+              <Select
+                showSearch
+                optionFilterProp="label"
+                placeholder="Pick a company"
+                options={billToCompanyOptions}
+              />
+            </Form.Item>
+          )}
+
+          <Form.Item
+            name="variant"
+            label="Style"
+            rules={[{ required: true, message: 'Pick a style' }]}
+          >
+            <Select
+              loading={templates.isLoading}
+              options={(templates.data ?? []).map((template) => ({
+                value: template.variant,
+                label: variantLabel(template.variant),
+              }))}
+            />
+          </Form.Item>
+          {noTemplates ? (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message="The issuing company has no approved invoice template."
+            />
+          ) : null}
+
+          <Flex gap={16} wrap>
+            <Form.Item
+              name="invoice_date"
+              label="Invoice date"
+              rules={[{ required: true, message: 'Pick the invoice date' }]}
+            >
+              <DatePicker allowClear={false} />
+            </Form.Item>
+            <Form.Item
+              name="due_date"
+              label="Due date"
+              dependencies={['invoice_date']}
+              rules={[
+                ({ getFieldValue }) => ({
+                  validator: (_rule, due: Dayjs | null | undefined) => {
+                    const invoiceDate = getFieldValue('invoice_date') as Dayjs | undefined
+                    return check(
+                      !due || !invoiceDate || !due.isBefore(invoiceDate, 'day'),
+                      'On or after the invoice date',
+                    )
+                  },
+                }),
+              ]}
+            >
+              <DatePicker />
+            </Form.Item>
+          </Flex>
+
+          <Typography.Text strong>Lines</Typography.Text>
+          <Form.List name="lines" rules={[{ validator: atLeastOneLine }]}>
+            {(fields, { add, remove }, { errors }) => (
+              <div style={{ marginTop: 8 }}>
+                {fields.map((field, index) => (
+                  <Flex key={field.key} gap={8} align="start">
+                    <Form.Item
+                      name={[field.name, 'description']}
+                      rules={[{ required: true, whitespace: true, message: 'Describe the line' }]}
+                      style={{ flex: 1 }}
+                    >
+                      <Input
+                        aria-label={`Line ${String(index + 1)} description`}
+                        placeholder="Description"
+                        maxLength={500}
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      name={[field.name, 'quantity']}
+                      rules={[{ required: true, message: 'Quantity' }, { validator: aboveZero }]}
+                    >
+                      <InputNumber
+                        aria-label={`Line ${String(index + 1)} quantity`}
+                        placeholder="Qty"
+                        min={0}
+                        step={1}
+                        style={{ width: 90 }}
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      name={[field.name, 'unit_price']}
+                      rules={[{ required: true, message: 'Price' }, { validator: notNegative }]}
+                    >
+                      <InputNumber
+                        aria-label={`Line ${String(index + 1)} unit price`}
+                        placeholder="Unit price"
+                        prefix="$"
+                        min={0}
+                        step={0.01}
+                        precision={2}
+                        style={{ width: 130 }}
+                      />
+                    </Form.Item>
+                    <Button
+                      type="text"
+                      aria-label={`Remove line ${String(index + 1)}`}
+                      icon={<MinusCircleOutlined />}
+                      onClick={() => {
+                        remove(field.name)
+                      }}
+                    />
+                  </Flex>
+                ))}
+                <Form.Item>
+                  <Button
+                    type="dashed"
+                    icon={<PlusOutlined />}
+                    onClick={() => {
+                      add({ description: '', quantity: 1, unit_price: null })
+                    }}
+                  >
+                    Add line
+                  </Button>
+                  <Form.ErrorList errors={errors} />
+                </Form.Item>
+              </div>
+            )}
+          </Form.List>
+
+          <Form.Item name="notes" label="Notes">
+            <Input.TextArea rows={3} maxLength={2000} placeholder="Shown on the invoice" />
+          </Form.Item>
+
+          {saveError ? (
+            <Alert type="error" showIcon message={saveError} style={{ marginBottom: 16 }} />
+          ) : null}
+          <Space wrap>
+            <Button
+              disabled={blocked || saving !== null}
+              loading={saving === 'draft'}
+              onClick={() => void save('draft')}
+            >
+              Save as draft
+            </Button>
+            <Button
+              type="primary"
+              icon={<PrinterOutlined />}
+              disabled={blocked || saving !== null}
+              loading={saving === 'issue'}
+              onClick={() => void save('issue')}
+            >
+              Save
+            </Button>
+          </Space>
+          <Typography.Paragraph type="secondary" style={{ marginTop: 8 }}>
+            Save sends the invoice (it can no longer be edited) and opens the print dialog, where
+            you can pick Save as PDF.
+          </Typography.Paragraph>
+        </Form>
+      </Col>
+      <Col xs={24} xl={13}>
+        <Typography.Title level={5} style={{ marginTop: 0 }}>
+          Preview
+        </Typography.Title>
+        <InvoiceFrame
+          title="Invoice preview"
+          html={preview.data}
+          loading={preview.isFetching}
+          error={preview.error}
+          emptyText="Pick who is billed and fill in a line to see the invoice."
+        />
+      </Col>
+    </Row>
+  )
+}
