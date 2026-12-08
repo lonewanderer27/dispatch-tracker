@@ -1,0 +1,134 @@
+import { PrinterOutlined } from '@ant-design/icons'
+import { Show } from '@refinedev/antd'
+import { App, Button, Descriptions, Space, Typography } from 'antd'
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { BillToName } from '@/features/invoices/components/BillToName'
+import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
+import { InvoiceFrame } from '@/features/invoices/components/InvoiceFrame'
+import { InvoiceNotFound } from '@/features/invoices/components/InvoiceNotFound'
+import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTag'
+import { useInvoice } from '@/features/invoices/hooks/useInvoice'
+import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
+import { formatCad, formatInvoiceDate } from '@/features/invoices/utils/invoiceFormat'
+import { PAID_STATUS_ID, VOID_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
+import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
+import { errorMessage } from '@/features/invoices/utils/rpcError'
+
+/**
+ * One invoice, read-only, for every role: its number, status, who is billed, who issued it and
+ * its total, the payment for a Paid one, and the page as issued (render-invoice `{ invoice_id }`).
+ * "Print / Save as PDF" works in every status. The status buttons are the list's (hidden for a
+ * User). Viewing never changes the invoice.
+ */
+export function InvoiceShow() {
+  const { id } = useParams()
+  const { message } = App.useApp()
+  const { data: invoice, isLoading, error } = useInvoice(id)
+  const rendered = useRenderedInvoice(id ? { invoice_id: id } : null)
+  const [printing, setPrinting] = useState(false)
+
+  if (!isLoading && (error || !invoice)) return <InvoiceNotFound error={error} />
+
+  const html = rendered.data
+  const print = async () => {
+    if (html === undefined) return
+    setPrinting(true)
+    try {
+      await printInvoiceHtml(html)
+    } catch (printError) {
+      void message.error(errorMessage(printError, 'The invoice could not be printed'))
+    } finally {
+      setPrinting(false)
+    }
+  }
+
+  return (
+    <Show
+      title={invoice ? `Invoice ${invoice.invoice_number}` : 'Invoice'}
+      isLoading={isLoading}
+      canDelete={false}
+      canEdit={false}
+      headerButtons={() =>
+        invoice ? (
+          <Space wrap>
+            <Button
+              icon={<PrinterOutlined />}
+              disabled={html === undefined}
+              loading={printing}
+              onClick={() => void print()}
+            >
+              Print / Save as PDF
+            </Button>
+            <InvoiceActions
+              invoice={{
+                id: invoice.id,
+                invoice_number: invoice.invoice_number,
+                status_id: invoice.invoice_status_id,
+              }}
+              withLabels
+              hideView
+            />
+          </Space>
+        ) : null
+      }
+    >
+      {invoice ? (
+        <>
+          <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+            <Descriptions.Item label="Number">{invoice.invoice_number}</Descriptions.Item>
+            <Descriptions.Item label="Status">
+              <InvoiceStatusTag statusId={invoice.invoice_status_id} />
+            </Descriptions.Item>
+            <Descriptions.Item label="Bill to">
+              <BillToName
+                name={invoice.clients?.name ?? invoice.bill_to_company?.name}
+                kind={invoice.client_id ? 'client' : 'company'}
+              />
+            </Descriptions.Item>
+            <Descriptions.Item label="Issued by">{invoice.issuer?.name ?? '-'}</Descriptions.Item>
+            <Descriptions.Item label="Invoice date">
+              {formatInvoiceDate(invoice.invoice_date)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Due date">
+              {formatInvoiceDate(invoice.due_date)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
+          </Descriptions>
+          {invoice.invoice_status_id === PAID_STATUS_ID ? (
+            <>
+              <Typography.Title level={5} style={{ marginTop: 24 }}>
+                Payment
+              </Typography.Title>
+              <Descriptions bordered size="small" column={{ xs: 1, md: 3 }}>
+                <Descriptions.Item label="Paid on">
+                  {formatInvoiceDate(invoice.paid_on)}
+                </Descriptions.Item>
+                <Descriptions.Item label="Method">
+                  {invoice.payment_method ?? '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Reference">
+                  {invoice.payment_reference ?? '-'}
+                </Descriptions.Item>
+              </Descriptions>
+            </>
+          ) : null}
+          {invoice.invoice_status_id === VOID_STATUS_ID ? (
+            <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
+              Voided{invoice.void_reason ? `: ${invoice.void_reason}` : '.'}
+            </Typography.Paragraph>
+          ) : null}
+        </>
+      ) : null}
+      <div style={{ marginTop: 24 }}>
+        <InvoiceFrame
+          title="Invoice"
+          html={html}
+          loading={rendered.isFetching}
+          error={rendered.error}
+          emptyText="The invoice page is loading."
+        />
+      </div>
+    </Show>
+  )
+}

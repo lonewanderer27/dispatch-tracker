@@ -5,6 +5,7 @@ import type { FeatureModule } from '@/shared/featureModule'
 import { InvoiceCreate } from '@/features/invoices/pages/InvoiceCreate'
 import { InvoiceEdit } from '@/features/invoices/pages/InvoiceEdit'
 import { InvoiceList } from '@/features/invoices/pages/InvoiceList'
+import { InvoiceShow } from '@/features/invoices/pages/InvoiceShow'
 
 export const invoicesFeature: FeatureModule = {
   resource: {
@@ -18,6 +19,8 @@ export const invoicesFeature: FeatureModule = {
   routes: (
     <Route path="/invoices">
       <Route index element={<InvoiceList />} />
+      {/* Any signed-in role may read an invoice; the status buttons are hidden for a User. */}
+      <Route path="show/:id" element={<InvoiceShow />} />
       {/* Only an Admin or Super Admin may create an invoice; anyone else goes back to the list. */}
       <Route
         path="create"
