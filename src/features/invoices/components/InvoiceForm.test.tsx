@@ -1,0 +1,321 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import dayjs from 'dayjs'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { InvoiceForm, SAVED_AND_PRINTED } from '@/features/invoices/components/InvoiceForm'
+import { newInvoiceValues, type InvoiceFormValues } from '@/features/invoices/utils/invoiceForm'
+import { RpcError } from '@/features/invoices/utils/rpcError'
+
+// These tests type through a whole form, which takes longer than the 5s default under load.
+vi.setConfig({ testTimeout: 20_000 })
+
+const {
+  navigate,
+  setWarnWhen,
+  invalidateQueries,
+  saveInvoice,
+  issueInvoice,
+  renderInvoice,
+  printInvoiceHtml,
+  useRenderedInvoice,
+  messageSuccess,
+  messageError,
+} = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  setWarnWhen: vi.fn(),
+  invalidateQueries: vi.fn(),
+  saveInvoice: vi.fn(),
+  issueInvoice: vi.fn(),
+  renderInvoice: vi.fn(),
+  printInvoiceHtml: vi.fn(),
+  useRenderedInvoice: vi.fn(),
+  messageSuccess: vi.fn(),
+  messageError: vi.fn(),
+}))
+
+// What the issuer's billing details and templates hooks return, set per test.
+const loaded = vi.hoisted(() => {
+  const state: { billing: unknown; templates: unknown } = {
+    billing: undefined,
+    templates: undefined,
+  }
+  return state
+})
+
+const TIDY = 'co-tidy'
+const HOME_CARE = 'co-home'
+
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/features/invoices/api/saveInvoice', () => ({ saveInvoice }))
+vi.mock('@/features/invoices/api/issueInvoice', () => ({ issueInvoice }))
+vi.mock('@/features/invoices/api/renderInvoice', () => ({ renderInvoice }))
+vi.mock('@/features/invoices/utils/printInvoiceHtml', () => ({ printInvoiceHtml }))
+// The preview is asked for at once, so a test sees the draft without waiting for the pause.
+vi.mock('@/features/invoices/hooks/useDebouncedValue', () => ({
+  useDebouncedValue: (value: unknown) => value,
+}))
+vi.mock('@/features/invoices/hooks/useRenderedInvoice', () => ({
+  useRenderedInvoice: (body: unknown) => useRenderedInvoice(body) as unknown,
+}))
+vi.mock('@/features/invoices/hooks/useBillingDetails', () => ({
+  useBillingDetails: () => ({ data: loaded.billing, isSuccess: loaded.billing !== undefined }),
+}))
+vi.mock('@/features/invoices/hooks/useIssuerTemplates', () => ({
+  useIssuerTemplates: () => ({ data: loaded.templates, isLoading: false }),
+}))
+vi.mock('@refinedev/core', () => ({
+  useList: () => ({
+    result: {
+      data: [
+        { id: HOME_CARE, name: 'Total Home Care' },
+        { id: TIDY, name: 'The Tidy Team' },
+      ],
+    },
+  }),
+  useWarnAboutChange: () => ({ warnWhen: false, setWarnWhen }),
+}))
+vi.mock('@refinedev/antd', () => ({
+  useSelect: () => ({
+    selectProps: {
+      options: [
+        { value: 'c1', label: 'Ellen Park' },
+        { value: 'c2', label: 'Xavier Ashby' },
+      ],
+    },
+  }),
+}))
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries }),
+}))
+vi.mock('react-router', () => ({ useNavigate: () => navigate }))
+// The toasts come from App.useApp(); the test checks what it is asked to show.
+vi.mock('antd', async (importOriginal) => {
+  const antd = await importOriginal<typeof import('antd')>()
+  return {
+    ...antd,
+    App: {
+      ...antd.App,
+      useApp: () => ({ message: { success: messageSuccess, error: messageError } }),
+    },
+  }
+})
+
+const TIDY_BILLING = {
+  company_id: TIDY,
+  address_line_1: '100 Sample Avenue NW',
+  address_line_2: null,
+  city: 'Edmonton',
+  province_state: 'AB',
+  postal_code: 'T5J 0A1',
+  country_code: 'CA',
+  gst_percent: 5,
+  invoice_email: 'billing@tidyteam.example',
+}
+
+const TEMPLATES = [
+  { id: 't-classic', variant: 'classic', version: 1 },
+  { id: 't-modern', variant: 'modern', version: 2 },
+]
+
+function renderForm(
+  props: Partial<{
+    invoiceId: string | null
+    expectedUpdatedAt: string | null
+    initialValues: InvoiceFormValues
+  }> = {},
+) {
+  return render(
+    <InvoiceForm
+      invoiceId={props.invoiceId ?? null}
+      expectedUpdatedAt={props.expectedUpdatedAt ?? null}
+      initialValues={props.initialValues ?? newInvoiceValues()}
+    />,
+  )
+}
+
+/** Picks a client and fills the first line, the least a new invoice needs. */
+async function fillMinimum() {
+  await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
+  await userEvent.click(await screen.findByTitle('Ellen Park'))
+  await userEvent.type(screen.getByLabelText('Line 1 description'), 'Deep clean')
+  await userEvent.type(screen.getByLabelText('Line 1 unit price'), '120')
+}
+
+beforeEach(() => {
+  loaded.billing = TIDY_BILLING
+  loaded.templates = TEMPLATES
+  useRenderedInvoice.mockReturnValue({ data: undefined, isFetching: false, error: null })
+  saveInvoice.mockResolvedValue('i-new')
+  issueInvoice.mockResolvedValue(undefined)
+  renderInvoice.mockResolvedValue('<title>TT-20261209-01</title>')
+  printInvoiceHtml.mockResolvedValue(undefined)
+})
+
+describe('InvoiceForm', () => {
+  it('is issued by The Tidy Team by default and shows its billing details and GST rate', async () => {
+    renderForm()
+    expect(await screen.findByText('The Tidy Team')).toBeInTheDocument()
+    expect(screen.getByText('100 Sample Avenue NW, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
+    expect(screen.getByText('billing@tidyteam.example')).toBeInTheDocument()
+    expect(screen.getByText('5%')).toBeInTheDocument()
+    expect(await screen.findByText('Classic')).toBeInTheDocument()
+  })
+
+  it('warns and blocks saving when the issuer has no GST rate or invoice email', () => {
+    loaded.billing = { ...TIDY_BILLING, gst_percent: null, invoice_email: null }
+    renderForm()
+    expect(
+      screen.getByText(
+        'The issuing company needs a GST rate and an invoice email before an invoice can be saved.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^printer Save$/ })).toBeDisabled()
+  })
+
+  it('warns and blocks saving when the issuer has no approved template', () => {
+    loaded.templates = []
+    renderForm()
+    expect(
+      screen.getByText('The issuing company has no approved invoice template.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled()
+  })
+
+  it('previews the form as a draft once a client and a complete line are filled', async () => {
+    renderForm()
+    await fillMinimum()
+    await waitFor(() => {
+      expect(useRenderedInvoice).toHaveBeenLastCalledWith({
+        draft: {
+          issued_by_company_id: TIDY,
+          client_id: 'c1',
+          bill_to_company_id: null,
+          variant: 'classic',
+          invoice_date: dayjs().format('YYYY-MM-DD'),
+          due_date: null,
+          notes: null,
+          lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
+        },
+      })
+    })
+  })
+
+  it('shows the preview page and its error message', () => {
+    useRenderedInvoice.mockReturnValue({
+      data: '<p>Invoice</p>',
+      isFetching: false,
+      error: new Error('The issuing company has no GST rate set'),
+    })
+    renderForm()
+    expect(screen.getByTitle('Invoice preview')).toHaveAttribute('srcdoc', '<p>Invoice</p>')
+    expect(screen.getByText('The issuing company has no GST rate set')).toBeInTheDocument()
+  })
+
+  it('asks before leaving once something is typed', async () => {
+    renderForm()
+    expect(setWarnWhen).toHaveBeenLastCalledWith(false)
+    await userEvent.type(screen.getByLabelText('Notes'), 'Gate code 1234')
+    expect(setWarnWhen).toHaveBeenLastCalledWith(true)
+  })
+
+  it('checks the form inline and saves nothing while it is incomplete', async () => {
+    renderForm()
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    expect(await screen.findByText('Pick who is billed')).toBeInTheDocument()
+    expect(await screen.findByText('Describe the line')).toBeInTheDocument()
+    expect(await screen.findByText('Price')).toBeInTheDocument()
+    expect(saveInvoice).not.toHaveBeenCalled()
+  })
+
+  it('needs at least one line', async () => {
+    renderForm()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove line 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    expect(await screen.findByText('Add at least one line')).toBeInTheDocument()
+  })
+
+  it('saves a draft with the current template of the style and goes to the list', async () => {
+    renderForm()
+    await fillMinimum()
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/invoices')
+    })
+    expect(saveInvoice).toHaveBeenCalledWith(
+      {},
+      {
+        invoiceId: null,
+        expectedUpdatedAt: null,
+        issuedByCompanyId: TIDY,
+        clientId: 'c1',
+        billToCompanyId: null,
+        templateId: 't-classic',
+        invoiceDate: dayjs().format('YYYY-MM-DD'),
+        dueDate: null,
+        notes: null,
+        lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
+      },
+    )
+    expect(issueInvoice).not.toHaveBeenCalled()
+    expect(printInvoiceHtml).not.toHaveBeenCalled()
+    expect(messageSuccess).toHaveBeenCalledWith('Draft saved')
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['invoices'], refetchType: 'none' })
+  })
+
+  it('bills a company other than the issuer', async () => {
+    renderForm()
+    await userEvent.click(screen.getByText('Company'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
+    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    // The issuer is not offered: a company never bills itself.
+    expect(document.querySelector('.ant-select-item-option[title="The Tidy Team"]')).toBeNull()
+    await userEvent.type(screen.getByLabelText('Line 1 description'), 'Subcontract')
+    await userEvent.type(screen.getByLabelText('Line 1 unit price'), '50')
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(saveInvoice).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({ clientId: null, billToCompanyId: HOME_CARE }),
+      )
+    })
+  })
+
+  it('saves, sends and prints the saved invoice, then opens its page', async () => {
+    renderForm()
+    await fillMinimum()
+    await userEvent.click(screen.getByRole('button', { name: /^printer Save$/ }))
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/invoices/show/i-new')
+    })
+    expect(issueInvoice).toHaveBeenCalledWith({}, 'i-new')
+    expect(renderInvoice).toHaveBeenCalledWith({}, { invoice_id: 'i-new' })
+    expect(printInvoiceHtml).toHaveBeenCalledWith('<title>TT-20261209-01</title>')
+    expect(messageSuccess).toHaveBeenCalledWith(SAVED_AND_PRINTED)
+  })
+
+  it('keeps the invoice saved and opens its page when it cannot be sent', async () => {
+    issueInvoice.mockRejectedValue(new RpcError('An invoice needs at least one line', '22023'))
+    renderForm()
+    await fillMinimum()
+    await userEvent.click(screen.getByRole('button', { name: /^printer Save$/ }))
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/invoices/show/i-new')
+    })
+    expect(messageError).toHaveBeenCalledWith('An invoice needs at least one line')
+    expect(printInvoiceHtml).not.toHaveBeenCalled()
+  })
+
+  it('shows a refused save in the form and stays on the page', async () => {
+    saveInvoice.mockRejectedValue(
+      new RpcError('That invoice was changed by someone else. Reload and try again.', '40001'),
+    )
+    renderForm()
+    await fillMinimum()
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    expect(
+      await screen.findByText('That invoice was changed by someone else. Reload and try again.'),
+    ).toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+})
