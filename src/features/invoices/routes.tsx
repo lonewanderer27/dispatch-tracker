@@ -1,6 +1,8 @@
 import { FileTextOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
+import { InvoiceCreate } from '@/features/invoices/pages/InvoiceCreate'
 import { InvoiceList } from '@/features/invoices/pages/InvoiceList'
 
 export const invoicesFeature: FeatureModule = {
@@ -15,6 +17,19 @@ export const invoicesFeature: FeatureModule = {
   routes: (
     <Route path="/invoices">
       <Route index element={<InvoiceList />} />
+      {/* Only an Admin or Super Admin may create an invoice; anyone else goes back to the list. */}
+      <Route
+        path="create"
+        element={
+          <CanAccess
+            resource="invoices"
+            action="create"
+            fallback={<Navigate to="/invoices" replace />}
+          >
+            <InvoiceCreate />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }
