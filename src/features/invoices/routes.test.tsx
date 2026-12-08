@@ -26,6 +26,9 @@ vi.mock('@/features/invoices/pages/InvoiceList', () => ({
 vi.mock('@/features/invoices/pages/InvoiceCreate', () => ({
   InvoiceCreate: () => <h1>Create invoice form</h1>,
 }))
+vi.mock('@/features/invoices/pages/InvoiceEdit', () => ({
+  InvoiceEdit: () => <h1>Edit invoice form</h1>,
+}))
 
 function renderAt(path: string) {
   return render(
@@ -62,6 +65,17 @@ describe('invoices routes', () => {
     access.allowed = false
     renderAt('/invoices/create')
     expect(screen.queryByRole('heading', { name: 'Create invoice form' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
+  })
+
+  it('shows the edit form to someone who may edit invoices, and the list to anyone else', () => {
+    access.allowed = true
+    const { unmount } = renderAt('/invoices/edit/i1')
+    expect(access.calls).toContainEqual({ resource: 'invoices', action: 'edit' })
+    expect(screen.getByRole('heading', { name: 'Edit invoice form' })).toBeInTheDocument()
+    unmount()
+    access.allowed = false
+    renderAt('/invoices/edit/i1')
     expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
   })
 
