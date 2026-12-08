@@ -12,6 +12,8 @@ interface Props {
   id?: string
   value?: string | null
   onChange?: (value: ColorMotif) => void
+  /** Fill the width of its column instead of the default 240px cap. */
+  block?: boolean
 }
 
 // Each option is the pill itself, so the admin sees the colour and its name together.
@@ -20,7 +22,7 @@ const OPTIONS = COLOR_MOTIFS.map((motif) => ({
   label: <ColorMotifTag motif={motif}>{COLOR_MOTIF_LABELS[motif]}</ColorMotifTag>,
 }))
 
-export function ColorMotifSelect({ id, value, onChange }: Props) {
+export function ColorMotifSelect({ id, value, onChange, block = false }: Props) {
   return (
     <Select<ColorMotif>
       id={id}
@@ -30,7 +32,7 @@ export function ColorMotifSelect({ id, value, onChange }: Props) {
       options={OPTIONS}
       // Twelve options: render them all (no virtual list), so every pill is in the page at once.
       virtual={false}
-      style={{ maxWidth: 240 }}
+      style={block ? { width: '100%' } : { maxWidth: 240 }}
     />
   )
 }

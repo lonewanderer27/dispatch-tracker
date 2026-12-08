@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { HttpError } from '@refinedev/core'
 import { useInvalidate, useList } from '@refinedev/core'
 import { Edit, useForm } from '@refinedev/antd'
-import { Form, Input, message } from 'antd'
+import { Col, Form, Input, Row, message } from 'antd'
 import { useNavigate } from 'react-router'
 import type { Company, CompanyListRow, TablesUpdate } from '@/types/db'
 import { saveCompany } from '@/features/companies/api/saveCompany'
@@ -126,31 +126,42 @@ export function CompanyEdit() {
         layout="vertical"
         onFinish={(values: FormValues) => void onFinish(values)}
       >
-        <Form.Item
-          label="Name"
-          name="name"
-          rules={[
-            { required: true, whitespace: true, message: 'Name is required' },
-            { max: 200, message: 'Keep it under 200 characters' },
-          ]}
-        >
-          <Input />
-        </Form.Item>
-        <Form.Item
-          label="Color"
-          name="color_motif"
-          rules={[{ required: true, message: 'Color is required' }]}
-        >
-          <ColorMotifSelect />
-        </Form.Item>
-        {/* A company with subcontractors cannot work for another, and the other way round, so each
-            field is hidden while the other one is set. Hidden fields stay mounted and keep their value. */}
-        <WorksForCompanyField
-          excludeId={companyId}
-          savedParentId={query?.data?.data.works_for_company_id}
-          hidden={hasSubcontractors}
-        />
-        <SubcontractorsField options={options} hidden={Boolean(worksFor)} />
+        {/* One row of four on a wide screen. A company with subcontractors cannot work for another, and the
+            other way round, so Works for and Sub-contractors hide each other. The hidden field stays mounted
+            and keeps its value; its column is hidden too, so the row keeps no gap. */}
+        <Row gutter={16}>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item
+              label="Name"
+              name="name"
+              rules={[
+                { required: true, whitespace: true, message: 'Name is required' },
+                { max: 200, message: 'Keep it under 200 characters' },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item
+              label="Color"
+              name="color_motif"
+              rules={[{ required: true, message: 'Color is required' }]}
+            >
+              <ColorMotifSelect block />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6} style={hasSubcontractors ? { display: 'none' } : undefined}>
+            <WorksForCompanyField
+              excludeId={companyId}
+              savedParentId={query?.data?.data.works_for_company_id}
+              hidden={hasSubcontractors}
+            />
+          </Col>
+          <Col xs={24} md={12} xl={6} style={worksFor ? { display: 'none' } : undefined}>
+            <SubcontractorsField options={options} hidden={Boolean(worksFor)} />
+          </Col>
+        </Row>
         <CompanyContactFields />
         <BillingDetailsFields />
       </Form>

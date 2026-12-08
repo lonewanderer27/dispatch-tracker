@@ -8,16 +8,17 @@ const REQUIRED = (label: string) => [
 
 /**
  * The billing and address section of the company forms: company_billing_details. Invoice email, GST
- * percent and the address are required; address line 2 is optional. The fields sit under
- * `company_billing_details` in the form values. Keep them mounted (no Collapse or Tabs): a field that
- * is not mounted is left out of the form values, and the save would clear it.
+ * percent and the address are required; address line 2 is optional. Every row has four columns on a
+ * wide screen, two from tablet width and one on a phone. The fields sit under `company_billing_details`
+ * in the form values. Keep them mounted (no Collapse or Tabs): a field that is not mounted is left out of
+ * the form values, and the save would clear it.
  */
 export function BillingDetailsFields() {
   return (
     <>
-      <Divider orientation="left">Billing</Divider>
+      <Divider orientation="left">Billing and address</Divider>
       <Row gutter={16}>
-        <Col xs={24} md={12}>
+        <Col xs={24} md={12} xl={6}>
           <Form.Item
             label="Invoice email"
             name={[B, 'invoice_email']}
@@ -26,7 +27,7 @@ export function BillingDetailsFields() {
             <Input />
           </Form.Item>
         </Col>
-        <Col xs={24} md={12}>
+        <Col xs={24} md={12} xl={6}>
           <Form.Item
             label="GST percent"
             name={[B, 'gst_percent']}
@@ -35,11 +36,7 @@ export function BillingDetailsFields() {
             <InputNumber min={0} max={100} suffix="%" style={{ width: '100%' }} />
           </Form.Item>
         </Col>
-      </Row>
-
-      <Divider orientation="left">Address</Divider>
-      <Row gutter={16}>
-        <Col xs={24} md={12}>
+        <Col xs={24} md={12} xl={6}>
           <Form.Item
             label="Address line 1"
             name={[B, 'address_line_1']}
@@ -48,7 +45,7 @@ export function BillingDetailsFields() {
             <Input />
           </Form.Item>
         </Col>
-        <Col xs={24} md={12}>
+        <Col xs={24} md={12} xl={6}>
           <Form.Item label="Address line 2" name={[B, 'address_line_2']}>
             <Input />
           </Form.Item>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInvalidate } from '@refinedev/core'
 import { Create, useForm } from '@refinedev/antd'
-import { Form, Input, message } from 'antd'
+import { Col, Form, Input, Row, message } from 'antd'
 import { useNavigate } from 'react-router'
 import type { TablesInsert } from '@/types/db'
 import { saveCompany } from '@/features/companies/api/saveCompany'
@@ -60,25 +60,33 @@ export function CompanyCreate() {
         layout="vertical"
         onFinish={(values) => void onFinish(values as FormValues)}
       >
-        <Form.Item
-          label="Name"
-          name="name"
-          rules={[
-            { required: true, whitespace: true, message: 'Name is required' },
-            { max: 200, message: 'Keep it under 200 characters' },
-          ]}
-        >
-          <Input placeholder="Company name" autoFocus />
-        </Form.Item>
-        <Form.Item
-          label="Color"
-          name="color_motif"
-          initialValue={DEFAULT_COLOR_MOTIF}
-          rules={[{ required: true, message: 'Color is required' }]}
-        >
-          <ColorMotifSelect />
-        </Form.Item>
-        <WorksForCompanyField />
+        <Row gutter={16}>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item
+              label="Name"
+              name="name"
+              rules={[
+                { required: true, whitespace: true, message: 'Name is required' },
+                { max: 200, message: 'Keep it under 200 characters' },
+              ]}
+            >
+              <Input placeholder="Company name" autoFocus />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item
+              label="Color"
+              name="color_motif"
+              initialValue={DEFAULT_COLOR_MOTIF}
+              rules={[{ required: true, message: 'Color is required' }]}
+            >
+              <ColorMotifSelect block />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <WorksForCompanyField />
+          </Col>
+        </Row>
         <CompanyContactFields />
         <BillingDetailsFields />
       </Form>
