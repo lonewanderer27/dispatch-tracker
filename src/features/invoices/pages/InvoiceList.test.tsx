@@ -1,0 +1,160 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router'
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { InvoiceListRow } from '@/features/invoices/api/fetchInvoices'
+import { InvoiceList } from '@/features/invoices/pages/InvoiceList'
+import { DEFAULT_INVOICE_QUERY } from '@/features/invoices/utils/invoiceQuery'
+import {
+  PAID_STATUS_ID,
+  SENT_STATUS_ID,
+  VOID_STATUS_ID,
+} from '@/features/invoices/utils/invoiceStatus'
+
+const useInvoices = vi.fn()
+
+vi.mock('@/features/invoices/hooks/useInvoices', () => ({
+  useInvoices: (query: unknown) => useInvoices(query) as unknown,
+}))
+vi.mock('@/features/invoices/components/InvoiceActions', () => ({
+  InvoiceActions: ({ invoice }: { invoice: { invoice_number: string } }) => (
+    <span>actions for {invoice.invoice_number}</span>
+  ),
+}))
+vi.mock('@refinedev/antd', () => ({
+  List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}))
+
+function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
+  return {
+    id: 'i1',
+    invoice_number: 'TT-20261201-01',
+    invoice_date: '2026-12-01',
+    due_date: null,
+    bill_to_name: 'Total Home Care',
+    bill_to_kind: 'company',
+    issued_by_name: 'The Tidy Team',
+    total: 1234.5,
+    status_id: PAID_STATUS_ID,
+    status_name: 'Paid',
+    paid_on: '2026-12-05',
+    updated_at: '2026-12-05T10:00:00.123456+00:00',
+    ...overrides,
+  }
+}
+
+const rows = [
+  row({}),
+  row({
+    id: 'i2',
+    invoice_number: 'TT-20261202-01',
+    invoice_date: '2026-12-02',
+    bill_to_name: 'Ellen Park',
+    bill_to_kind: 'client',
+    total: 210,
+    status_id: SENT_STATUS_ID,
+    status_name: 'Sent',
+    paid_on: null,
+  }),
+  row({ id: 'i3', invoice_number: 'TT-20261203-01', status_id: VOID_STATUS_ID, paid_on: null }),
+]
+
+function LocationProbe() {
+  return <div data-testid="location">{useLocation().search}</div>
+}
+
+function renderAt(url: string) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <InvoiceList />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+}
+
+function location() {
+  return screen.getByTestId('location').textContent
+}
+
+beforeEach(() => {
+  useInvoices.mockReturnValue({
+    data: { rows, total: rows.length },
+    isFetching: false,
+    error: null,
+  })
+})
+
+describe('InvoiceList', () => {
+  it('asks for the default page: newest first, voided hidden', () => {
+    renderAt('/invoices')
+    expect(useInvoices).toHaveBeenLastCalledWith(DEFAULT_INVOICE_QUERY)
+  })
+
+  it('asks for the page of the URL query', () => {
+    renderAt(`/invoices?q=home&status=${SENT_STATUS_ID}&void=1&sort=client&dir=asc&page=2`)
+    expect(useInvoices).toHaveBeenLastCalledWith({
+      ...DEFAULT_INVOICE_QUERY,
+      search: 'home',
+      statusIds: [SENT_STATUS_ID],
+      showVoid: true,
+      sortBy: 'client',
+      sortDir: 'asc',
+      page: 2,
+    })
+  })
+
+  it('shows the number, date, bill-to with its kind, total in CAD, status and actions', () => {
+    renderAt('/invoices')
+    const first = screen.getByRole('row', { name: /TT-20261201-01/ })
+    expect(within(first).getByText('Dec 1, 2026')).toBeInTheDocument()
+    expect(within(first).getByText('Total Home Care')).toBeInTheDocument()
+    expect(within(first).getByText('Company')).toBeInTheDocument()
+    expect(within(first).getByText('$1,234.50')).toBeInTheDocument()
+    expect(within(first).getByText('Paid')).toHaveClass('ant-tag-green')
+    expect(within(first).getByText('actions for TT-20261201-01')).toBeInTheDocument()
+    const second = screen.getByRole('row', { name: /TT-20261202-01/ })
+    expect(within(second).getByText('Client')).toBeInTheDocument()
+  })
+
+  it('mutes a voided invoice', () => {
+    renderAt('/invoices?void=1')
+    expect(screen.getByRole('row', { name: /TT-20261203-01/ })).toHaveStyle({ opacity: '0.55' })
+    expect(screen.getByRole('row', { name: /TT-20261201-01/ })).not.toHaveStyle({ opacity: '0.55' })
+  })
+
+  it('writes the search to the URL on Enter, back on page 1', async () => {
+    renderAt('/invoices?page=3')
+    await userEvent.type(screen.getByLabelText('Search invoices'), 'park{Enter}')
+    expect(location()).toBe('?q=park')
+  })
+
+  it('writes "Show voided" to the URL', async () => {
+    renderAt('/invoices')
+    await userEvent.click(screen.getByRole('switch'))
+    expect(location()).toBe('?void=1')
+  })
+
+  it('sorts by a column header and writes it to the URL', async () => {
+    renderAt('/invoices')
+    await userEvent.click(screen.getByRole('columnheader', { name: /Total/ }))
+    expect(location()).toBe('?sort=total&dir=asc')
+  })
+
+  it('says when there are no invoices, and offers to clear filters when filtered', async () => {
+    useInvoices.mockReturnValue({ data: { rows: [], total: 0 }, isFetching: false, error: null })
+    const { unmount } = renderAt('/invoices')
+    expect(screen.getByText('No invoices yet')).toBeInTheDocument()
+    unmount()
+    renderAt('/invoices?q=nobody')
+    expect(screen.getByText('No invoices match these filters')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(location()).toBe('')
+  })
+
+  it('shows a load error', () => {
+    useInvoices.mockReturnValue({ data: undefined, isFetching: false, error: new Error('boom') })
+    renderAt('/invoices')
+    expect(screen.getByText('boom')).toBeInTheDocument()
+  })
+})

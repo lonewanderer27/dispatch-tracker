@@ -1,0 +1,56 @@
+import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { MemoryRouter, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { invoicesFeature } from '@/features/invoices/routes'
+
+// Whether the signed-in user may change invoices, set per test.
+const access = vi.hoisted(() => ({ allowed: false, calls: [] as unknown[] }))
+
+vi.mock('@refinedev/core', () => ({
+  // Stands in for Refine's CanAccess: shows the children when access is allowed, else the fallback.
+  CanAccess: (props: {
+    resource?: string
+    action?: string
+    children: ReactNode
+    fallback: ReactNode
+  }) => {
+    access.calls.push({ resource: props.resource, action: props.action })
+    return access.allowed ? props.children : props.fallback
+  },
+}))
+// The pages reach the Supabase client; this suite only checks routing.
+vi.mock('@/features/invoices/pages/InvoiceList', () => ({
+  InvoiceList: () => <h1>Invoices list</h1>,
+}))
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>{invoicesFeature.routes}</Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('invoices routes', () => {
+  beforeEach(() => {
+    access.calls = []
+  })
+
+  it('names the resource and its pages for the sidebar and the buttons', () => {
+    expect(invoicesFeature.resource).toMatchObject({
+      name: 'invoices',
+      list: '/invoices',
+      create: '/invoices/create',
+      edit: '/invoices/edit/:id',
+      show: '/invoices/show/:id',
+      meta: { label: 'Invoices' },
+    })
+  })
+
+  it('opens the list to everyone', () => {
+    access.allowed = false
+    renderAt('/invoices')
+    expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
+  })
+})
