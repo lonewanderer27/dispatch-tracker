@@ -1,6 +1,6 @@
 # T3C-B66 Add the client property functions (list, add, update, delete)
 
-> **Status: IMPLEMENTED (2026-12-08), not committed.** Branch `feat/T3C-B66-Client-Properties-Backend`. See the Implementation record below.
+> **Status: IMPLEMENTED and COMMITTED (2026-12-08).** Commits `ae70517`, `f602ce1`, `d36519f`, `72973d8` on branch `feat/T3C-B66-B67-Client-Properties` (one branch shared with T3C-B67). See the Implementation record below.
 >
 > **For the implementer:** follow the steps in order. Run every Gate command and compare its output with the Expect line. On any mismatch, or when the code does not match the Facts, **stop and report**; do not try to fix it. Do not `git add -A`, commit or push unless asked.
 
@@ -531,7 +531,7 @@ drop function if exists public.validate_property_input(uuid, text, text, text, t
 
 ## Implementation record (2026-12-08)
 
-- Branch `feat/T3C-B66-Client-Properties-Backend` from `main`. Nothing committed or pushed.
+- Branch: created from `main` as `feat/T3C-B66-Client-Properties-Backend`, then renamed to `feat/T3C-B66-B67-Client-Properties` when the owner asked for one branch for B66 and B67. The four plan commits are on it (`ae70517`, `f602ce1`, `d36519f`, `72973d8`). Not pushed. The Gates below were run before the commits.
 - The migration is numbered `0074`, not `0073`: `0073_profiles_preferred_theme.sql` already existed. The plan was renumbered before implementation.
 - Files added or changed: `supabase/migrations/0074_client_property_rpcs.sql` (new), `supabase/tests/database/client_property_rpcs.test.sql` (new), `src/types/database.types.ts` (regenerated, +17 lines).
 - Gates:
