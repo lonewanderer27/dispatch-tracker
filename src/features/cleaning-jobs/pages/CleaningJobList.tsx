@@ -16,9 +16,10 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
+import { PlusOutlined } from '@ant-design/icons'
 import { EditButton, List, ShowButton } from '@refinedev/antd'
 import { useCan, useList } from '@refinedev/core'
-import { Alert, Button, Empty, Rate, Space, Table, Typography, type TableProps } from 'antd'
+import { Alert, Button, Empty, Rate, Space, Table, Tag, Typography, type TableProps } from 'antd'
 import {
   DEFAULT_QUERY,
   EMPTY_FILTERS,
@@ -91,6 +92,7 @@ export function CleaningJobList() {
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
   // Only a user who may edit jobs gets the status dropdown; everyone else sees the colour tag.
   const { data: canEdit } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
+  const { data: canCreateFeedback } = useCan({ resource: 'cleaning_feedbacks', action: 'create' })
   const { result: cleanerRows } = useList<Cleaner>({
     resource: 'cleaners',
     pagination: { mode: 'off' },
@@ -458,18 +460,42 @@ export function CleaningJobList() {
           key="feedback"
           title="Feedback"
           {...headerCell('feedback')}
+          width={200}
           render={(_, record) => {
-            if (record.feedbacks.length === 0) return '-'
-            if (record.feedbacks.length === 1) return record.feedbacks[0]?.feedback ?? '-'
+            const count = record.feedbacks.length
+            if (count === 0) {
+              return canCreateFeedback?.can ? (
+                <Button
+                  type="dashed"
+                  size="small"
+                  icon={<PlusOutlined />}
+                  onClick={() => {
+                    setFeedbackJob(record)
+                  }}
+                >
+                  Add feedback
+                </Button>
+              ) : (
+                '-'
+              )
+            }
+            const newest = [...record.feedbacks].sort((x, y) =>
+              y.created_at.localeCompare(x.created_at),
+            )[0]
+            const comment = newest?.feedback ?? 'No comment'
             return (
-              <Button
-                size="small"
-                onClick={() => {
-                  setFeedbackJob(record)
-                }}
-              >
-                View all ({record.feedbacks.length})
-              </Button>
+              <Space size={4} style={{ maxWidth: '100%' }}>
+                <Typography.Link
+                  ellipsis={{ tooltip: comment }}
+                  style={{ maxWidth: count > 1 ? 150 : 190, display: 'inline-block' }}
+                  onClick={() => {
+                    setFeedbackJob(record)
+                  }}
+                >
+                  {comment}
+                </Typography.Link>
+                {count > 1 && <Tag>{`+${String(count - 1)}`}</Tag>}
+              </Space>
             )
           }}
         />
@@ -485,14 +511,21 @@ export function CleaningJobList() {
             record.avg_rating === null ? (
               '-'
             ) : (
-              <Space size={4}>
+              <Button
+                type="text"
+                size="small"
+                aria-label="Open feedback"
+                onClick={() => {
+                  setFeedbackJob(record)
+                }}
+              >
                 <Rate disabled allowHalf value={Math.round(record.avg_rating * 2) / 2} />
                 {record.feedbacks.length > 1 && (
                   <Typography.Text type="secondary">
                     avg of {record.feedbacks.length}
                   </Typography.Text>
                 )}
-              </Space>
+              </Button>
             )
           }
         />
@@ -523,6 +556,7 @@ export function CleaningJobList() {
       ),
     }
   }, [
+    canCreateFeedback?.can,
     canEdit?.can,
     cleanerChoices,
     cleaningTypes,
@@ -575,6 +609,7 @@ export function CleaningJobList() {
         </div>
       </div>
       <FeedbackModal
+        key={feedbackJob?.id}
         job={feedbackJob}
         timeZone={timeZone}
         onClose={() => {
