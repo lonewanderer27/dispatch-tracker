@@ -1,0 +1,101 @@
+import dayjs from 'dayjs'
+import { describe, expect, it } from 'vitest'
+import {
+  newInvoiceValues,
+  toDraft,
+  toSaveInput,
+  type InvoiceFormValues,
+} from '@/features/invoices/utils/invoiceForm'
+
+const filled: InvoiceFormValues = {
+  issued_by_company_id: 'co1',
+  bill_to_kind: 'client',
+  client_id: 'c1',
+  bill_to_company_id: 'co2',
+  variant: 'modern',
+  invoice_date: dayjs('2026-12-09'),
+  due_date: dayjs('2026-12-23'),
+  notes: '  Thanks!  ',
+  lines: [
+    { description: ' Deep clean ', quantity: 2, unit_price: 100 },
+    { description: '', quantity: 1, unit_price: 5 },
+  ],
+}
+
+describe('newInvoiceValues', () => {
+  it('bills a client, is dated today and has one empty line', () => {
+    const values = newInvoiceValues()
+    expect(values.bill_to_kind).toBe('client')
+    expect(values.invoice_date?.isSame(dayjs(), 'day')).toBe(true)
+    expect(values.lines).toEqual([{ description: '', quantity: 1, unit_price: null }])
+  })
+})
+
+describe('toDraft', () => {
+  it('builds the draft from the complete lines, billing only the chosen kind', () => {
+    expect(toDraft(filled)).toEqual({
+      issued_by_company_id: 'co1',
+      client_id: 'c1',
+      bill_to_company_id: null,
+      variant: 'modern',
+      invoice_date: '2026-12-09',
+      due_date: '2026-12-23',
+      notes: 'Thanks!',
+      lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
+    })
+  })
+
+  it('bills the company when the kind is company', () => {
+    expect(toDraft({ ...filled, bill_to_kind: 'company' })).toMatchObject({
+      client_id: null,
+      bill_to_company_id: 'co2',
+    })
+  })
+
+  it('is null until the form can be previewed', () => {
+    expect(toDraft(undefined)).toBeNull()
+    expect(toDraft({ ...filled, issued_by_company_id: undefined })).toBeNull()
+    expect(toDraft({ ...filled, client_id: undefined })).toBeNull()
+    expect(toDraft({ ...filled, variant: undefined })).toBeNull()
+    expect(
+      toDraft({ ...filled, lines: [{ description: 'x', quantity: 0, unit_price: 1 }] }),
+    ).toBeNull()
+    expect(
+      toDraft({ ...filled, lines: [{ description: 'x', quantity: 1, unit_price: null }] }),
+    ).toBeNull()
+  })
+})
+
+describe('toSaveInput', () => {
+  it('sends every line, the dates as YYYY-MM-DD and the target invoice', () => {
+    expect(
+      toSaveInput(filled, {
+        invoiceId: 'i1',
+        expectedUpdatedAt: '2026-12-09T10:00:00.123456+00:00',
+        templateId: 't2',
+      }),
+    ).toEqual({
+      invoiceId: 'i1',
+      expectedUpdatedAt: '2026-12-09T10:00:00.123456+00:00',
+      issuedByCompanyId: 'co1',
+      clientId: 'c1',
+      billToCompanyId: null,
+      templateId: 't2',
+      invoiceDate: '2026-12-09',
+      dueDate: '2026-12-23',
+      notes: 'Thanks!',
+      lines: [
+        { description: 'Deep clean', quantity: 2, unit_price: 100 },
+        { description: '', quantity: 1, unit_price: 5 },
+      ],
+    })
+  })
+
+  it('sends no due date and no notes when they are empty', () => {
+    const input = toSaveInput(
+      { ...filled, due_date: null, notes: '   ' },
+      { invoiceId: null, expectedUpdatedAt: null, templateId: 't1' },
+    )
+    expect(input).toMatchObject({ invoiceId: null, dueDate: null, notes: null })
+  })
+})
