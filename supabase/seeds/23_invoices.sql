@@ -1,0 +1,62 @@
+-- Local development seed: invoices. NEVER run against a hosted project.
+
+-- Demo invoices issued by The Tidy Team, one per status (Draft, Sent, Paid, Void), so the Invoices list has
+-- every status to show. Two bill a client and one bills a subcontractor company. Needs 02_companies.sql,
+-- 08_clients.sql, 20_invoice_statuses.sql, 21_invoice_templates.sql and 22_company_billing_details.sql
+-- (The Tidy Team's GST rate is 10%). The amounts are invented for local development.
+-- An invoice is inserted as a draft with its lines, then moved to its status the way the app does.
+-- Safe to run more than once: each step only acts on an invoice that is still in the status it expects.
+
+-- 1. The invoices, all drafts.
+insert into public.invoices (
+  id, issued_by_company_id, client_id, bill_to_company_id, invoice_template_id, invoice_number,
+  invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total
+)
+select v.id::uuid, 'b0000000-0000-0000-0000-000000000001', v.client_id::uuid, v.bill_to_company_id::uuid, t.id, v.invoice_number,
+       v.invoice_date::date, v.due_date::date, v.notes, 10, v.subtotal, v.gst_amount, v.subtotal + v.gst_amount
+from (values
+  ('f1000000-0000-0000-0000-000000000001', 'TT-20261201-01', '2026-12-01', '2026-12-15', null,
+   'd0000000-0000-0000-0000-000000000001', null, 240.00, 24.00),
+  ('f1000000-0000-0000-0000-000000000002', 'TT-20261115-01', '2026-11-15', '2026-11-29', 'Weekly cleans for November.',
+   null, 'b0000000-0000-0000-0000-000000000002', 340.00, 34.00),
+  ('f1000000-0000-0000-0000-000000000003', 'TT-20261101-01', '2026-11-01', '2026-11-15', 'Thank you for your business.',
+   'd0000000-0000-0000-0000-000000000002', null, 650.00, 65.00),
+  ('f1000000-0000-0000-0000-000000000004', 'TT-20261020-01', '2026-10-20', null, null,
+   'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00)
+) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount)
+join public.invoice_templates t
+  on t.company_id = 'b0000000-0000-0000-0000-000000000001' and t.variant = 'classic' and t.version = 1 and not t.draft
+on conflict (id) do nothing;
+
+-- 2. Their lines. Only a draft takes lines, so a re-run adds none to an invoice that has moved on.
+insert into public.invoice_lines (invoice_id, position, description, quantity, unit_price)
+select v.invoice_id::uuid, v.position, v.description, v.quantity, v.unit_price
+from (values
+  ('f1000000-0000-0000-0000-000000000001', 1, 'Regular clean, 2 BR', 2.00, 120.00),
+  ('f1000000-0000-0000-0000-000000000002', 1, 'Weekly clean, subcontracted', 4.00, 85.00),
+  ('f1000000-0000-0000-0000-000000000003', 1, 'Move-out clean, 4 BR', 1.00, 500.00),
+  ('f1000000-0000-0000-0000-000000000003', 2, 'Oven and fridge', 1.00, 150.00),
+  ('f1000000-0000-0000-0000-000000000004', 1, 'Regular clean, 1 BR', 1.00, 180.00)
+) as v(invoice_id, position, description, quantity, unit_price)
+where exists (
+  select 1 from public.invoices i
+  where i.id = v.invoice_id::uuid and i.invoice_status_id = '20000000-0000-0000-0000-000000000001'  -- Draft
+)
+on conflict (invoice_id, position) do nothing;
+
+-- 3. Move them on: 02 and 03 are sent, 03 is paid, 04 is sent then voided. 01 stays a draft.
+update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000002'  -- Sent
+ where id in ('f1000000-0000-0000-0000-000000000002', 'f1000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000004')
+   and invoice_status_id = '20000000-0000-0000-0000-000000000001';  -- Draft
+
+update public.invoices
+   set invoice_status_id = '20000000-0000-0000-0000-000000000003',  -- Paid
+       paid_on = '2026-11-10', payment_method = 'Bank transfer', payment_reference = 'EFT-0001'
+ where id = 'f1000000-0000-0000-0000-000000000003'
+   and invoice_status_id = '20000000-0000-0000-0000-000000000002';  -- Sent
+
+update public.invoices
+   set invoice_status_id = '20000000-0000-0000-0000-000000000004',  -- Void
+       void_reason = 'Raised for the wrong client.'
+ where id = 'f1000000-0000-0000-0000-000000000004'
+   and invoice_status_id = '20000000-0000-0000-0000-000000000002';  -- Sent

@@ -101,7 +101,8 @@
         "./seeds/19_preferred_cleaners.sql",
         "./seeds/20_invoice_statuses.sql",
         "./seeds/21_invoice_templates.sql",
-        "./seeds/22_company_billing_details.sql"
+        "./seeds/22_company_billing_details.sql",
+        "./seeds/23_invoices.sql"
       ]
     },
 
