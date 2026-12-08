@@ -35,42 +35,55 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await page.goto('/clients/create')
   await pickOption(page, 'Company', 'The Tidy Team')
   await textField(page, 'Name').fill(client)
+  await page.getByRole('checkbox', { name: 'Add a contact now' }).check()
+  await textField(page, 'First name').fill('Test')
+  await textField(page, 'Last name').fill(last)
+  await textField(page, 'Contact number').fill('0412 345 678')
   await page.getByRole('button', { name: /save/i }).click()
-  await expect(page).toHaveURL(/\/clients/)
+  // The list URL, not /clients/create: wait for the save to finish before the next step navigates.
+  await expect(page).toHaveURL(/\/clients(\?|$)/)
   await page.goto(listWhere('clients', 'name', client))
   await page.getByRole('row', { name: client }).getByRole('button', { name: 'edit' }).click()
   // Wait for the record to load first, or the loaded value overwrites the typed one.
   await expect(textField(page, 'Name')).toHaveValue(client)
   await textField(page, 'Name').fill(edited)
   await page.getByRole('button', { name: /save/i }).click()
-  await expect(page).toHaveURL(/\/clients/)
+  // The list URL, not /clients/create: wait for the save to finish before the next step navigates.
+  await expect(page).toHaveURL(/\/clients(\?|$)/)
   await page.goto(listWhere('clients', 'name', edited))
   await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
 
-  // Contact: create for the client, check the number is kept as entered, then rename it.
-  await page.goto('/contacts/create')
-  await pickOption(page, 'Client', edited)
-  await textField(page, 'First name').fill('Test')
-  await textField(page, 'Last name').fill(last)
-  await textField(page, 'Contact number').fill('0412 345 678')
-  await page.getByRole('button', { name: /save/i }).click()
-  await expect(page).toHaveURL(/\/contacts/)
-  await page.goto(listWhere('contacts', 'last_name', last))
-  const contact = page.getByRole('row', { name: `Test ${last}` })
-  await expect(contact.getByRole('cell', { name: '0412 345 678', exact: true })).toBeVisible()
-  await contact.getByRole('button', { name: 'edit' }).click()
+  // Contact: the one made with the client is on its Edit page. Rename it, then add a second one.
+  await page.goto(listWhere('clients', 'name', edited))
+  await page.getByRole('row', { name: edited }).getByRole('button', { name: 'edit' }).click()
   await expect(textField(page, 'Last name')).toHaveValue(last)
   await textField(page, 'Last name').fill(lastEdited)
-  await page.getByRole('button', { name: /save/i }).click()
-  await expect(page).toHaveURL(/\/contacts/)
-  await page.goto(listWhere('contacts', 'last_name', lastEdited))
-  await expect(page.getByRole('row', { name: `Test ${lastEdited}` })).toBeVisible()
+  await page.getByRole('button', { name: 'Update', exact: true }).click()
+  await expect(page.getByText('Contact updated')).toBeVisible()
+  await page.getByRole('button', { name: 'Add contact' }).click()
+  // Wait for the blank form first, or the reset that follows the click clears the typed name.
+  await expect(textField(page, 'First name')).toHaveValue('')
+  await textField(page, 'First name').fill('Extra')
+  await textField(page, 'Last name').fill(last)
+  await textField(page, 'Contact number').fill('0400 000 000')
+  await page.getByRole('button', { name: 'Create contact' }).click()
+  await expect(page.getByText('Contact added')).toBeVisible()
 
-  // Delete the client: its contacts go with it.
+  // The Clients list shows both contacts, with the number as entered.
+  await page.goto(listWhere('clients', 'name', edited))
+  const row = page.getByRole('row', { name: edited })
+  await expect(row).toContainText(`Test ${lastEdited}, 0412 345 678`)
+  await expect(row).toContainText(`Extra ${last}, 0400 000 000`)
+
+  // The list search finds the client by a contact's last name.
+  await page.goto('/clients')
+  await page.getByRole('textbox', { name: 'Search clients or contacts' }).fill(lastEdited)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
+
+  // Delete the client.
   await page.goto(listWhere('clients', 'name', edited))
   await page.getByRole('row', { name: edited }).getByRole('button', { name: 'delete' }).click()
   await page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('cell', { name: edited, exact: true })).toHaveCount(0)
-  await page.goto(listWhere('contacts', 'last_name', lastEdited))
-  await expect(page.locator('.ant-empty-description')).toHaveText('No data')
 })
