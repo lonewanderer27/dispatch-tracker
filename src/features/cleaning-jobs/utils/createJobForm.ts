@@ -1,5 +1,12 @@
 import type { Dayjs } from 'dayjs'
-import { googleMapsSearchUrl } from '@/shared/maps/googleMapsUrl'
+import type { PropertyValues } from '@/shared/property/propertyForm'
+
+// The property fields moved to src/shared/property so the Clients page can use them too. These names
+// stay, so the rest of this feature keeps its imports.
+export {
+  propertyAddress as newPropertyAddress,
+  propertyMapUrl as newPropertyMapUrl,
+} from '@/shared/property/propertyForm'
 
 /** The client typed in for someone who is not in the system yet. Also the new contact's name. */
 export interface NewClientValues {
@@ -22,17 +29,7 @@ export interface NewContactValues {
 }
 
 /** The property typed in for a client who is not in the system yet. */
-export interface NewPropertyValues {
-  property_type_id?: string
-  sqft?: number
-  address_line_1?: string
-  address_line_2?: string
-  city?: string
-  province_state?: string
-  postal_code?: string
-  country_code?: string
-  parking_instructions?: string
-}
+export type NewPropertyValues = PropertyValues
 
 /** What the Create Cleaning Job form holds. Every field starts empty. */
 export interface CleaningJobFormValues {
@@ -110,37 +107,6 @@ export function propertyLabel(property: {
 export function splitClientSearch(text: string): NewClientValues {
   const [first = '', ...rest] = text.trim().split(/\s+/)
   return { first_name: first, last_name: rest.join(' ') }
-}
-
-/** The typed-in address on one line, in the order the database builds it. Blank parts are skipped. */
-export function newPropertyAddress(property: NewPropertyValues | undefined): string {
-  if (!property) return ''
-  return [
-    property.address_line_1,
-    property.address_line_2,
-    property.city,
-    property.province_state,
-    property.postal_code,
-    property.country_code,
-  ]
-    .map((part) => part?.trim() ?? '')
-    .filter((part) => part !== '')
-    .join(', ')
-}
-
-/**
- * The Google Maps link for the typed-in property, or null until the address is complete: address
- * line 1, city, province / state, postal code and country code must all have a value.
- */
-export function newPropertyMapUrl(property: NewPropertyValues | undefined): string | null {
-  const complete = [
-    property?.address_line_1,
-    property?.city,
-    property?.province_state,
-    property?.postal_code,
-    property?.country_code,
-  ].every((part) => (part?.trim() ?? '') !== '')
-  return complete ? googleMapsSearchUrl(newPropertyAddress(property)) : null
 }
 
 /**

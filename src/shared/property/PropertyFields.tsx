@@ -2,22 +2,35 @@ import { EnvironmentOutlined } from '@ant-design/icons'
 import { useSelect } from '@refinedev/antd'
 import { Button, Col, Form, Input, InputNumber, Select, Typography } from 'antd'
 import {
-  FIELD_COL,
-  newPropertyMapUrl,
-  type NewPropertyValues,
-} from '@/features/cleaning-jobs/utils/createJobForm'
+  PROPERTY_FIELD_COL,
+  PROPERTY_FIELD_COL_FOUR,
+  propertyMapUrl,
+  type PropertyValues,
+} from '@/shared/property/propertyForm'
 import type { Tables } from '@/types/db'
 
+interface Props {
+  /**
+   * Where the property values sit in the form: ['new_property'] when the property is one part of a
+   * bigger form, [] when the whole form is the property. Pass a stable array (a module constant),
+   * because the fields watch this path.
+   */
+  namePath: (string | number)[]
+  /** Square feet is required by default. The Edit Client page turns it off. */
+  requireSqft?: boolean
+  /** Four across from lg. The Edit Client page uses it. Default: two across from md. */
+  fourAcross?: boolean
+}
+
 /**
- * The typed-in property details (the new_property form value), shared by the new-client section and
- * the new-property section. Renders grid columns, so it goes inside a Row.
+ * The property fields (type, square feet, address, country, parking) with a "Preview in Google Maps"
+ * button. Renders grid columns, so it goes inside a Row.
  */
-export function NewPropertyFields() {
+export function PropertyFields({ namePath, requireSqft = true, fourAcross = false }: Props) {
+  const fieldCol = fourAcross ? PROPERTY_FIELD_COL_FOUR : PROPERTY_FIELD_COL
   // preserve: the fields are set before they mount, so read the whole store.
-  const newProperty = Form.useWatch<NewPropertyValues | undefined>('new_property', {
-    preserve: true,
-  })
-  const mapUrl = newPropertyMapUrl(newProperty)
+  const property = Form.useWatch<PropertyValues | undefined>(namePath, { preserve: true })
+  const mapUrl = propertyMapUrl(property)
   const { selectProps: propertyTypeSelectProps } = useSelect<Tables<'property_types'>>({
     resource: 'property_types',
     optionLabel: 'name',
@@ -25,25 +38,26 @@ export function NewPropertyFields() {
     sorters: [{ field: 'name', order: 'asc' }],
     pagination: { mode: 'off' },
   })
+  const name = (field: keyof PropertyValues) => [...namePath, field]
 
   return (
     <>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Property type"
-          name={['new_property', 'property_type_id']}
+          name={name('property_type_id')}
           rules={[{ required: true, message: 'Choose the property type' }]}
         >
           <Select {...propertyTypeSelectProps} placeholder="Property type" />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Square feet"
-          name={['new_property', 'sqft']}
+          name={name('sqft')}
           rules={[
             {
-              required: true,
+              required: requireSqft,
               type: 'number',
               min: 1,
               max: 1000000,
@@ -54,10 +68,10 @@ export function NewPropertyFields() {
           <InputNumber min={1} max={1000000} style={{ width: '100%' }} />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Address line 1"
-          name={['new_property', 'address_line_1']}
+          name={name('address_line_1')}
           rules={[
             { required: true, whitespace: true, message: 'Address line 1 is required' },
             { max: 200, message: 'Keep it under 200 characters' },
@@ -66,19 +80,19 @@ export function NewPropertyFields() {
           <Input />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Address line 2"
-          name={['new_property', 'address_line_2']}
+          name={name('address_line_2')}
           rules={[{ max: 200, message: 'Keep it under 200 characters' }]}
         >
           <Input placeholder="Optional" />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="City"
-          name={['new_property', 'city']}
+          name={name('city')}
           rules={[
             { required: true, whitespace: true, message: 'City is required' },
             { max: 100, message: 'Keep it under 100 characters' },
@@ -87,10 +101,10 @@ export function NewPropertyFields() {
           <Input />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Province / state"
-          name={['new_property', 'province_state']}
+          name={name('province_state')}
           rules={[
             { required: true, whitespace: true, message: 'Province or state is required' },
             { max: 100, message: 'Keep it under 100 characters' },
@@ -99,10 +113,10 @@ export function NewPropertyFields() {
           <Input />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Postal code"
-          name={['new_property', 'postal_code']}
+          name={name('postal_code')}
           rules={[
             { required: true, whitespace: true, message: 'Postal code is required' },
             { max: 20, message: 'Keep it under 20 characters' },
@@ -111,10 +125,10 @@ export function NewPropertyFields() {
           <Input />
         </Form.Item>
       </Col>
-      <Col {...FIELD_COL}>
+      <Col {...fieldCol}>
         <Form.Item
           label="Country code"
-          name={['new_property', 'country_code']}
+          name={name('country_code')}
           normalize={(value: string | undefined) => value?.toUpperCase()}
           extra="Two letters, for example CA."
           rules={[
@@ -147,7 +161,7 @@ export function NewPropertyFields() {
       <Col span={24}>
         <Form.Item
           label="Parking instructions"
-          name={['new_property', 'parking_instructions']}
+          name={name('parking_instructions')}
           rules={[{ max: 1000, message: 'Keep it under 1000 characters' }]}
         >
           <Input.TextArea rows={2} placeholder="Optional" />
