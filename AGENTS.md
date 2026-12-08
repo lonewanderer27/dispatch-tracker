@@ -58,7 +58,7 @@ src/
     ThemeSync.tsx              loads the saved theme inside Refine and copies it into the theme store
     providers/                 Refine data/live, auth and access control providers
   features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
-                               cleaning-types, clients, companies, dashboard,
+                               cleaning-types, clients, companies, dashboard, invoices,
                                items, profile, users. Never imports another feature.
     routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
     pages/                     only List, Create, Edit and Show pages, and their tests
