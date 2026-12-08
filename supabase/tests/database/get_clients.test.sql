@@ -1,15 +1,18 @@
 -- pgTAP: get_clients pages, searches and sorts the Clients list in the database.
 -- Run with: pnpm test:db   (supabase test db)
--- Every name uses the token "zqxgc" so the seeded clients never match.
+-- Names use the token "zqxgc" (Gc Co) or "zqxgd" (Gc Other) so the seeded clients never match.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 insert into public.companies (id, name) values ('c0000000-0000-0000-0000-0000000000c1', 'Gc Co');
 insert into public.clients (id, company_id, name) values
   ('c2000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Alpha'),
   ('c2000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Bravo'),
   ('c2000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Charlie');
+insert into public.companies (id, name) values ('c0000000-0000-0000-0000-0000000000c2', 'Gc Other');
+insert into public.clients (id, company_id, name) values
+  ('c2000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-0000000000c2', 'zqxgd Delta');
 insert into public.contacts (client_id, first_name, last_name, contact_no) values
   ('c2000000-0000-0000-0000-000000000003', 'Dana', 'Wrenfield', '0400 000 300');
 
@@ -56,6 +59,18 @@ select throws_ok(
   '22023',
   null,
   'an unknown sort column is refused'
+);
+
+select is(
+  (select count(*) from public.get_clients('zqxgc', 'name', 'asc', 1, 10, array['c0000000-0000-0000-0000-0000000000c1']::uuid[])),
+  3::bigint,
+  'a company filter keeps only the clients of that company'
+);
+
+select is(
+  (select name from public.get_clients('zqxgd', 'name', 'asc', 1, 10, array['c0000000-0000-0000-0000-0000000000c2']::uuid[])),
+  'zqxgd Delta',
+  'a company filter with another company returns its client'
 );
 
 select * from finish();
