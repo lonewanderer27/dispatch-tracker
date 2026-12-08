@@ -23,6 +23,9 @@ vi.mock('@refinedev/core', () => ({
 vi.mock('@/features/invoices/pages/InvoiceList', () => ({
   InvoiceList: () => <h1>Invoices list</h1>,
 }))
+vi.mock('@/features/invoices/pages/InvoiceCreate', () => ({
+  InvoiceCreate: () => <h1>Create invoice form</h1>,
+}))
 
 function renderAt(path: string) {
   return render(
@@ -46,6 +49,20 @@ describe('invoices routes', () => {
       show: '/invoices/show/:id',
       meta: { label: 'Invoices' },
     })
+  })
+
+  it('shows the create form to someone who may create invoices', () => {
+    access.allowed = true
+    renderAt('/invoices/create')
+    expect(access.calls).toContainEqual({ resource: 'invoices', action: 'create' })
+    expect(screen.getByRole('heading', { name: 'Create invoice form' })).toBeInTheDocument()
+  })
+
+  it('sends someone who may not create invoices back to the list', () => {
+    access.allowed = false
+    renderAt('/invoices/create')
+    expect(screen.queryByRole('heading', { name: 'Create invoice form' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
   })
 
   it('opens the list to everyone', () => {
