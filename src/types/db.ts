@@ -12,7 +12,7 @@ export type Company = Tables<'companies'>
 export type CompanyBillingDetails = Tables<'company_billing_details'>
 // A company in the companies list, with its billing details embedded (one row per company).
 export type CompanyListRow = Company & { company_billing_details?: CompanyBillingDetails | null }
-export type Client = Tables<'clients'>
+export type Client = Omit<Tables<'clients'>, 'contact_search'>
 export type Contact = Tables<'contacts'>
 export type ClientRow = Client & { companies: { name: string; color_motif: string } | null }
 // A client in the clients list: its preferred cleaners, each link with the cleaner embedded.

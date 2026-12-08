@@ -283,9 +283,9 @@ isOneToOne: false
                   ]
                 },"clients": {
                   Row: {
-                    "company_id": string,"id": string,"name": string
+                    "company_id": string,"id": string,"name": string,"contact_search": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "contact_search"
                   Insert: {
                     "company_id": string,"id"?: string,"name": string
                   }
@@ -587,6 +587,9 @@ isOneToOne: false
                            },
 "color_motifs":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"contact_search":
+{ Args: { "c": Omit<Database["public"]['Tables']["clients"]['Row'], Database["public"]['Tables']["clients"]['ComputedFields']> }; Returns: string
                            },
 "create_and_assign_cleaners":
 { Args: { "p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: string
