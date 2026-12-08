@@ -52,6 +52,7 @@ src/
     App.tsx                    Refine, layout and the routes of every feature
     features.ts                the feature list (its order is the sidebar order)
     RoleOutlet.tsx             the no-access notice for a user without a role
+    ThemeSync.tsx              loads the saved theme inside Refine and copies it into the theme store
     providers/                 Refine data/live, auth and access control providers
   features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
                                cleaning-types, clients, companies, contacts, dashboard,
@@ -74,6 +75,7 @@ src/
     company/                   CompanyTag, the company pill
     maps/                      AddressLink and googleMapsUrl (Google Maps links)
     search/                    the list search box and filter helper (SearchBar, searchFilters)
+    theme/                     the preferred theme (auto, light, dark): themeStore, useResolvedTheme, usePreferredTheme, ThemePicker
     time-zone/                 the preferred time zone: usePreferredTimeZone, TimeZonePicker, formatSchedule
     url/                       list state in the URL: urlParams (readList, writeList, isUuid), useUrlIdList
   types/                       generated DB types + helpers (db.ts)
