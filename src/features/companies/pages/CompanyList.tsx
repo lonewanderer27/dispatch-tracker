@@ -10,7 +10,7 @@ import {
   parentIds,
   type CompanyNode,
 } from '@/features/companies/utils/companyTree'
-import { billingAddressSummary } from '@/features/companies/utils/billingAddress'
+import { billingAddressSummary } from '@/shared/company/billingAddress'
 
 const NOT_SET = <Typography.Text type="secondary">Not set</Typography.Text>
 

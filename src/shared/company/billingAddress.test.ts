@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billingAddressSummary } from '@/features/companies/utils/billingAddress'
+import { billingAddressSummary } from '@/shared/company/billingAddress'
 import type { CompanyBillingDetails } from '@/types/db'
 
 const EMPTY: CompanyBillingDetails = {
