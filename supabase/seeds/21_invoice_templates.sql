@@ -1,7 +1,9 @@
 -- Local development seed: invoice templates. NEVER run against a hosted project.
 
 -- Reference data: one starting invoice template per company. `template` is the whole HTML page, with its
--- CSS inside a <style> block. The pages are also kept as files in supabase/seeds/invoice_templates/.
+-- CSS inside a <style> block. The other companies' pages are also kept as files in
+-- supabase/seeds/invoice_templates/. The Tidy Team page below is only the starting value of its classic
+-- row: 24_invoice_template_styles.sql replaces it with invoice_templates/tidy-team-classic.html.
 -- The Total Home Care, Maids in Pink and Diamond MIP pages are invented for local development (not Finance-approved).
 -- Safe to run more than once.
 insert into public.invoice_templates (company_id, template, draft, version)
