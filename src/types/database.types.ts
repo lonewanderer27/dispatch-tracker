@@ -303,20 +303,40 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "color_motif": string,"gst_percent": number | null,"id": string,"invoice_email": string | null,"name": string,"works_for_company_id": string | null
+                    "color_motif": string,"contact_no": string | null,"email": string | null,"id": string,"messenger_link": string | null,"name": string,"whatsapp": string | null,"works_for_company_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name": string,"works_for_company_id"?: string | null
+                    "color_motif"?: string,"contact_no"?: string | null,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name": string,"whatsapp"?: string | null,"works_for_company_id"?: string | null
                   }
                   Update: {
-                    "color_motif"?: string,"gst_percent"?: number | null,"id"?: string,"invoice_email"?: string | null,"name"?: string,"works_for_company_id"?: string | null
+                    "color_motif"?: string,"contact_no"?: string | null,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name"?: string,"whatsapp"?: string | null,"works_for_company_id"?: string | null
                   }
                   Relationships: [
                     {
       foreignKeyName: "companies_works_for_company_id_fkey"
       columns: ["works_for_company_id"]
 isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"company_billing_details": {
+                  Row: {
+                    "address_line_1": string | null,"address_line_2": string | null,"city": string | null,"company_id": string,"country_code": string | null,"gst_percent": number | null,"invoice_email": string | null,"postal_code": string | null,"province_state": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id": string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
+                  }
+                  Update: {
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id"?: string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_billing_details_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
       referencedRelation: "companies"
       referencedColumns: ["id"]
     }
@@ -609,6 +629,12 @@ isOneToOne: false
                            },
 "save_client":
 { Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
+                           },
+"save_company":
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_color_motif"?: string,"p_company_id"?: string,"p_contact_no"?: string,"p_country_code"?: string,"p_email"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_messenger_link"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string,"p_subcontractor_ids"?: (string)[],"p_whatsapp"?: string,"p_works_for_company_id"?: string }; Returns: string
+                           },
+"save_company_billing_details":
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_company_id": string,"p_country_code"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_postal_code"?: string,"p_province_state"?: string }; Returns: undefined
                            },
 "set_cleaning_job_cleaners":
 { Args: { "p_cleaner_ids": (string)[],"p_expected_cleaner_ids": (string)[],"p_job_id": string }; Returns: undefined

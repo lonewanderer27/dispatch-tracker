@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { ContactMethods } from '@/features/cleaning-jobs/components/ContactMethods'
+import { ContactMethods } from '@/shared/contact/ContactMethods'
 
 describe('ContactMethods', () => {
   it('shows a phone, WhatsApp and Messenger icon, each with its value', () => {
@@ -65,10 +65,14 @@ describe('ContactMethods', () => {
     expect(screen.getByText('javascript:alert(1)')).toBeInTheDocument()
   })
 
-  it('renders nothing when the contact has no values', () => {
-    const { container } = render(
+  it('shows No contact details when the contact has no values, or only blank ones', () => {
+    const { unmount } = render(
       <ContactMethods methods={{ contact_no: null, whatsapp: null, messenger_link: null }} />,
     )
-    expect(container).toBeEmptyDOMElement()
+    expect(screen.getByText('No contact details')).toBeInTheDocument()
+    unmount()
+    render(<ContactMethods methods={{ contact_no: '  ', whatsapp: '', messenger_link: null }} />)
+    expect(screen.getByText('No contact details')).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 })

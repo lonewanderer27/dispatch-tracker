@@ -1,13 +1,13 @@
-import type { Company } from '@/types/db'
+import type { CompanyListRow } from '@/types/db'
 
 /** A company with the companies that work for it. `children` is left out when there are none. */
-export type CompanyNode = Company & { children?: CompanyNode[] }
+export type CompanyNode = CompanyListRow & { children?: CompanyNode[] }
 
 /**
  * Nests each subcontractor under the company it works for. Keeps the input order at every level.
  * A company whose parent is not in `companies` stays at the top level.
  */
-export function buildCompanyTree(companies: readonly Company[]): CompanyNode[] {
+export function buildCompanyTree(companies: readonly CompanyListRow[]): CompanyNode[] {
   const nodes = new Map<string, CompanyNode>(
     companies.map((company) => [company.id, { ...company }]),
   )

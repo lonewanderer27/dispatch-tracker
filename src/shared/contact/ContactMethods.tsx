@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react'
 import { PhoneOutlined } from '@ant-design/icons'
+import { Typography } from 'antd'
 import { TbBrandMessenger, TbBrandWhatsapp } from 'react-icons/tb'
 import {
   contactMethodEntries,
   groupContactMethods,
   type ContactMethodKind,
   type ContactMethodValues,
-} from '@/features/cleaning-jobs/utils/contactMethods'
+} from '@/shared/contact/contactMethodList'
 
 // One outline icon per way to reach the contact. The label is the icon's accessible name and hover
 // text. The phone is Ant Design's outlined icon; WhatsApp and Messenger are the outline (Tabler)
@@ -23,9 +24,14 @@ const ICONS: Record<ContactMethodKind, () => ReactElement> = {
  * as one line with two icons. A web address value is a link that opens in a new tab.
  */
 export function ContactMethods({ methods }: { methods: ContactMethodValues }) {
+  const entries = contactMethodEntries(methods)
+  // No way to reach the company or person: say so, rather than leave the cell blank.
+  if (entries.length === 0) {
+    return <Typography.Text type="secondary">No contact details</Typography.Text>
+  }
   return (
     <>
-      {groupContactMethods(contactMethodEntries(methods)).map(({ kinds, value }) => (
+      {groupContactMethods(entries).map(({ kinds, value }) => (
         <div
           key={value}
           style={{ display: 'flex', alignItems: 'center', gap: 6, overflowWrap: 'anywhere' }}

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { HttpError } from '@refinedev/core'
-import { useInvalidate, useList, useUpdate } from '@refinedev/core'
+import { useInvalidate, useList } from '@refinedev/core'
 import { Edit, useForm } from '@refinedev/antd'
-import { Form, Input, message } from 'antd'
+import { Col, Form, Input, Row, message } from 'antd'
 import { useNavigate } from 'react-router'
-import type { Company, TablesUpdate } from '@/types/db'
-import { assignSubcontractorCompany } from '@/features/companies/api/assignSubcontractorCompany'
+import type { Company, CompanyListRow, TablesUpdate } from '@/types/db'
+import { saveCompany } from '@/features/companies/api/saveCompany'
+import { BillingDetailsFields } from '@/features/companies/components/BillingDetailsFields'
+import { CompanyContactFields } from '@/features/companies/components/CompanyContactFields'
+import { toContactInput } from '@/features/companies/utils/contactForm'
 import { SubcontractorsField } from '@/features/companies/components/SubcontractorsField'
 import { WorksForCompanyField } from '@/features/companies/components/WorksForCompanyField'
 import {
@@ -13,21 +16,30 @@ import {
   subcontractorIds,
   subcontractorOptions,
 } from '@/features/companies/utils/subcontractorOptions'
+import { toBillingInput, type BillingFormValues } from '@/features/companies/utils/billingForm'
 import { ColorMotifSelect } from '@/shared/color-motif/ColorMotifSelect'
 import { supabase } from '@/shared/supabase'
 
-/** The form values: the company's columns plus the chosen subcontractors (not a column). */
+/**
+ * The form values: the company's columns, the billing details (saved to their own row) and the
+ * chosen subcontractors (not a column).
+ */
 interface FormValues extends TablesUpdate<'companies'> {
+  company_billing_details?: BillingFormValues
   subcontractor_ids?: string[]
 }
 
 export function CompanyEdit() {
   const navigate = useNavigate()
   const invalidate = useInvalidate()
-  const { mutateAsync: updateCompany } = useUpdate()
   const [saving, setSaving] = useState(false)
-  const { formProps, saveButtonProps, query, id, form } = useForm<Company, HttpError, FormValues>({
+  const { formProps, saveButtonProps, query, id, form } = useForm<
+    CompanyListRow,
+    HttpError,
+    FormValues
+  >({
     action: 'edit',
+    meta: { select: '*, company_billing_details(*)' },
   })
   const isLoading = query?.isLoading ?? false
   const companyId = id === undefined ? undefined : String(id)
@@ -71,34 +83,29 @@ export function CompanyEdit() {
   const chosen = Form.useWatch('subcontractor_ids', form)
   const hasSubcontractors = (chosen?.length ?? 0) > 0
 
-  // The company's own fields are saved first, then its subcontractors by assign_subcontractor_company.
-  async function onFinish({ subcontractor_ids, ...fields }: FormValues) {
+  // One save_company call writes the company, its billing details and its subcontractors, as one
+  // transaction: if any part is refused, nothing is saved. The subcontractors are sent only when the
+  // list changed, and never for a company that works for another.
+  async function onFinish({ subcontractor_ids, company_billing_details, ...fields }: FormValues) {
     if (companyId === undefined) return
     setSaving(true)
     try {
-      try {
-        await updateCompany({
-          resource: 'companies',
-          id: companyId,
-          values: fields,
-          successNotification: false,
-        })
-      } catch {
-        return // Refine has shown the error. The subcontractors are not touched.
-      }
-
       const ids = subcontractor_ids ?? []
-      if (!fields.works_for_company_id && !sameIds(ids, savedIds)) {
-        try {
-          await assignSubcontractorCompany(supabase, {
-            parentCompanyId: companyId,
-            childCompanyIds: ids,
-          })
-        } catch (err) {
-          const reason = err instanceof Error ? err.message : 'Save failed'
-          void message.error(`The company was saved, but its subcontractors were not: ${reason}`)
-          return
-        }
+      const changed = !fields.works_for_company_id && !sameIds(ids, savedIds)
+      try {
+        await saveCompany(supabase, {
+          companyId,
+          name: fields.name ?? '',
+          colorMotif: fields.color_motif ?? '',
+          worksForCompanyId: fields.works_for_company_id ?? null,
+          contact: toContactInput(fields),
+          billing: toBillingInput(company_billing_details),
+          subcontractorIds: changed ? ids : null,
+        })
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'Save failed'
+        void message.error(`The company was not saved: ${reason}`)
+        return
       }
 
       await invalidate({ resource: 'companies', invalidates: ['all'] })
@@ -119,31 +126,44 @@ export function CompanyEdit() {
         layout="vertical"
         onFinish={(values: FormValues) => void onFinish(values)}
       >
-        <Form.Item
-          label="Name"
-          name="name"
-          rules={[
-            { required: true, whitespace: true, message: 'Name is required' },
-            { max: 200, message: 'Keep it under 200 characters' },
-          ]}
-        >
-          <Input />
-        </Form.Item>
-        <Form.Item
-          label="Color"
-          name="color_motif"
-          rules={[{ required: true, message: 'Color is required' }]}
-        >
-          <ColorMotifSelect />
-        </Form.Item>
-        {/* A company with subcontractors cannot work for another, and the other way round, so each
-            field is hidden while the other one is set. Hidden fields stay mounted and keep their value. */}
-        <WorksForCompanyField
-          excludeId={companyId}
-          savedParentId={query?.data?.data.works_for_company_id}
-          hidden={hasSubcontractors}
-        />
-        <SubcontractorsField options={options} hidden={Boolean(worksFor)} />
+        {/* One row of four on a wide screen. A company with subcontractors cannot work for another, and the
+            other way round, so Works for and Sub-contractors hide each other. The hidden field stays mounted
+            and keeps its value; its column is hidden too, so the row keeps no gap. */}
+        <Row gutter={16}>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item
+              label="Name"
+              name="name"
+              rules={[
+                { required: true, whitespace: true, message: 'Name is required' },
+                { max: 200, message: 'Keep it under 200 characters' },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item
+              label="Color"
+              name="color_motif"
+              rules={[{ required: true, message: 'Color is required' }]}
+            >
+              <ColorMotifSelect block />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6} style={hasSubcontractors ? { display: 'none' } : undefined}>
+            <WorksForCompanyField
+              excludeId={companyId}
+              savedParentId={query?.data?.data.works_for_company_id}
+              hidden={hasSubcontractors}
+            />
+          </Col>
+          <Col xs={24} md={12} xl={6} style={worksFor ? { display: 'none' } : undefined}>
+            <SubcontractorsField options={options} hidden={Boolean(worksFor)} />
+          </Col>
+        </Row>
+        <CompanyContactFields />
+        <BillingDetailsFields />
       </Form>
     </Edit>
   )

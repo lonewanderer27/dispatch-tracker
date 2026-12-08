@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  contactMethodEntries,
-  groupContactMethods,
-} from '@/features/cleaning-jobs/utils/contactMethods'
+import { contactMethodEntries, groupContactMethods } from '@/shared/contact/contactMethodList'
 
 describe('contactMethodEntries', () => {
   it('returns the number, WhatsApp and Messenger, in that order', () => {
