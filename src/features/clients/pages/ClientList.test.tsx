@@ -43,8 +43,22 @@ const rows: ClientListRow[] = [
       { cleaner_id: 'k9', cleaners: null },
     ],
     contacts: [
-      { id: 'k1', first_name: 'Zoe', last_name: 'Young', contact_no: '0400 000 002' },
-      { id: 'k2', first_name: 'Amy', last_name: 'Adams', contact_no: '0400 000 001' },
+      {
+        id: 'k1',
+        first_name: 'Zoe',
+        last_name: 'Young',
+        contact_no: '0400 000 002',
+        messenger_link: null,
+        whatsapp: '+61 400 000 002',
+      },
+      {
+        id: 'k2',
+        first_name: 'Amy',
+        last_name: 'Adams',
+        contact_no: '0400 000 001',
+        messenger_link: 'https://m.me/amy',
+        whatsapp: null,
+      },
     ],
   },
   {
@@ -69,7 +83,7 @@ describe('ClientList', () => {
       expect.objectContaining({
         meta: {
           select:
-            '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), contacts(id, first_name, last_name, contact_no)',
+            '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), contacts(id, first_name, last_name, contact_no, messenger_link, whatsapp)',
         },
       }),
     )
@@ -134,19 +148,20 @@ describe('ClientList', () => {
     ])
   })
 
-  it('shows each client contacts as "Name, number" in name order, and a dash when there are none', () => {
+  it('shows each client contacts with name, number, WhatsApp and Messenger, and a dash when there are none', () => {
     useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
     render(
       <MemoryRouter>
         <ClientList />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('columnheader', { name: 'Contacts' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Contact' })).toBeInTheDocument()
     const first = screen.getByRole('row', { name: /Xavier Ashby/ })
-    const lines = within(first)
-      .getAllByText(/0400 000 00/)
-      .map((line) => line.textContent)
-    expect(lines).toEqual(['Amy Adams, 0400 000 001', 'Zoe Young, 0400 000 002'])
+    expect(within(first).getByText('Amy Adams')).toBeInTheDocument()
+    expect(within(first).getByText('Zoe Young')).toBeInTheDocument()
+    expect(within(first).getByText('0400 000 001')).toBeInTheDocument()
+    expect(within(first).getByText('+61 400 000 002')).toBeInTheDocument()
+    expect(within(first).getByText('https://m.me/amy')).toBeInTheDocument()
     const second = screen.getByRole('row', { name: /Yara Bexley/ })
     expect(within(second).getAllByText('-').length).toBeGreaterThan(0)
   })

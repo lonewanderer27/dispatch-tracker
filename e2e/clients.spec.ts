@@ -69,11 +69,13 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await page.getByRole('button', { name: 'Create contact' }).click()
   await expect(page.getByText('Contact added')).toBeVisible()
 
-  // The Clients list shows both contacts, with the number as entered.
+  // The Clients list shows both contacts: names, and numbers as entered.
   await page.goto(listWhere('clients', 'name', edited))
   const row = page.getByRole('row', { name: edited })
-  await expect(row).toContainText(`Test ${lastEdited}, 0412 345 678`)
-  await expect(row).toContainText(`Extra ${last}, 0400 000 000`)
+  await expect(row).toContainText(`Test ${lastEdited}`)
+  await expect(row).toContainText('0412 345 678')
+  await expect(row).toContainText(`Extra ${last}`)
+  await expect(row).toContainText('0400 000 000')
 
   // The list search finds the client by a contact's last name.
   await page.goto('/clients')

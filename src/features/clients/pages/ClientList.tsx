@@ -5,7 +5,7 @@ import { Space, Table } from 'antd'
 import { useSearchParams } from 'react-router'
 import type { ClientListRow } from '@/types/db'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
-import { ClientContactSummary } from '@/features/clients/components/ClientContactSummary'
+import { ClientContactDetails } from '@/features/clients/components/ClientContactDetails'
 import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
 import { PreferredCleanerTags } from '@/features/clients/components/PreferredCleanerTags'
 import { useClientProperties } from '@/features/clients/hooks/useClientProperties'
@@ -25,7 +25,7 @@ export function ClientList() {
       onSearch: (values: SearchValues) => searchFilters(values.q, ['name', 'contact_search']),
       meta: {
         select:
-          '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), contacts(id, first_name, last_name, contact_no)',
+          '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), contacts(id, first_name, last_name, contact_no, messenger_link, whatsapp)',
       },
       sorters: { initial: [{ field: 'name', order: 'asc' }] },
     },
@@ -76,8 +76,10 @@ export function ClientList() {
           render={(_, record) => <CompanyTag company={record.companies} />}
         />
         <Table.Column<ClientListRow>
-          title="Contacts"
-          render={(_, record) => <ClientContactSummary contacts={record.contacts} />}
+          title="Contact"
+          render={(_, record) => (
+            <ClientContactDetails clientName={record.name} contacts={record.contacts} />
+          )}
         />
         <Table.Column<ClientListRow>
           title="Properties"

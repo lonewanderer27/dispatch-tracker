@@ -17,7 +17,10 @@ export type Client = Omit<Tables<'clients'>, 'contact_search'>
 export type Contact = Tables<'contacts'>
 export type ClientRow = Client & { companies: { name: string; color_motif: string } | null }
 // A contact as the clients list shows it.
-export type ClientListContact = Pick<Contact, 'id' | 'first_name' | 'last_name' | 'contact_no'>
+export type ClientListContact = Pick<
+  Contact,
+  'id' | 'first_name' | 'last_name' | 'contact_no' | 'messenger_link' | 'whatsapp'
+>
 // A client in the clients list: its preferred cleaners, each link with the cleaner embedded, and its contacts.
 export type ClientListRow = ClientRow & {
   preferred_cleaners: { cleaner_id: string; cleaners: Cleaner | null }[]
