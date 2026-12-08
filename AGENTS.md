@@ -98,6 +98,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md). Password reset: [0017 Password reset](docs/architecture/0017-Password-Reset.md).
 - Invoices: [0018 Invoice templates](docs/architecture/0018-Invoice-Templates.md), [0020 Company billing details](docs/architecture/0020-Company-Billing-Details.md).
 - Cleaning job list edits: [0019 Compare-and-set updates](docs/architecture/0019-Compare-And-Set-Updates.md).
+- Clients list: [0021 Clients list function](docs/architecture/0021-Clients-List-Function.md) (server-side search, sort and paging).
 
 ## Adding a table
 
