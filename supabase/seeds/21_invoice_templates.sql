@@ -1011,4 +1011,4 @@ $html$),
 $html$)
 ) as v (company_name, template)
 join public.companies c on c.name = v.company_name
-on conflict (company_id, version) do nothing;
+on conflict (company_id, variant, version) do nothing;

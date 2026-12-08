@@ -1,8 +1,8 @@
--- pgTAP: invoices. RLS, access, constraints.
+-- pgTAP: invoices, invoice_lines, the invoice functions and template variants (T3C-B73).
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(89);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -16,29 +16,80 @@ values
 
 -- A sign-up has no role (0040). Give the test users a role: User for all, then Admin for Carol.
 update public.profiles set role_id = '30000000-0000-0000-0000-000000000002' where role_id is null;
-
 update public.profiles set role_id = '30000000-0000-0000-0000-000000000001' where id = 'cccccccc-0000-0000-0000-00000000000c';
 
 -- Fixture rows, inserted as the table owner (bypasses RLS).
-insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000001', 'Test Co');
-insert into public.clients (id, company_id, name) values ('c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'Test Client');
+insert into public.companies (id, name) values
+  ('c0000000-0000-0000-0000-000000000001', 'Test Co'),
+  ('c0000000-0000-0000-0000-000000000002', 'Test Co 2'),
+  ('c0000000-0000-0000-0000-000000000003', 'The Test Team');
+-- Company 01 has a GST rate; company 02 has none (inserting a company creates its empty billing row, 0068).
+update public.company_billing_details set gst_percent = 5, invoice_email = 'billing@test.local'
+ where company_id = 'c0000000-0000-0000-0000-000000000001';
+insert into public.clients (id, company_id, name) values
+  ('c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'Test Client'),
+  ('c1000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', 'Other Client');
 insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-000000000001', 'Test Property Type');
 insert into public.properties (id, client_id, property_type_id, address_line_1, city, province_state, postal_code, country_code)
 values ('c6000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '1 Test St', 'Testville', 'NSW', '2000', 'AU');
 insert into public.cleaning_jobs (id, schedule, client_id, property_id, est_hours, cleaners_needed, rate)
 values ('c3000000-0000-0000-0000-000000000001', '2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 1, 50.00);
-insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000002', 'Test Co 2');
-insert into public.clients (id, company_id, name) values ('c1000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', 'Other Client');
--- Templates: 01 is the one the tests use (approved, company 01); 02 belongs to another company; 03 is a draft.
+-- Templates: 01 is the one the tests use (approved, company 01); 02 belongs to company 02; 03 is a draft;
+-- 04 is a second style (variant) of company 01.
 insert into public.invoice_templates (id, company_id, template, draft) values
   ('c8000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '<p>Template</p>', false),
   ('c8000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000002', '<p>Template</p>', false);
 insert into public.invoice_templates (id, company_id, template, version)
 values ('c8000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000001', '<p>Template</p>', 2);
+insert into public.invoice_templates (id, company_id, template, draft, variant)
+values ('c8000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-000000000001', '<p>Modern</p>', false, 'modern');
+
+-- Template variants.
+select is(
+  (select variant from public.invoice_templates where id = 'c8000000-0000-0000-0000-000000000001'),
+  'classic',
+  'a template with no variant is classic'
+);
+select lives_ok(
+  $$insert into public.invoice_templates (company_id, template, draft, variant, version) values ('c0000000-0000-0000-0000-000000000001', '<p>Modern 2</p>', true, 'modern', 2)$$,
+  'a second version of a variant can be added'
+);
+select throws_ok(
+  $$insert into public.invoice_templates (company_id, template, draft, variant, version) values ('c0000000-0000-0000-0000-000000000001', '<p>Dup</p>', true, 'modern', 2)$$,
+  '23505',
+  null,
+  'a company cannot have the same variant and version twice'
+);
+select throws_ok(
+  $$insert into public.invoice_templates (company_id, template, draft, variant) values ('c0000000-0000-0000-0000-000000000001', '<p>Blank</p>', true, '  ')$$,
+  '23514',
+  null,
+  'a variant cannot be blank'
+);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.invoices'::regclass),
   'invoices has RLS enabled'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.invoice_lines'::regclass),
+  'invoice_lines has RLS enabled'
+);
+
+select is(
+  public.invoice_number_prefix('c0000000-0000-0000-0000-000000000001'),
+  'TC',
+  'the number prefix is the initials of the company name'
+);
+select is(
+  public.invoice_number_prefix('c0000000-0000-0000-0000-000000000003'),
+  'TT',
+  'a leading The is left out of the prefix'
+);
+select is(
+  public.invoice_number_prefix('99999999-9999-9999-9999-999999999999'),
+  'INV',
+  'an unknown company gets the INV prefix'
 );
 
 set local role anon;
@@ -48,17 +99,399 @@ select throws_ok(
   null,
   'anon is denied select on invoices'
 );
+select throws_ok(
+  $$select count(*) from public.invoice_lines$$,
+  '42501',
+  null,
+  'anon is denied select on invoice_lines'
+);
 reset role;
 
 -- Act as Carol (Admin role): can write.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+
+select throws_ok(
+  $$select public.price_invoice_lines('[]'::jsonb, 'c0000000-0000-0000-0000-000000000001')$$,
+  '22023',
+  null,
+  'pricing needs at least one line'
+);
+select throws_ok(
+  $$select public.price_invoice_lines('[{"description": "Clean", "quantity": 0, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000001')$$,
+  '22023',
+  null,
+  'a line quantity must be above 0'
+);
+select throws_ok(
+  $$select public.price_invoice_lines('[{"description": " ", "quantity": 1, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000001')$$,
+  '22023',
+  null,
+  'a line needs a description'
+);
+select throws_ok(
+  $$select public.price_invoice_lines('[{"description": "Clean", "quantity": 1, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000002')$$,
+  '22023',
+  null,
+  'pricing needs the issuing company to have a GST rate'
+);
+select is(
+  public.price_invoice_lines('[{"description": "Clean", "quantity": 2, "unit_price": 100}, {"description": "Extra", "quantity": 1, "unit_price": 50.5}]'::jsonb, 'c0000000-0000-0000-0000-000000000001') - 'lines',
+  '{"gst_percent": 5.00, "subtotal": 250.50, "gst_amount": 12.53, "total": 263.03}'::jsonb,
+  'pricing returns the subtotal, GST and total rounded to cents'
+);
+
+-- save_invoice creates a draft invoice with its lines, number and totals.
 select lives_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001')$$,
-  'an Admin can insert into invoices'
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001', '2026-12-01', '2026-12-15', ' First note ',
+      '[{"description": "Clean", "quantity": 2, "unit_price": 100}, {"description": "Extra", "quantity": 1, "unit_price": 50.5}]'::jsonb)$$,
+  'an Admin can create an invoice with save_invoice'
+);
+select is(
+  (select invoice_number from public.invoices where notes = 'First note'),
+  'TC-20261201-01',
+  'the first invoice of a company and day is number 01'
+);
+select is(
+  (select invoice_status_id from public.invoices where invoice_number = 'TC-20261201-01'),
+  '20000000-0000-0000-0000-000000000001'::uuid,
+  'a saved invoice is a draft'
+);
+select is(
+  (select (subtotal, gst_percent, gst_amount, total)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(250.50,5.00,12.53,263.03)',
+  'the invoice stores the computed totals'
+);
+select is(
+  (select count(*) from public.invoice_lines where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-01')),
+  2::bigint,
+  'the invoice has its two lines'
+);
+select lives_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', null, 'c0000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
+      '[{"description": "Subcontract", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  'an invoice can bill a company'
+);
+select is(
+  (select invoice_number from public.invoices where bill_to_company_id = 'c0000000-0000-0000-0000-000000000002'),
+  'TC-20261201-02',
+  'the second invoice of the day is number 02'
+);
+select throws_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
+      '[{"description": "Both", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  '23514',
+  null,
+  'an invoice cannot bill a client and a company'
+);
+select throws_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', null, null, 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
+      '[{"description": "None", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  '23514',
+  null,
+  'an invoice must bill a client or a company'
+);
+select throws_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', null, 'c0000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
+      '[{"description": "Self", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  '23514',
+  null,
+  'a company cannot bill itself'
+);
+select throws_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000002', '2026-12-01', null, null,
+      '[{"description": "Wrong template", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  '23514',
+  null,
+  'the template must belong to the issuing company'
+);
+select throws_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000003', '2026-12-01', null, null,
+      '[{"description": "Draft template", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  '23514',
+  null,
+  'a draft template cannot be used for an invoice'
+);
+select throws_ok(
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001', '2026-12-10', '2026-12-01', null,
+      '[{"description": "Due early", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
+  '23514',
+  null,
+  'the due date cannot be before the invoice date'
+);
+
+-- Updating a draft: compare-and-set on updated_at, lines replaced.
+select throws_ok(
+  $$select public.save_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'), '2000-01-01 00:00:00+00', 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, 'Stale', '[{"description": "Only", "quantity": 1, "unit_price": 1}]'::jsonb)$$,
+  '40001',
+  null,
+  'a stale save is refused'
+);
+select lives_ok(
+  $$select public.save_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'), (select updated_at from public.invoices where invoice_number = 'TC-20261201-01'), 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000004', '2026-12-01', null, 'Edited', '[{"description": "Only", "quantity": 3, "unit_price": 20}]'::jsonb)$$,
+  'a draft can be saved again with the updated_at it was loaded with'
+);
+select is(
+  (select (notes, total, invoice_number)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(Edited,63.00,TC-20261201-01)',
+  'the edit changed the notes and total and kept the number'
+);
+select is(
+  (select count(*) from public.invoice_lines where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-01')),
+  1::bigint,
+  'the edit replaced the lines'
+);
+select is(
+  (select invoice_template_id from public.invoices where invoice_number = 'TC-20261201-01'),
+  'c8000000-0000-0000-0000-000000000004'::uuid,
+  'the edit changed the template (style)'
+);
+
+-- get_invoices.
+select is(
+  (select count(*) from public.get_invoices('TC-')),
+  2::bigint,
+  'the list returns both invoices'
+);
+select is(
+  (select total_count from public.get_invoices('TC-', null, false, 'number', 'asc', 1, 1)),
+  2::bigint,
+  'the list reports the total count with a page of one'
+);
+select is(
+  (select invoice_number from public.get_invoices('other', null, false, 'date', 'desc', 1, 10)),
+  null,
+  'a search with no match returns nothing'
+);
+select is(
+  (select bill_to_name || '/' || bill_to_kind from public.get_invoices('TC-20261201-02', null, false, 'date', 'desc', 1, 10)),
+  'Test Co 2/company',
+  'a search by number finds a company-billed invoice'
+);
+select is(
+  (select bill_to_name || '/' || bill_to_kind from public.get_invoices('test client', null, false, 'date', 'desc', 1, 10)),
+  'Test Client/client',
+  'a search by bill-to name finds a client-billed invoice'
+);
+select throws_ok(
+  $$select * from public.get_invoices(null, null, false, 'bogus', 'asc', 1, 10)$$,
+  '22023',
+  null,
+  'an invalid sort column is refused'
+);
+
+-- issue_invoice: Draft to Sent, locks the template.
+select lives_ok(
+  $$select public.issue_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'))$$,
+  'an Admin can issue a draft invoice'
+);
+select is(
+  (select invoice_status_id from public.invoices where invoice_number = 'TC-20261201-01'),
+  '20000000-0000-0000-0000-000000000002'::uuid,
+  'the issued invoice is Sent'
+);
+select is(
+  (select locked from public.invoice_templates where id = 'c8000000-0000-0000-0000-000000000004'),
+  true,
+  'issuing locked the template'
+);
+select throws_ok(
+  $$select public.issue_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'))$$,
+  '40001',
+  null,
+  'a sent invoice cannot be issued again'
+);
+select throws_ok(
+  $$select public.save_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'), (select updated_at from public.invoices where invoice_number = 'TC-20261201-01'), 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000004', '2026-12-01', null, 'Late edit', '[{"description": "Late", "quantity": 1, "unit_price": 1}]'::jsonb)$$,
+  '40001',
+  null,
+  'a sent invoice cannot be saved'
+);
+select throws_ok(
+  $$update public.invoices set notes = 'Direct edit' where invoice_number = 'TC-20261201-01'$$,
+  '23001',
+  null,
+  'a sent invoice cannot be edited directly'
+);
+select throws_ok(
+  $$insert into public.invoice_lines (invoice_id, position, description, quantity, unit_price) values ((select id from public.invoices where invoice_number = 'TC-20261201-01'), 5, 'Late line', 1, 1)$$,
+  '23001',
+  null,
+  'a line cannot be added to a sent invoice'
+);
+select throws_ok(
+  $$delete from public.invoice_lines where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-01')$$,
+  '23001',
+  null,
+  'a line cannot be deleted from a sent invoice'
+);
+
+-- mark_invoice_paid and unmark_invoice_paid.
+select throws_ok(
+  $$select public.mark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-02'), '20000000-0000-0000-0000-000000000001', current_date)$$,
+  '22023',
+  null,
+  'only a sent invoice can be marked paid'
+);
+select throws_ok(
+  $$select public.mark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002', current_date + 5)$$,
+  '22023',
+  null,
+  'the paid date cannot be in the future'
+);
+select throws_ok(
+  $$select public.mark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002', null)$$,
+  '22023',
+  null,
+  'the paid date is required'
+);
+select lives_ok(
+  $$select public.mark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002', current_date, ' Bank transfer ', 'REF-1')$$,
+  'an Admin can mark a sent invoice paid'
+);
+select is(
+  (select (invoice_status_id, paid_on = current_date, payment_method, payment_reference)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(20000000-0000-0000-0000-000000000003,t,"Bank transfer",REF-1)',
+  'marking paid sets the status and the payment details'
+);
+select throws_ok(
+  $$select public.mark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002', current_date)$$,
+  '40001',
+  null,
+  'a stale mark paid is refused'
+);
+select throws_ok(
+  $$select public.void_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000003', 'Oops')$$,
+  '22023',
+  null,
+  'a paid invoice cannot be voided'
+);
+select throws_ok(
+  $$select public.unmark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-02'), '20000000-0000-0000-0000-000000000002')$$,
+  '22023',
+  null,
+  'only a paid invoice can be unmarked'
+);
+select lives_ok(
+  $$select public.unmark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000003')$$,
+  'an Admin can unmark a paid invoice'
+);
+select is(
+  (select (invoice_status_id, paid_on, payment_method, payment_reference)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(20000000-0000-0000-0000-000000000002,,,)',
+  'unmarking sets Sent and clears the payment details'
+);
+
+-- void_invoice.
+select lives_ok(
+  $$select public.void_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002', ' Wrong client ')$$,
+  'an Admin can void a sent invoice'
+);
+select is(
+  (select (invoice_status_id, void_reason)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(20000000-0000-0000-0000-000000000004,"Wrong client")',
+  'voiding sets the status and the reason'
+);
+select throws_ok(
+  $$select public.void_invoice((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002')$$,
+  '40001',
+  null,
+  'a void invoice cannot be voided again'
+);
+select lives_ok(
+  $$select public.void_invoice((select id from public.invoices where invoice_number = 'TC-20261201-02'), '20000000-0000-0000-0000-000000000001')$$,
+  'an Admin can void a draft invoice'
+);
+select throws_ok(
+  $$select public.void_invoice((select id from public.invoices where invoice_number = 'TC-20261201-02'), '20000000-0000-0000-0000-000000000004')$$,
+  '22023',
+  null,
+  'a void invoice cannot be voided with Void as the expected status'
+);
+
+-- The list hides void invoices unless asked.
+select is(
+  (select count(*) from public.get_invoices('TC-')),
+  0::bigint,
+  'void invoices are not in the list by default'
+);
+select is(
+  (select count(*) from public.get_invoices('TC-', null, true)),
+  2::bigint,
+  'include void brings them back'
+);
+select is(
+  (select count(*) from public.get_invoices('TC-', array['20000000-0000-0000-0000-000000000004']::uuid[])),
+  2::bigint,
+  'filtering by the Void status shows them'
+);
+
+-- Nobody deletes an invoice.
+select throws_ok(
+  $$delete from public.invoices where invoice_number = 'TC-20261201-02'$$,
+  '42501',
+  null,
+  'an Admin cannot delete an invoice'
 );
 reset role;
+select throws_ok(
+  $$delete from public.invoices where invoice_number = 'TC-20261201-02'$$,
+  '23001',
+  null,
+  'not even the table owner can delete an invoice'
+);
+
+-- Void is final.
+select throws_ok(
+  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000002', paid_on = null where invoice_number = 'TC-20261201-01'$$,
+  '23514',
+  null,
+  'a void invoice cannot move to another status'
+);
+
+-- Constraints as owner.
+select throws_ok(
+  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000003' where invoice_number = 'TC-20261201-01'$$,
+  '23514',
+  null,
+  'a void invoice cannot be marked paid (status move)'
+);
+select lives_ok(
+  $$insert into public.invoices (id, issued_by_company_id, client_id, invoice_template_id, invoice_number)
+    values ('c9000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-01')$$,
+  'a draft invoice can be inserted directly'
+);
+select throws_ok(
+  $$insert into public.invoices (issued_by_company_id, client_id, invoice_template_id, invoice_number) values ('c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-01')$$,
+  '23505',
+  null,
+  'an invoice number is unique'
+);
+select throws_ok(
+  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000003' where id = 'c9000000-0000-0000-0000-000000000001'$$,
+  '23514',
+  null,
+  'a draft cannot skip to Paid'
+);
+select throws_ok(
+  $$update public.invoices set payment_method = 'Cash' where id = 'c9000000-0000-0000-0000-000000000001'$$,
+  '23514',
+  null,
+  'payment details need a paid date'
+);
+select throws_ok(
+  $$insert into public.invoices (cleaning_job_id, client_id, issued_by_company_id, invoice_template_id, invoice_number) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-02')$$,
+  '23514',
+  null,
+  'an invoice client must be the client of its cleaning job'
+);
+select throws_ok(
+  $$insert into public.invoices (client_id, issued_by_company_id, invoice_status_id, invoice_template_id, invoice_number) values ('c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-03')$$,
+  '23514',
+  null,
+  'a new invoice must be a draft'
+);
 
 -- Act as Alice (User role): can read, cannot write.
 set local role authenticated;
@@ -68,277 +501,72 @@ select ok(
   (select count(*) from public.invoices) >= 1,
   'a User can read invoices'
 );
-
+select ok(
+  (select count(*) from public.invoice_lines) >= 1,
+  'a User can read invoice lines'
+);
+select ok(
+  (select count(*) from public.get_invoices(null, null, true)) >= 1,
+  'a User can use the invoice list'
+);
 select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001')$$,
+  $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null, '[{"description": "X", "quantity": 1, "unit_price": 1}]'::jsonb)$$,
   '42501',
   null,
-  'a User cannot insert into invoices'
+  'a User cannot save an invoice'
 );
-
+select throws_ok(
+  $$select public.issue_invoice('c9000000-0000-0000-0000-000000000001')$$,
+  '42501',
+  null,
+  'a User cannot issue an invoice'
+);
+select throws_ok(
+  $$select public.void_invoice('c9000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001')$$,
+  '42501',
+  null,
+  'a User cannot void an invoice'
+);
+select throws_ok(
+  $$select public.mark_invoice_paid('c9000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', current_date)$$,
+  '42501',
+  null,
+  'a User cannot mark an invoice paid'
+);
+select throws_ok(
+  $$select public.unmark_invoice_paid('c9000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003')$$,
+  '42501',
+  null,
+  'a User cannot unmark an invoice paid'
+);
+select throws_ok(
+  $$insert into public.invoice_lines (invoice_id, position, description, quantity, unit_price) values ('c9000000-0000-0000-0000-000000000001', 1, 'X', 1, 1)$$,
+  '42501',
+  null,
+  'a User cannot insert an invoice line'
+);
 select lives_ok(
-  $$update public.invoices set id = id$$,
+  $$update public.invoices set notes = 'User edit'$$,
   'a User update is silently filtered by RLS'
-);
-
-select lives_ok(
-  $$delete from public.invoices$$,
-  'a User delete is silently filtered by RLS'
 );
 reset role;
 
-select ok(
-  (select count(*) from public.invoices) >= 1,
-  'rows survive the User update and delete attempts'
-);
-
--- Constraints (as owner).
 select is(
-  (select invoice_status_id from public.invoices where cleaning_job_id = 'c3000000-0000-0000-0000-000000000001' limit 1),
-  '20000000-0000-0000-0000-000000000001'::uuid,
-  'new invoices default to the Draft status'
+  (select count(*) from public.invoices where notes = 'User edit'),
+  0::bigint,
+  'the User update changed nothing'
 );
 
-select lives_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id, description) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'With a description')$$,
-  'description is optional and a job can have more than one invoice'
-);
-
+-- Permissions: nobody may delete invoices; lines follow the usual matrix.
 select is(
-  (select data from public.invoices where description is null limit 1),
-  '{}'::jsonb,
-  'data defaults to an empty object'
+  (select count(*) from public.app_permissions where resource = 'invoices' and "delete"),
+  0::bigint,
+  'no role may delete invoices'
 );
-
-select lives_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id, data) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', '{"client_full_name": "Ellen Park", "subtotal": "$479.00"}')$$,
-  'data stores the answers as a JSON object'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id, data) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', '["not", "an", "object"]')$$,
-  '23514',
-  null,
-  'data must be a JSON object'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id, data) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', null)$$,
-  '23502',
-  null,
-  'data is required'
-);
-
--- Sent, paid and void invoices are frozen except for the status (as owner: the trigger applies to every role).
-select lives_ok(
-  $$insert into public.invoices (id, cleaning_job_id, client_id, invoice_template_id, description) values ('c9000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'Freeze test')$$,
-  'a draft invoice can be inserted'
-);
-
-select lives_ok(
-  $$update public.invoices set description = 'Edited while draft' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  'a draft invoice can be edited'
-);
-
-select lives_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000002' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  'a draft invoice can be marked Sent'
-);
-
-select throws_ok(
-  $$update public.invoices set description = 'Edited after sending' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  '23001',
-  null,
-  'a sent invoice cannot have its description changed'
-);
-
-select throws_ok(
-  $$update public.invoices set data = '{"subtotal": "$1.00"}' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  '23001',
-  null,
-  'a sent invoice cannot have its data changed'
-);
-
-select lives_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000003' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  'a sent invoice can be marked Paid (status only)'
-);
-
-select throws_ok(
-  $$update public.invoices set invoice_template_id = 'c8000000-0000-0000-0000-000000000001', description = 'Edited after payment' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  '23001',
-  null,
-  'a paid invoice cannot be edited'
-);
-
-select lives_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000004' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  'a paid invoice can be voided (status only)'
-);
-
-select throws_ok(
-  $$update public.invoices set description = 'Edited after voiding' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  '23001',
-  null,
-  'a void invoice cannot be edited'
-);
-
-select throws_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000001' where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  '23514',
-  null,
-  'a void invoice cannot be moved to another status'
-);
-
--- Deleting: sent and paid invoices stay; draft and void invoices can go.
-select lives_ok(
-  $$delete from public.invoices where id = 'c9000000-0000-0000-0000-000000000001'$$,
-  'a void invoice can be deleted'
-);
-
-select lives_ok(
-  $$insert into public.invoices (id, cleaning_job_id, client_id, invoice_template_id) values ('c9000000-0000-0000-0000-000000000002', 'c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001')$$,
-  'a draft invoice can be inserted to be sent'
-);
-
-select lives_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000002' where id = 'c9000000-0000-0000-0000-000000000002'$$,
-  'that draft invoice can be marked Sent'
-);
-
-select throws_ok(
-  $$delete from public.invoices where id = 'c9000000-0000-0000-0000-000000000002'$$,
-  '23001',
-  null,
-  'a sent invoice cannot be deleted'
-);
-
-select lives_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000003' where id = 'c9000000-0000-0000-0000-000000000002'$$,
-  'a sent invoice can be marked Paid'
-);
-
-select throws_ok(
-  $$delete from public.invoices where id = 'c9000000-0000-0000-0000-000000000002'$$,
-  '23001',
-  null,
-  'a paid invoice cannot be deleted'
-);
-
-select throws_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000001' where id = 'c9000000-0000-0000-0000-000000000002'$$,
-  '23514',
-  null,
-  'a paid invoice cannot go back to Draft'
-);
-
-select lives_ok(
-  $$insert into public.invoices (id, cleaning_job_id, client_id, invoice_template_id) values ('c9000000-0000-0000-0000-000000000003', 'c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001')$$,
-  'a draft invoice can be inserted for the delete test'
-);
-
-select throws_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000003' where id = 'c9000000-0000-0000-0000-000000000003'$$,
-  '23514',
-  null,
-  'a draft invoice cannot skip to Paid'
-);
-
-select throws_ok(
-  $$update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000004' where id = 'c9000000-0000-0000-0000-000000000003'$$,
-  '23514',
-  null,
-  'a draft invoice cannot be voided'
-);
-
-select lives_ok(
-  $$delete from public.invoices where id = 'c9000000-0000-0000-0000-000000000003'$$,
-  'a draft invoice can be deleted'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values (null, 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001')$$,
-  '23502',
-  null,
-  'cleaning_job_id is required'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001')$$,
-  '23502',
-  null,
-  'client_id is required'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null)$$,
-  '23502',
-  null,
-  'invoice_template_id is required'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_status_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001')$$,
-  '23502',
-  null,
-  'invoice_status_id cannot be null'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('99999999-9999-9999-9999-999999999999', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001')$$,
-  '23503',
-  null,
-  'cleaning_job_id must exist in cleaning_jobs'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999', 'c8000000-0000-0000-0000-000000000001')$$,
-  '23514',
-  null,
-  'client_id must exist in clients (the job-client check fires first)'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_status_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001')$$,
-  '23514',
-  null,
-  'a new invoice must be a draft'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999')$$,
-  '23503',
-  null,
-  'invoice_template_id must exist in invoice_templates'
-);
-
--- Links between the invoice, the job, the client and the template (as owner: the trigger applies to every role).
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001')$$,
-  '23514',
-  null,
-  'an invoice client must be the client of its cleaning job'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000002')$$,
-  '23514',
-  null,
-  'an invoice template must belong to the company of the client'
-);
-
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, invoice_template_id) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000003')$$,
-  '23514',
-  null,
-  'an invoice cannot be created with a draft template'
-);
-
-select throws_ok(
-  $$update public.invoices set invoice_template_id = 'c8000000-0000-0000-0000-000000000003' where description is null$$,
-  '23514',
-  null,
-  'an invoice cannot be moved to a draft template'
+select is(
+  (select count(*) from public.app_permissions where resource = 'invoice_lines'),
+  3::bigint,
+  'invoice_lines has a permission row for each role'
 );
 
 select * from finish();
