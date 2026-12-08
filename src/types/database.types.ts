@@ -594,8 +594,14 @@ isOneToOne: false
 "create_cleaning_job":
 { Args: { "p_payload": Json }; Returns: string
                            },
+"create_client_property":
+{ Args: { "p_address_line_1": string,"p_address_line_2"?: string,"p_city": string,"p_client_id": string,"p_country_code": string,"p_parking_instructions"?: string,"p_postal_code": string,"p_property_type_id": string,"p_province_state": string,"p_sqft"?: number }; Returns: string
+                           },
 "delete_client":
 { Args: { "p_client_id": string }; Returns: undefined
+                           },
+"delete_client_property":
+{ Args: { "p_property_id": string }; Returns: undefined
                            },
 "get_cleaners_for_cleaning_job_id":
 { Args: { "p_cleaning_job_id": string }; Returns: {
@@ -610,6 +616,11 @@ isOneToOne: false
 "get_client_feedbacks_for_cleaning_job_id":
 { Args: { "p_cleaning_job_id": string }; Returns: {
               "created_at": string,"feedback": string,"id": string,"rating": number
+            }[]
+                           },
+"get_client_properties":
+{ Args: { "p_client_ids": (string)[] }; Returns: {
+              "address_line_1": string,"address_line_2": string,"city": string,"client_id": string,"country_code": string,"id": string,"parking_instructions": string,"postal_code": string,"property_type_id": string,"province_state": string,"sqft": number,"summary_address": string
             }[]
                            },
 "get_complete_address_for_property_id":
@@ -653,6 +664,12 @@ isOneToOne: false
                            },
 "update_cleaning_job":
 { Args: { "p_job_id": string,"p_payload": Json }; Returns: string
+                           },
+"update_client_property":
+{ Args: { "p_address_line_1": string,"p_address_line_2"?: string,"p_city": string,"p_country_code": string,"p_parking_instructions"?: string,"p_postal_code": string,"p_property_id": string,"p_property_type_id": string,"p_province_state": string,"p_sqft"?: number }; Returns: string
+                           },
+"validate_property_input":
+{ Args: { "p_address_line_1": string,"p_city": string,"p_country_code": string,"p_postal_code": string,"p_property_type_id": string,"p_province_state": string,"p_sqft"?: number }; Returns: undefined
                            }
           }
           Enums: {
