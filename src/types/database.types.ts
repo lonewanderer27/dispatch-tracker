@@ -626,6 +626,11 @@ isOneToOne: false
               "address_line_1": string,"address_line_2": string,"city": string,"client_id": string,"country_code": string,"id": string,"parking_instructions": string,"postal_code": string,"property_type_id": string,"province_state": string,"sqft": number,"summary_address": string
             }[]
                            },
+"get_clients":
+{ Args: { "p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string }; Returns: {
+              "company_color": string,"company_id": string,"company_name": string,"contacts": Json,"id": string,"name": string,"preferred_cleaners": Json,"total_count": number
+            }[]
+                           },
 "get_complete_address_for_property_id":
 { Args: { "p_property_id": string }; Returns: string
                            },
