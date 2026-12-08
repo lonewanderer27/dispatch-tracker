@@ -29,6 +29,11 @@ vi.mock('@/features/invoices/components/MarkPaidModal', () => ({
     <div>Mark paid form for {invoice.invoice_number}</div>
   ),
 }))
+vi.mock('@/features/invoices/components/VoidInvoiceModal', () => ({
+  VoidInvoiceModal: ({ invoice }: { invoice: { invoice_number: string } }) => (
+    <div>Void form for {invoice.invoice_number}</div>
+  ),
+}))
 // The dialog and the toasts come from App.useApp(); the test checks what they are asked to show.
 vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
@@ -71,8 +76,8 @@ beforeEach(() => {
 
 describe('InvoiceActions', () => {
   it.each([
-    [DRAFT_STATUS_ID, ['View', 'Edit']],
-    [SENT_STATUS_ID, ['View', 'Mark paid']],
+    [DRAFT_STATUS_ID, ['View', 'Edit', 'Void']],
+    [SENT_STATUS_ID, ['View', 'Mark paid', 'Void']],
     [PAID_STATUS_ID, ['View', 'Unmark paid']],
     [VOID_STATUS_ID, ['View']],
   ])('offers the actions of status %s', (statusId, names) => {
@@ -91,7 +96,7 @@ describe('InvoiceActions', () => {
 
   it('leaves out View on the View page and shows the button text', () => {
     renderActions(SENT_STATUS_ID, { hideView: true, withLabels: true })
-    expect(buttonNames()).toEqual(['Mark paid'])
+    expect(buttonNames()).toEqual(['Mark paid', 'Void'])
     expect(screen.getByRole('button', { name: 'Mark paid' })).toHaveTextContent('Mark paid')
   })
 
@@ -107,6 +112,20 @@ describe('InvoiceActions', () => {
     renderActions(SENT_STATUS_ID)
     await userEvent.click(screen.getByRole('button', { name: 'Mark paid' }))
     expect(screen.getByText('Mark paid form for TT-20261201-01')).toBeInTheDocument()
+  })
+
+  it('opens the void form for a draft or a sent invoice', async () => {
+    renderActions(DRAFT_STATUS_ID)
+    await userEvent.click(screen.getByRole('button', { name: 'Void' }))
+    expect(screen.getByText('Void form for TT-20261201-01')).toBeInTheDocument()
+  })
+
+  it('never offers Delete, whatever the status', () => {
+    for (const statusId of [DRAFT_STATUS_ID, SENT_STATUS_ID, PAID_STATUS_ID, VOID_STATUS_ID]) {
+      const { unmount } = renderActions(statusId)
+      expect(screen.queryByRole('button', { name: /delete/i })).toBeNull()
+      unmount()
+    }
   })
 
   it('asks before unmarking paid, then sends the status seen', async () => {
