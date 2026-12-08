@@ -493,6 +493,10 @@
     "exchange-rate": {
       "enabled": true,
       "verify_jwt": true
+    },
+    "render-invoice": {
+      "enabled": true,
+      "verify_jwt": true
     }
   },
 

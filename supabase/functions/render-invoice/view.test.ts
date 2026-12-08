@@ -1,0 +1,127 @@
+// Run with: deno test --allow-env --allow-net supabase/functions/render-invoice/
+import { assertEquals, assertStringIncludes, assertThrows } from 'jsr:@std/assert@1'
+import { renderInvoice, UnsafeTemplateError } from './render.ts'
+import {
+  buildView,
+  formatAddress,
+  formatDate,
+  formatMoney,
+  formatQuantity,
+  hasUnescapedPlaceholder,
+  type RenderInput,
+} from './view.ts'
+
+function input(overrides: Partial<RenderInput> = {}): RenderInput {
+  return {
+    invoiceNumber: 'TT-20261201-01',
+    invoiceDate: '2026-12-01',
+    dueDate: '2026-12-15',
+    notes: null,
+    voided: false,
+    issuer: {
+      name: 'The Tidy Team',
+      invoiceEmail: 'billing@tidyteam.test',
+      address: {
+        address_line_1: '1 Main St',
+        address_line_2: null,
+        city: 'Calgary',
+        province_state: 'AB',
+        postal_code: 'T2P 1A1',
+        country_code: 'CA',
+      },
+    },
+    billTo: { name: 'Ellen Park', address: null },
+    gstPercent: 5,
+    subtotal: 250.5,
+    gstAmount: 12.53,
+    total: 263.03,
+    lines: [
+      { description: 'Regular clean', quantity: 2, unit_price: 100, amount: 200 },
+      { description: 'Oven <b>', quantity: 1.5, unit_price: 33.67, amount: 50.5 },
+    ],
+    paid: null,
+    assetsUrl: 'http://127.0.0.1:54321/storage/v1/object/public/invoice-assets/abc',
+    ...overrides,
+  }
+}
+
+Deno.test('formatMoney prints Canadian dollars', () => {
+  assertEquals(formatMoney(263.03), '$263.03')
+  assertEquals(formatMoney(1234.5), '$1,234.50')
+})
+
+Deno.test('formatDate prints a long date without moving the day', () => {
+  assertEquals(formatDate('2026-12-01'), 'December 1, 2026')
+  assertEquals(formatDate('2026-01-31'), 'January 31, 2026')
+})
+
+Deno.test('formatQuantity drops trailing zeros', () => {
+  assertEquals(formatQuantity(2), '2')
+  assertEquals(formatQuantity(1.5), '1.5')
+})
+
+Deno.test('formatAddress joins the parts that are set', () => {
+  assertEquals(formatAddress(null), '')
+  assertEquals(formatAddress(input().issuer.address), '1 Main St, Calgary, AB, T2P 1A1, CA')
+})
+
+Deno.test('buildView formats the values and shows sections only when set', () => {
+  const view = buildView(input())
+  assertEquals(view.invoice_number, 'TT-20261201-01')
+  assertEquals(view.total_due, '$263.03')
+  assertEquals(view.gst_percent, '5')
+  assertEquals(view.notes, false)
+  assertEquals(view.paid, false)
+  assertEquals(view.voided, false)
+  assertEquals((view.lines as unknown[]).length, 2)
+})
+
+Deno.test('buildView shows a placeholder number for an unsaved draft', () => {
+  assertEquals(buildView(input({ invoiceNumber: null })).invoice_number, 'Assigned on save')
+})
+
+Deno.test('hasUnescapedPlaceholder finds triple braces and ampersand tags', () => {
+  assertEquals(hasUnescapedPlaceholder('<p>{{{notes}}}</p>'), true)
+  assertEquals(hasUnescapedPlaceholder('<p>{{&notes}}</p>'), true)
+  assertEquals(hasUnescapedPlaceholder('<p>{{notes}}</p>'), false)
+})
+
+Deno.test('renderInvoice repeats the line section and escapes values', () => {
+  const html = renderInvoice(
+    '<title>{{invoice_number}}</title>{{#lines}}<tr><td>{{description}}</td><td>{{quantity}}</td><td>{{unit_price}}</td><td>{{amount}}</td></tr>{{/lines}}',
+    input(),
+  )
+  assertStringIncludes(html, '<title>TT-20261201-01</title>')
+  assertStringIncludes(html, '<td>Regular clean</td><td>2</td><td>$100.00</td><td>$200.00</td>')
+  assertStringIncludes(html, '<td>Oven &lt;b&gt;</td><td>1.5</td>')
+  assertEquals(html.includes('{{'), false)
+})
+
+Deno.test('renderInvoice shows notes, paid and void sections only when set', () => {
+  const template =
+    '{{#notes}}[N:{{notes}}]{{/notes}}{{#paid}}[P:{{paid_on}}|{{payment_method}}|{{payment_reference}}]{{/paid}}{{#voided}}[VOID]{{/voided}}'
+  assertEquals(renderInvoice(template, input()), '')
+  assertEquals(
+    renderInvoice(
+      template,
+      input({
+        notes: 'Thanks',
+        voided: true,
+        paid: { paidOn: '2026-12-05', method: 'Bank transfer', reference: 'REF-1' },
+      }),
+    ),
+    '[N:Thanks][P:December 5, 2026|Bank transfer|REF-1][VOID]',
+  )
+})
+
+Deno.test('renderInvoice fills the legacy placeholders', () => {
+  const html = renderInvoice(
+    '{{line_items}}|{{property_address}}|{{service_date}}|{{client_full_name}}',
+    input(),
+  )
+  assertEquals(html, 'Regular clean: $200.00\nOven &lt;b&gt;: $50.50|||Ellen Park')
+})
+
+Deno.test('renderInvoice refuses a template with an unescaped placeholder', () => {
+  assertThrows(() => renderInvoice('{{{notes}}}', input()), UnsafeTemplateError)
+})

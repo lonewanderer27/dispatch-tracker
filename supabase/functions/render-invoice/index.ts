@@ -1,0 +1,277 @@
+// render-invoice edge function (T3C-B73).
+// - The gateway verifies the caller's JWT (verify_jwt = true in config.jsonc), and the function reads with
+//   that same token, so row level security decides what the caller can see.
+// - POST { invoice_id } renders a saved invoice as it was issued (its stored template, lines and totals).
+// - POST { draft } renders an unsaved invoice for the live preview. The draft is
+//   { issued_by_company_id, client_id | null, bill_to_company_id | null, variant, invoice_date, due_date,
+//     notes, lines: [{ description, quantity, unit_price }] }. Totals come from the database function
+//   price_invoice_lines, the same one a save uses.
+// - Returns { html }: the template with every placeholder filled.
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { renderInvoice, UnsafeTemplateError } from './render.ts'
+import type { Address, RenderInput, RenderLine } from './view.ts'
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const VOID_STATUS_ID = '20000000-0000-0000-0000-000000000004'
+const PAID_STATUS_ID = '20000000-0000-0000-0000-000000000003'
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  })
+}
+
+class HttpError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+type Db = SupabaseClient<any, 'public', any>
+
+export function assetsBaseUrl(companyId: string): string {
+  const base = Deno.env.get('ASSETS_PUBLIC_URL') ?? Deno.env.get('SUPABASE_URL') ?? ''
+  return `${base.replace(/\/$/, '')}/storage/v1/object/public/invoice-assets/${companyId}`
+}
+
+async function billingDetails(db: Db, companyId: string) {
+  const { data, error } = await db
+    .from('company_billing_details')
+    .select(
+      'invoice_email, address_line_1, address_line_2, city, province_state, postal_code, country_code',
+    )
+    .eq('company_id', companyId)
+    .maybeSingle()
+  if (error) throw new HttpError(500, error.message)
+  const address: Address | null = data
+    ? {
+        address_line_1: data.address_line_1,
+        address_line_2: data.address_line_2,
+        city: data.city,
+        province_state: data.province_state,
+        postal_code: data.postal_code,
+        country_code: data.country_code,
+      }
+    : null
+  return { invoiceEmail: (data?.invoice_email as string | null) ?? null, address }
+}
+
+async function companyName(db: Db, companyId: string): Promise<string> {
+  const { data, error } = await db
+    .from('companies')
+    .select('name')
+    .eq('id', companyId)
+    .maybeSingle()
+  if (error) throw new HttpError(500, error.message)
+  if (!data) throw new HttpError(404, 'company not found')
+  return data.name as string
+}
+
+async function clientName(db: Db, clientId: string): Promise<string> {
+  const { data, error } = await db.from('clients').select('name').eq('id', clientId).maybeSingle()
+  if (error) throw new HttpError(500, error.message)
+  if (!data) throw new HttpError(404, 'client not found')
+  return data.name as string
+}
+
+interface Rendered {
+  template: string
+  input: RenderInput
+}
+
+async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
+  const { data: inv, error } = await db
+    .from('invoices')
+    .select('*, invoice_lines(*), invoice_templates(template)')
+    .eq('id', invoiceId)
+    .maybeSingle()
+  if (error) throw new HttpError(500, error.message)
+  if (!inv) throw new HttpError(404, 'invoice not found')
+
+  const issuerId = inv.issued_by_company_id as string
+  const issuerBilling = await billingDetails(db, issuerId)
+  const billTo = inv.client_id
+    ? { name: await clientName(db, inv.client_id), address: null }
+    : {
+        name: await companyName(db, inv.bill_to_company_id),
+        address: (await billingDetails(db, inv.bill_to_company_id)).address,
+      }
+
+  const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
+    .sort((a, b) => Number(a.position) - Number(b.position))
+    .map((l): RenderLine => ({
+      description: String(l.description),
+      quantity: Number(l.quantity),
+      unit_price: Number(l.unit_price),
+      amount: Math.round(Number(l.quantity) * Number(l.unit_price) * 100) / 100,
+    }))
+
+  return {
+    template: (inv.invoice_templates as { template: string }).template,
+    input: {
+      invoiceNumber: inv.invoice_number,
+      invoiceDate: inv.invoice_date,
+      dueDate: inv.due_date,
+      notes: inv.notes,
+      voided: inv.invoice_status_id === VOID_STATUS_ID,
+      issuer: {
+        name: await companyName(db, issuerId),
+        invoiceEmail: issuerBilling.invoiceEmail,
+        address: issuerBilling.address,
+      },
+      billTo,
+      gstPercent: Number(inv.gst_percent),
+      subtotal: Number(inv.subtotal),
+      gstAmount: Number(inv.gst_amount),
+      total: Number(inv.total),
+      lines,
+      paid:
+        inv.invoice_status_id === PAID_STATUS_ID && inv.paid_on
+          ? { paidOn: inv.paid_on, method: inv.payment_method, reference: inv.payment_reference }
+          : null,
+      assetsUrl: assetsBaseUrl(issuerId),
+    },
+  }
+}
+
+function asId(value: unknown, field: string): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'string' || !UUID_PATTERN.test(value))
+    throw new HttpError(400, `${field} must be a uuid`)
+  return value
+}
+
+async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Rendered> {
+  const issuerId = asId(draft.issued_by_company_id, 'issued_by_company_id')
+  const clientId = asId(draft.client_id, 'client_id')
+  const billToCompanyId = asId(draft.bill_to_company_id, 'bill_to_company_id')
+  if (!issuerId) throw new HttpError(400, 'issued_by_company_id is required')
+  if ((clientId === null) === (billToCompanyId === null)) {
+    throw new HttpError(400, 'set exactly one of client_id and bill_to_company_id')
+  }
+  if (typeof draft.variant !== 'string' || draft.variant.trim() === '')
+    throw new HttpError(400, 'variant is required')
+  if (typeof draft.invoice_date !== 'string' || !DATE_PATTERN.test(draft.invoice_date)) {
+    throw new HttpError(400, 'invoice_date must be YYYY-MM-DD')
+  }
+  if (
+    draft.due_date != null &&
+    (typeof draft.due_date !== 'string' || !DATE_PATTERN.test(draft.due_date))
+  ) {
+    throw new HttpError(400, 'due_date must be YYYY-MM-DD')
+  }
+
+  const { data: priced, error: priceError } = await db.rpc('price_invoice_lines', {
+    p_lines: draft.lines,
+    p_company_id: issuerId,
+  })
+  if (priceError) throw new HttpError(priceError.code === '22023' ? 422 : 500, priceError.message)
+
+  const { data: tpl, error: tplError } = await db
+    .from('invoice_templates')
+    .select('template')
+    .eq('company_id', issuerId)
+    .eq('variant', draft.variant)
+    .eq('draft', false)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (tplError) throw new HttpError(500, tplError.message)
+  if (!tpl) throw new HttpError(404, 'no approved template for that company and variant')
+
+  const issuerBilling = await billingDetails(db, issuerId)
+  const billTo = clientId
+    ? { name: await clientName(db, clientId), address: null }
+    : {
+        name: await companyName(db, billToCompanyId as string),
+        address: (await billingDetails(db, billToCompanyId as string)).address,
+      }
+
+  return {
+    template: tpl.template as string,
+    input: {
+      invoiceNumber: null,
+      invoiceDate: draft.invoice_date,
+      dueDate: (draft.due_date as string | null | undefined) ?? null,
+      notes: typeof draft.notes === 'string' ? draft.notes : null,
+      voided: false,
+      issuer: {
+        name: await companyName(db, issuerId),
+        invoiceEmail: issuerBilling.invoiceEmail,
+        address: issuerBilling.address,
+      },
+      billTo,
+      gstPercent: Number(priced.gst_percent),
+      subtotal: Number(priced.subtotal),
+      gstAmount: Number(priced.gst_amount),
+      total: Number(priced.total),
+      lines: (priced.lines as RenderLine[]).map((l) => ({
+        description: l.description,
+        quantity: Number(l.quantity),
+        unit_price: Number(l.unit_price),
+        amount: Number(l.amount),
+      })),
+      paid: null,
+      assetsUrl: assetsBaseUrl(issuerId),
+    },
+  }
+}
+
+export type DbFactory = (authorization: string) => Db
+
+function defaultDb(authorization: string): Db {
+  return createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false },
+  })
+}
+
+export async function handler(req: Request, makeDb: DbFactory = defaultDb): Promise<Response> {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS })
+  }
+  if (req.method !== 'POST') {
+    return json(405, { error: 'method not allowed' })
+  }
+
+  const authorization = req.headers.get('Authorization')
+  if (!authorization) return json(401, { error: 'missing authorization' })
+
+  const body: unknown = await req.json().catch(() => null)
+  if (!body || typeof body !== 'object') return json(400, { error: 'body must be a JSON object' })
+  const { invoice_id: invoiceId, draft } = body as Record<string, unknown>
+
+  try {
+    const db = makeDb(authorization)
+    let loaded: Rendered
+    if (typeof invoiceId === 'string') {
+      if (!UUID_PATTERN.test(invoiceId)) return json(400, { error: 'invoice_id must be a uuid' })
+      loaded = await loadSaved(db, invoiceId)
+    } else if (draft && typeof draft === 'object') {
+      loaded = await loadDraft(db, draft as Record<string, unknown>)
+    } else {
+      return json(400, { error: 'send invoice_id or draft' })
+    }
+    return json(200, { html: renderInvoice(loaded.template, loaded.input) })
+  } catch (err) {
+    if (err instanceof HttpError) return json(err.status, { error: err.message })
+    if (err instanceof UnsafeTemplateError) return json(422, { error: err.message })
+    return json(500, { error: 'could not render the invoice' })
+  }
+}
+
+if (import.meta.main) {
+  Deno.serve((req) => handler(req))
+}
