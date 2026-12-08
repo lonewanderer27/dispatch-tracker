@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { HttpError } from '@refinedev/core'
 import { useInvalidate } from '@refinedev/core'
 import { Create, useForm, useSelect } from '@refinedev/antd'
-import { Form, Input, Select, message } from 'antd'
+import { Col, Form, Input, Row, Select, message } from 'antd'
 import { useNavigate } from 'react-router'
 import { PreferredCleanerSelect } from '@/features/clients/components/PreferredCleanerSelect'
 import { saveClient } from '@/features/clients/api/saveClient'
@@ -55,37 +55,46 @@ export function ClientCreate() {
         layout="vertical"
         onFinish={(values: FormValues) => void onFinish(values)}
       >
-        <Form.Item
-          label="Company"
-          name="company_id"
-          rules={[{ required: true, message: 'Choose the company this client books with' }]}
-        >
-          <Select
-            {...selectProps}
-            placeholder="Company"
-            onChange={() => {
-              // The cleaners of the old company no longer apply: the choice starts again.
-              form.setFieldValue('preferred_cleaner_ids', [])
-            }}
-          />
-        </Form.Item>
-        <Form.Item
-          label="Name"
-          name="name"
-          rules={[
-            { required: true, whitespace: true, message: 'Name is required' },
-            { max: 200, message: 'Keep it under 200 characters' },
-          ]}
-        >
-          <Input placeholder="Client name" autoFocus />
-        </Form.Item>
-        <Form.Item
-          label="Preferred cleaners"
-          name="preferred_cleaner_ids"
-          extra="Only cleaners who work for the chosen company. They are marked in the cleaning job picker."
-        >
-          <PreferredCleanerSelect companyId={companyId} />
-        </Form.Item>
+        {/* Four columns from lg: Name and Company a quarter each, Preferred cleaners half (its tags need the room). */}
+        <Row gutter={16}>
+          <Col xs={24} lg={6}>
+            <Form.Item
+              label="Name"
+              name="name"
+              rules={[
+                { required: true, whitespace: true, message: 'Name is required' },
+                { max: 200, message: 'Keep it under 200 characters' },
+              ]}
+            >
+              <Input placeholder="Client name" autoFocus />
+            </Form.Item>
+          </Col>
+          <Col xs={24} lg={6}>
+            <Form.Item
+              label="Company"
+              name="company_id"
+              rules={[{ required: true, message: 'Choose the company this client books with' }]}
+            >
+              <Select
+                {...selectProps}
+                placeholder="Company"
+                onChange={() => {
+                  // The cleaners of the old company no longer apply: the choice starts again.
+                  form.setFieldValue('preferred_cleaner_ids', [])
+                }}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} lg={12}>
+            <Form.Item
+              label="Preferred cleaners"
+              name="preferred_cleaner_ids"
+              extra="Only cleaners who work for the chosen company. They are marked in the cleaning job picker."
+            >
+              <PreferredCleanerSelect companyId={companyId} />
+            </Form.Item>
+          </Col>
+        </Row>
       </Form>
     </Create>
   )
