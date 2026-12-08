@@ -2,6 +2,7 @@
 // to test. A value equal to its default is not written, so the default list has a clean URL. A bad
 // value in a URL falls back to its default; it never throws. `q` is the search text, the same name a
 // link from the cleaning jobs list uses to open this list searched for a client.
+import { isUuid, readList, writeList } from '@/shared/url/urlParams'
 import {
   CLIENT_PAGE_SIZES,
   DEFAULT_CLIENT_QUERY,
@@ -25,6 +26,7 @@ export function parseClientQuery(params: URLSearchParams): ClientQuery {
   const size = readPositiveInt(params, 'size')
   return {
     search: params.get('q') ?? '',
+    companyIds: readList(params, 'company', isUuid),
     sortBy: SORT_KEYS.find((key) => key === sortParam) ?? DEFAULT_CLIENT_QUERY.sortBy,
     sortDir: dirParam === 'asc' || dirParam === 'desc' ? dirParam : DEFAULT_CLIENT_QUERY.sortDir,
     page: readPositiveInt(params, 'page') ?? DEFAULT_CLIENT_QUERY.page,
@@ -38,6 +40,7 @@ export function serializeClientQuery(query: ClientQuery): URLSearchParams {
   const params = new URLSearchParams()
   const search = query.search.trim()
   if (search !== '') params.set('q', search)
+  writeList(params, 'company', query.companyIds)
   if (query.sortBy !== DEFAULT_CLIENT_QUERY.sortBy) params.set('sort', query.sortBy)
   if (query.sortDir !== DEFAULT_CLIENT_QUERY.sortDir) params.set('dir', query.sortDir)
   if (query.page !== DEFAULT_CLIENT_QUERY.page) params.set('page', String(query.page))

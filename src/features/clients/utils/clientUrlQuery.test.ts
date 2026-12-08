@@ -10,7 +10,14 @@ describe('parseClientQuery', () => {
   it('reads the search text, sort, direction, page and size', () => {
     expect(
       parseClientQuery(new URLSearchParams('q=harbour&sort=company&dir=desc&page=3&size=25')),
-    ).toEqual({ search: 'harbour', sortBy: 'company', sortDir: 'desc', page: 3, pageSize: 25 })
+    ).toEqual({
+      search: 'harbour',
+      companyIds: [],
+      sortBy: 'company',
+      sortDir: 'desc',
+      page: 3,
+      pageSize: 25,
+    })
   })
 
   it('falls back to the defaults for bad values, and never throws', () => {
@@ -18,6 +25,13 @@ describe('parseClientQuery', () => {
       DEFAULT_CLIENT_QUERY,
     )
     expect(parseClientQuery(new URLSearchParams('page=abc'))).toEqual(DEFAULT_CLIENT_QUERY)
+  })
+
+  it('reads the companies, and drops values that are not ids', () => {
+    const id = 'a1b2c3d4-0000-4000-8000-000000000001'
+    expect(parseClientQuery(new URLSearchParams(`company=${id},not-an-id`)).companyIds).toEqual([
+      id,
+    ])
   })
 })
 
@@ -31,9 +45,20 @@ describe('serializeClientQuery', () => {
     expect(serializeClientQuery(query).toString()).toBe('q=harbour&page=2')
   })
 
+  it('writes the companies as one comma-separated param', () => {
+    const query: ClientQuery = {
+      ...DEFAULT_CLIENT_QUERY,
+      companyIds: ['a1b2c3d4-0000-4000-8000-000000000001'],
+    }
+    expect(serializeClientQuery(query).toString()).toBe(
+      'company=a1b2c3d4-0000-4000-8000-000000000001',
+    )
+  })
+
   it('round-trips a full query', () => {
     const query: ClientQuery = {
       search: 'amy adams',
+      companyIds: ['a1b2c3d4-0000-4000-8000-000000000001'],
       sortBy: 'company',
       sortDir: 'desc',
       page: 4,

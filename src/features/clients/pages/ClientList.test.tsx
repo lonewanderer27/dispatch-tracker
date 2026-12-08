@@ -23,10 +23,22 @@ vi.mock('@/features/clients/components/DeleteClientButton', () => ({
   DeleteClientButton: () => <button type="button">delete</button>,
 }))
 
+vi.mock('@refinedev/core', () => ({
+  useList: () => ({ result: { data: companies } }),
+}))
+
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   EditButton: () => <button type="button">edit</button>,
 }))
+
+// Company ids are UUIDs, as in the database: the URL only keeps UUIDs.
+const CO1 = 'a1b2c3d4-0000-4000-8000-0000000000c1'
+const CO2 = 'a1b2c3d4-0000-4000-8000-0000000000c2'
+const companies = [
+  { id: CO1, name: 'The Tidy Team' },
+  { id: CO2, name: 'Total Home Care' },
+]
 
 const rows: ClientListRow[] = [
   {
@@ -99,6 +111,7 @@ describe('ClientList', () => {
     renderAt('/clients')
     expect(useClients).toHaveBeenLastCalledWith({
       search: '',
+      companyIds: [],
       sortBy: 'name',
       sortDir: 'asc',
       page: 1,
@@ -110,11 +123,19 @@ describe('ClientList', () => {
     renderAt('/clients?q=harbour&sort=company&dir=desc&page=3&size=25')
     expect(useClients).toHaveBeenLastCalledWith({
       search: 'harbour',
+      companyIds: [],
       sortBy: 'company',
       sortDir: 'desc',
       page: 3,
       pageSize: 25,
     })
+  })
+
+  it('asks for the clients of the companies in the URL', () => {
+    renderAt('/clients?company=a1b2c3d4-0000-4000-8000-000000000001')
+    expect(useClients).toHaveBeenLastCalledWith(
+      expect.objectContaining({ companyIds: ['a1b2c3d4-0000-4000-8000-000000000001'] }),
+    )
   })
 
   it('shows each client contacts with name, number, WhatsApp and Messenger, and a dash when there are none', () => {
@@ -163,11 +184,11 @@ describe('ClientList', () => {
     expect(location()).toBe('?sort=company')
   })
 
-  it('says what it searched for when nothing matches, and clears the search', async () => {
+  it('says what it searched for when nothing matches, and clears the filters', async () => {
     useClients.mockReturnValue({ data: { rows: [], total: 0 }, isFetching: false, error: null })
     renderAt('/clients?q=zzz')
     expect(screen.getByText('No clients match "zzz"')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(location()).toBe('')
   })
 })

@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EditButton, List } from '@refinedev/antd'
-import { Alert, Button, Empty, Input, Space, Table, type TableProps } from 'antd'
-import type { ClientListRow } from '@/types/db'
+import { useList } from '@refinedev/core'
+import { Alert, Button, Empty, Flex, Input, Select, Space, Table, type TableProps } from 'antd'
+import type { ClientListRow, Company } from '@/types/db'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
 import { ClientContactDetails } from '@/features/clients/components/ClientContactDetails'
 import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
@@ -53,6 +54,19 @@ export function ClientList() {
   }, [])
   const { data, isFetching, error } = useClients(query)
   const rows = data?.rows ?? []
+  // The companies the list can be limited to. Loaded once (no paging), sorted by name.
+  const { result: companyRows } = useList<Company>({
+    resource: 'companies',
+    pagination: { mode: 'off' },
+  })
+  const companyOptions = useMemo(
+    () =>
+      // The list is empty until the companies have loaded.
+      ((companyRows.data as Company[] | undefined) ?? [])
+        .map((company) => ({ value: company.id, label: company.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [companyRows.data],
+  )
   const total = data?.total ?? 0
 
   // The properties of the clients on this page, in one call.
@@ -117,44 +131,65 @@ export function ClientList() {
     query.sortBy === key ? (query.sortDir === 'asc' ? 'ascend' : 'descend') : null
 
   // With a search on, an empty table says what it searched for and offers to clear it.
-  const tableLocale =
-    query.search.trim() === ''
-      ? undefined
-      : {
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={`No clients match "${query.search.trim()}"`}
+  const hasFilters = query.search.trim() !== '' || query.companyIds.length > 0
+  const tableLocale = hasFilters
+    ? {
+        emptyText: (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              query.search.trim() === ''
+                ? 'No clients match these companies'
+                : `No clients match "${query.search.trim()}"`
+            }
+          >
+            <Button
+              onClick={() => {
+                setQuery({ ...query, search: '', companyIds: [], page: 1 })
+              }}
             >
-              <Button
-                onClick={() => {
-                  applySearch('')
-                }}
-              >
-                Clear search
-              </Button>
-            </Empty>
-          ),
-        }
+              Clear filters
+            </Button>
+          </Empty>
+        ),
+      }
+    : undefined
 
   return (
     <List>
       <div ref={rootRef}>
-        <Input
-          allowClear
-          aria-label="Search clients or contacts"
-          placeholder="Search clients or contacts"
-          value={searchText}
-          onChange={(event) => {
-            setSearchText(event.target.value)
-            // Emptying the box (the clear button or backspace) shows every client again without Enter.
-            if (event.target.value === '') applySearch('')
-          }}
-          onPressEnter={() => {
-            applySearch(searchText)
-          }}
-          style={{ marginBottom: 16, width: 320 }}
-        />
+        <Flex gap={8} wrap style={{ marginBottom: 16 }}>
+          <Input
+            allowClear
+            aria-label="Search clients or contacts"
+            placeholder="Search clients or contacts"
+            value={searchText}
+            onChange={(event) => {
+              setSearchText(event.target.value)
+              // Emptying the box (the clear button or backspace) shows every client again without Enter.
+              if (event.target.value === '') applySearch('')
+            }}
+            onPressEnter={() => {
+              applySearch(searchText)
+            }}
+            style={{ width: 320 }}
+          />
+          <Select
+            aria-label="Company"
+            mode="multiple"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            maxTagCount="responsive"
+            placeholder="Any company"
+            style={{ minWidth: 240 }}
+            options={companyOptions}
+            value={query.companyIds}
+            onChange={(companyIds: string[]) => {
+              setQuery({ ...query, companyIds, page: 1 })
+            }}
+          />
+        </Flex>
         {error ? (
           <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
         ) : null}

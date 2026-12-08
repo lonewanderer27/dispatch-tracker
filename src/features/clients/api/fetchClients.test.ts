@@ -29,6 +29,7 @@ describe('fetchClients', () => {
     const result = await fetchClients(client as unknown as AppSupabaseClient, DEFAULT_CLIENT_QUERY)
     expect(client.rpc).toHaveBeenCalledWith('get_clients', {
       p_search: undefined,
+      p_company_ids: undefined,
       p_sort_by: 'name',
       p_sort_dir: 'asc',
       p_page: 1,
@@ -42,6 +43,7 @@ describe('fetchClients', () => {
     const result = await fetchClients(client as unknown as AppSupabaseClient, {
       ...DEFAULT_CLIENT_QUERY,
       search: ' amy ',
+      companyIds: ['co1'],
       sortBy: 'company',
       sortDir: 'desc',
       page: 2,
@@ -49,6 +51,7 @@ describe('fetchClients', () => {
     })
     expect(client.rpc).toHaveBeenCalledWith('get_clients', {
       p_search: ' amy ',
+      p_company_ids: ['co1'],
       p_sort_by: 'company',
       p_sort_dir: 'desc',
       p_page: 2,

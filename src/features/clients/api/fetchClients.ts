@@ -27,6 +27,7 @@ export async function fetchClients(
 ): Promise<ClientPage> {
   const { data, error } = await client.rpc('get_clients', {
     p_search: query.search.trim() === '' ? undefined : query.search,
+    p_company_ids: query.companyIds.length > 0 ? query.companyIds : undefined,
     p_sort_by: query.sortBy,
     p_sort_dir: query.sortDir,
     p_page: query.page,
