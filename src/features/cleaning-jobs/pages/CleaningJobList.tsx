@@ -486,7 +486,8 @@ export function CleaningJobList() {
             return (
               <Space size={4} style={{ maxWidth: '100%' }}>
                 <Typography.Link
-                  ellipsis={{ tooltip: comment }}
+                  ellipsis
+                  title={comment}
                   style={{ maxWidth: count > 1 ? 150 : 190, display: 'inline-block' }}
                   onClick={() => {
                     setFeedbackJob(record)
