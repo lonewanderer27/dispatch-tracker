@@ -5,7 +5,9 @@ import { Space, Table } from 'antd'
 import { useSearchParams } from 'react-router'
 import type { ClientListRow } from '@/types/db'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
+import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
 import { PreferredCleanerTags } from '@/features/clients/components/PreferredCleanerTags'
+import { useClientProperties } from '@/features/clients/hooks/useClientProperties'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { SearchBar } from '@/shared/search/SearchBar'
 import { searchFilters, searchText, type SearchValues } from '@/shared/search/searchFilters'
@@ -27,6 +29,10 @@ export function ClientList() {
       sorters: { initial: [{ field: 'name', order: 'asc' }] },
     },
   )
+
+  // The properties of the clients on this page, in one call.
+  const clientIds = (tableProps.dataSource ?? []).map((row) => row.id)
+  const { properties, isLoaded: propertiesLoaded } = useClientProperties(clientIds)
 
   // The preset text is applied once, when the page opens. Its `q` is then taken out of the URL, once
   // the list has the search in its filters (Refine writes the URL after the search runs), so a reload
@@ -63,6 +69,15 @@ export function ClientList() {
         <Table.Column<ClientListRow>
           title="Company"
           render={(_, record) => <CompanyTag company={record.companies} />}
+        />
+        <Table.Column<ClientListRow>
+          title="Properties"
+          render={(_, record) => (
+            <ClientPropertyAddresses
+              properties={properties.filter((property) => property.client_id === record.id)}
+              isLoaded={propertiesLoaded}
+            />
+          )}
         />
         <Table.Column<ClientListRow>
           title="Preferred cleaners"
