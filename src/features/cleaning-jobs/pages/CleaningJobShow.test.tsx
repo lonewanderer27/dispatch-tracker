@@ -12,7 +12,9 @@ vi.mock('@refinedev/antd', () => ({
 }))
 vi.mock('@refinedev/core', () => ({
   useOne: (...args: unknown[]) => useOneMock(...args) as unknown,
+  useCan: () => ({ data: { can: false } }),
 }))
+vi.mock('@/features/cleaning-jobs/components/FeedbackModal', () => ({ FeedbackModal: () => null }))
 vi.mock('@/features/cleaning-jobs/hooks/useCompleteAddress', () => ({
   useCompleteAddress: () => ({ data: '12 Maple Ridge Crescent, Edmonton, AB' }),
 }))
