@@ -1,8 +1,8 @@
 import { EditButton, Show } from '@refinedev/antd'
 import { useOne } from '@refinedev/core'
-import { Descriptions, List, Rate, Space, Typography } from 'antd'
+import { Descriptions, Space, Typography } from 'antd'
 import { useParams } from 'react-router'
-import { useClientFeedbacks } from '@/features/cleaning-jobs/hooks/useClientFeedbacks'
+import { JobFeedbackSection } from '@/features/cleaning-jobs/components/JobFeedbackSection'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
 import { contactSummary } from '@/features/cleaning-jobs/utils/createJobForm'
 import type { EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
@@ -58,7 +58,6 @@ export function CleaningJobShow() {
     queryOptions: { enabled: id !== undefined },
   })
   const address = useCompleteAddress(job?.property_id)
-  const feedbacks = useClientFeedbacks(id)
 
   return (
     <Show
@@ -141,30 +140,7 @@ export function CleaningJobShow() {
         {job?.description ?? '-'}
       </Typography.Paragraph>
 
-      <Typography.Title level={5}>Feedback</Typography.Title>
-      <List
-        loading={feedbacks.isLoading}
-        dataSource={feedbacks.data ?? []}
-        renderItem={(item) => (
-          <List.Item>
-            <List.Item.Meta
-              title={<Rate disabled value={item.rating} />}
-              description={
-                <>
-                  <div>
-                    {item.feedback ?? (
-                      <Typography.Text type="secondary">No comment</Typography.Text>
-                    )}
-                  </div>
-                  <Typography.Text type="secondary">
-                    {formatSchedule(item.created_at, timeZone)}
-                  </Typography.Text>
-                </>
-              }
-            />
-          </List.Item>
-        )}
-      />
+      <JobFeedbackSection jobId={id} clientName={job?.clients?.name ?? ''} timeZone={timeZone} />
     </Show>
   )
 }

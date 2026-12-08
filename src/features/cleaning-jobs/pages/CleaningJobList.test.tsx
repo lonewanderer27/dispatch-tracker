@@ -99,6 +99,22 @@ vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
     error: null,
   }),
 }))
+vi.mock('@/features/cleaning-jobs/hooks/useCreateClientFeedback', () => ({
+  useCreateClientFeedback: () => ({
+    mutate: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    error: null,
+  }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useUpdateClientFeedback', () => ({
+  useUpdateClientFeedback: () => ({
+    mutate: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    error: null,
+  }),
+}))
 vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
 }))
@@ -355,7 +371,7 @@ describe('CleaningJobList', () => {
     expect(within(row).queryByRole('button', { name: /view all/i })).not.toBeInTheDocument()
   })
 
-  it('opens every feedback of a job with several in a modal', async () => {
+  it('opens the feedbacks of a job with several in a modal, one at a time', async () => {
     useCleaningJobs.mockReturnValue({
       data: {
         rows: [
@@ -374,9 +390,10 @@ describe('CleaningJobList', () => {
     })
     renderList()
     expect(screen.getByText('avg of 2')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'View all (2)' }))
-    expect(screen.getByText('Feedback for Xavier Ashby')).toBeInTheDocument()
-    expect(screen.getByText('Missed the oven')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Missed the oven'))
+    expect(screen.getAllByText('+1').length).toBeGreaterThan(0)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText('Great clean')).toBeInTheDocument()
   })
 
