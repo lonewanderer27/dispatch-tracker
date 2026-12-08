@@ -28,6 +28,17 @@
   --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
+/* Dark mode: <html data-theme="dark"> is set by index.html before first paint and by
+   useResolvedTheme. These values match antd's dark algorithm (page ground = colorBgLayout, text =
+   colorText and colorTextSecondary) and a berry that reads on it (7.9:1 on #141414). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --berry-600: #f58aa3;
+  --cocoa-700: rgba(255, 255, 255, 0.85);
+  --cocoa-500: rgba(255, 255, 255, 0.65);
+  --page-ground: #000000;
+}
+
 /* Page titles (Refine renders them as h3) and any other large heading. */
 h1.ant-typography,
 h2.ant-typography,
