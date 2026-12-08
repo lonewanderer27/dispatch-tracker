@@ -5,6 +5,7 @@ import { Space, Table } from 'antd'
 import { useSearchParams } from 'react-router'
 import type { ClientListRow } from '@/types/db'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
+import { ClientContactSummary } from '@/features/clients/components/ClientContactSummary'
 import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
 import { PreferredCleanerTags } from '@/features/clients/components/PreferredCleanerTags'
 import { useClientProperties } from '@/features/clients/hooks/useClientProperties'
@@ -21,10 +22,10 @@ export function ClientList() {
       syncWithLocation: true,
       // A new search replaces the old one, so an empty search clears the filter.
       filters: { defaultBehavior: 'replace' },
-      onSearch: (values: SearchValues) => searchFilters(values.q, ['name']),
+      onSearch: (values: SearchValues) => searchFilters(values.q, ['name', 'contact_search']),
       meta: {
         select:
-          '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name))',
+          '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), contacts(id, first_name, last_name, contact_no)',
       },
       sorters: { initial: [{ field: 'name', order: 'asc' }] },
     },
@@ -63,12 +64,20 @@ export function ClientList() {
 
   return (
     <List>
-      <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search clients" />
+      <SearchBar
+        formProps={searchFormProps}
+        filters={filters}
+        placeholder="Search clients or contacts"
+      />
       <Table {...tableProps} size="small" rowKey="id">
         <Table.Column<ClientListRow> dataIndex="name" title="Name" sorter />
         <Table.Column<ClientListRow>
           title="Company"
           render={(_, record) => <CompanyTag company={record.companies} />}
+        />
+        <Table.Column<ClientListRow>
+          title="Contacts"
+          render={(_, record) => <ClientContactSummary contacts={record.contacts} />}
         />
         <Table.Column<ClientListRow>
           title="Properties"

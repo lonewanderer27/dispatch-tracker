@@ -42,6 +42,10 @@ const rows: ClientListRow[] = [
       },
       { cleaner_id: 'k9', cleaners: null },
     ],
+    contacts: [
+      { id: 'k1', first_name: 'Zoe', last_name: 'Young', contact_no: '0400 000 002' },
+      { id: 'k2', first_name: 'Amy', last_name: 'Adams', contact_no: '0400 000 001' },
+    ],
   },
   {
     id: 'c2',
@@ -49,6 +53,7 @@ const rows: ClientListRow[] = [
     company_id: 'co2',
     companies: { name: 'Total Home Care', color_motif: 'cyan' },
     preferred_cleaners: [],
+    contacts: [],
   },
 ]
 
@@ -64,7 +69,7 @@ describe('ClientList', () => {
       expect.objectContaining({
         meta: {
           select:
-            '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name))',
+            '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), contacts(id, first_name, last_name, contact_no)',
         },
       }),
     )
@@ -81,11 +86,13 @@ describe('ClientList', () => {
     const first = screen.getByRole('row', { name: /Xavier Ashby/ })
     // Each tag is drawn twice (once hidden, for measuring), so compare the distinct names.
     const names = within(first)
-      .getAllByText(/Adams|Brown/)
+      // Exact tag text: a contact line such as "Amy Adams, 0400 000 001" also holds "Adams".
+      .getAllByText(/^(Zed Adams|Amy Lee Brown)$/)
       .map((tag) => tag.textContent)
     expect([...new Set(names)]).toEqual(['Amy Lee Brown', 'Zed Adams'])
     const second = screen.getByRole('row', { name: /Yara Bexley/ })
-    expect(within(second).getByText('-')).toBeInTheDocument()
+    // The contacts column of this client also shows a dash, so there are two.
+    expect(within(second).getAllByText('-')).toHaveLength(2)
   })
 
   it('shows each client company as a pill in the company colour', () => {
@@ -101,7 +108,7 @@ describe('ClientList', () => {
     expect(within(second).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
   })
 
-  it('shows a search box and searches the client name', () => {
+  it('shows a search box and searches the client name and its contacts', () => {
     useTable.mockReturnValue({
       tableProps: { dataSource: rows, pagination: false },
       searchFormProps: {},
@@ -111,7 +118,7 @@ describe('ClientList', () => {
         <ClientList />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('textbox', { name: 'Search clients' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Search clients or contacts' })).toBeInTheDocument()
     const { onSearch } = useTable.mock.lastCall?.[0] as {
       onSearch: (values: { q?: string }) => unknown
     }
@@ -119,9 +126,29 @@ describe('ClientList', () => {
       {
         key: 'search-0',
         operator: 'or',
-        value: [{ field: 'name', operator: 'contains', value: 'harbour' }],
+        value: [
+          { field: 'name', operator: 'contains', value: 'harbour' },
+          { field: 'contact_search', operator: 'contains', value: 'harbour' },
+        ],
       },
     ])
+  })
+
+  it('shows each client contacts as "Name, number" in name order, and a dash when there are none', () => {
+    useTable.mockReturnValue({ tableProps: { dataSource: rows, pagination: false } })
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('columnheader', { name: 'Contacts' })).toBeInTheDocument()
+    const first = screen.getByRole('row', { name: /Xavier Ashby/ })
+    const lines = within(first)
+      .getAllByText(/0400 000 00/)
+      .map((line) => line.textContent)
+    expect(lines).toEqual(['Amy Adams, 0400 000 001', 'Zoe Young, 0400 000 002'])
+    const second = screen.getByRole('row', { name: /Yara Bexley/ })
+    expect(within(second).getAllByText('-').length).toBeGreaterThan(0)
   })
 })
 

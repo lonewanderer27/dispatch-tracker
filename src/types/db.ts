@@ -12,14 +12,17 @@ export type Company = Tables<'companies'>
 export type CompanyBillingDetails = Tables<'company_billing_details'>
 // A company in the companies list, with its billing details embedded (one row per company).
 export type CompanyListRow = Company & { company_billing_details?: CompanyBillingDetails | null }
+// contact_search is a computed column (a search helper, see 0075), not a stored one: left out of the row type.
 export type Client = Omit<Tables<'clients'>, 'contact_search'>
 export type Contact = Tables<'contacts'>
 export type ClientRow = Client & { companies: { name: string; color_motif: string } | null }
-// A client in the clients list: its preferred cleaners, each link with the cleaner embedded.
+// A contact as the clients list shows it.
+export type ClientListContact = Pick<Contact, 'id' | 'first_name' | 'last_name' | 'contact_no'>
+// A client in the clients list: its preferred cleaners, each link with the cleaner embedded, and its contacts.
 export type ClientListRow = ClientRow & {
   preferred_cleaners: { cleaner_id: string; cleaners: Cleaner | null }[]
+  contacts: ClientListContact[]
 }
-export type ContactRow = Contact & { clients: { name: string } | null }
 export type Profile = Tables<'profiles'>
 export type UserRow = Profile & { roles: { name: string } | null }
 export type Cleaner = Tables<'cleaners'>

@@ -5,6 +5,7 @@ import { useInvalidate } from '@refinedev/core'
 import { Col, Form, Input, Row, Select, message } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { saveClient } from '@/features/clients/api/saveClient'
+import { ClientContactsSection } from '@/features/clients/components/ClientContactsSection'
 import { ClientPropertiesSection } from '@/features/clients/components/ClientPropertiesSection'
 import { PreferredCleanerSelect } from '@/features/clients/components/PreferredCleanerSelect'
 import { useClientPreferredCleanerIds } from '@/features/clients/hooks/useClientPreferredCleanerIds'
@@ -122,6 +123,7 @@ export function ClientEdit() {
           </Col>
         </Row>
       </Form>
+      {id ? <ClientContactsSection clientId={id} /> : null}
       {id ? <ClientPropertiesSection clientId={id} /> : null}
     </Edit>
   )
