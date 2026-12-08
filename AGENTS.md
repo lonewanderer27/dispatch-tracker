@@ -74,6 +74,7 @@ src/
     color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
     company/                   CompanyTag, the company pill
     maps/                      AddressLink and googleMapsUrl (Google Maps links)
+    property/                  PropertyFields (the property form fields) and propertyForm helpers, shared by Cleaning Jobs and Clients
     search/                    the list search box and filter helper (SearchBar, searchFilters)
     theme/                     the preferred theme (auto, light, dark): themeStore, useResolvedTheme, usePreferredTheme, ThemePicker
     time-zone/                 the preferred time zone: usePreferredTimeZone, TimeZonePicker, formatSchedule
