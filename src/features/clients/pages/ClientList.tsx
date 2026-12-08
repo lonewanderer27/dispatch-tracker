@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EditButton, List } from '@refinedev/antd'
 import { Alert, Button, Empty, Input, Space, Table, type TableProps } from 'antd'
 import type { ClientListRow } from '@/types/db'
@@ -16,6 +16,11 @@ import {
 } from '@/features/clients/utils/clientQuery'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 
+/** Room under the table for the search box, the pagination and the page padding. */
+const TABLE_CHROME_PX = 200
+/** The table never gets shorter than this, however small the window is. */
+const MIN_TABLE_PX = 240
+
 function isSortKey(key: unknown): key is ClientSortKey {
   return key === 'name' || key === 'company'
 }
@@ -27,6 +32,25 @@ function isSortKey(key: unknown): key is ClientSortKey {
  */
 export function ClientList() {
   const [query, setQuery] = useClientUrlQuery()
+  // The table scrolls inside the window: its body is as tall as the room left below its top edge.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLDivElement>(null)
+  const [tableHeight, setTableHeight] = useState<number>()
+  useLayoutEffect(() => {
+    const update = () => {
+      const top = tableRef.current?.getBoundingClientRect().top ?? 0
+      setTableHeight(Math.max(MIN_TABLE_PX, Math.floor(window.innerHeight - top - TABLE_CHROME_PX)))
+    }
+    update()
+    // The search box and the page's header can change this block's height, so it is watched too.
+    const observer = new ResizeObserver(update)
+    if (rootRef.current) observer.observe(rootRef.current)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
   const { data, isFetching, error } = useClients(query)
   const rows = data?.rows ?? []
   const total = data?.total ?? 0
@@ -115,92 +139,97 @@ export function ClientList() {
 
   return (
     <List>
-      <Input
-        allowClear
-        aria-label="Search clients or contacts"
-        placeholder="Search clients or contacts"
-        value={searchText}
-        onChange={(event) => {
-          setSearchText(event.target.value)
-          // Emptying the box (the clear button or backspace) shows every client again without Enter.
-          if (event.target.value === '') applySearch('')
-        }}
-        onPressEnter={() => {
-          applySearch(searchText)
-        }}
-        style={{ marginBottom: 16, width: 320 }}
-      />
-      {error ? (
-        <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
-      ) : null}
-      <Table<ClientListRow>
-        size="small"
-        rowKey="id"
-        dataSource={rows}
-        loading={isFetching}
-        onChange={handleChange}
-        locale={tableLocale}
-        pagination={{
-          current: query.page,
-          pageSize: query.pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [...CLIENT_PAGE_SIZES],
-        }}
-      >
-        <Table.Column<ClientListRow>
-          key="name"
-          dataIndex="name"
-          title="Name"
-          sorter
-          sortOrder={sortOrderFor('name')}
+      <div ref={rootRef}>
+        <Input
+          allowClear
+          aria-label="Search clients or contacts"
+          placeholder="Search clients or contacts"
+          value={searchText}
+          onChange={(event) => {
+            setSearchText(event.target.value)
+            // Emptying the box (the clear button or backspace) shows every client again without Enter.
+            if (event.target.value === '') applySearch('')
+          }}
+          onPressEnter={() => {
+            applySearch(searchText)
+          }}
+          style={{ marginBottom: 16, width: 320 }}
         />
-        <Table.Column<ClientListRow>
-          key="company"
-          title="Company"
-          sorter
-          sortOrder={sortOrderFor('company')}
-          render={(_, record) => <CompanyTag company={record.companies} />}
-        />
-        <Table.Column<ClientListRow>
-          key="contact"
-          title="Contact"
-          render={(_, record) => (
-            <ClientContactDetails clientName={record.name} contacts={record.contacts} />
-          )}
-        />
-        <Table.Column<ClientListRow>
-          key="properties"
-          title="Properties"
-          render={(_, record) => (
-            <ClientPropertyAddresses
-              properties={properties.filter((property) => property.client_id === record.id)}
-              isLoaded={propertiesLoaded}
+        {error ? (
+          <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
+        ) : null}
+        <div ref={tableRef}>
+          <Table<ClientListRow>
+            size="small"
+            rowKey="id"
+            scroll={{ x: 'max-content', y: tableHeight }}
+            dataSource={rows}
+            loading={isFetching}
+            onChange={handleChange}
+            locale={tableLocale}
+            pagination={{
+              current: query.page,
+              pageSize: query.pageSize,
+              total,
+              showSizeChanger: true,
+              pageSizeOptions: [...CLIENT_PAGE_SIZES],
+            }}
+          >
+            <Table.Column<ClientListRow>
+              key="name"
+              dataIndex="name"
+              title="Name"
+              sorter
+              sortOrder={sortOrderFor('name')}
             />
-          )}
-        />
-        <Table.Column<ClientListRow>
-          key="preferred_cleaners"
-          title="Preferred cleaners"
-          render={(_, record) => (
-            <PreferredCleanerTags
-              cleaners={record.preferred_cleaners.flatMap((link) =>
-                link.cleaners ? [link.cleaners] : [],
+            <Table.Column<ClientListRow>
+              key="company"
+              title="Company"
+              sorter
+              sortOrder={sortOrderFor('company')}
+              render={(_, record) => <CompanyTag company={record.companies} />}
+            />
+            <Table.Column<ClientListRow>
+              key="contact"
+              title="Contact"
+              render={(_, record) => (
+                <ClientContactDetails clientName={record.name} contacts={record.contacts} />
               )}
             />
-          )}
-        />
-        <Table.Column<ClientListRow>
-          key="actions"
-          title="Actions"
-          render={(_, record) => (
-            <Space>
-              <EditButton hideText size="small" recordItemId={record.id} />
-              <DeleteClientButton clientId={record.id} />
-            </Space>
-          )}
-        />
-      </Table>
+            <Table.Column<ClientListRow>
+              key="properties"
+              title="Properties"
+              render={(_, record) => (
+                <ClientPropertyAddresses
+                  properties={properties.filter((property) => property.client_id === record.id)}
+                  isLoaded={propertiesLoaded}
+                />
+              )}
+            />
+            <Table.Column<ClientListRow>
+              key="preferred_cleaners"
+              title="Preferred cleaners"
+              render={(_, record) => (
+                <PreferredCleanerTags
+                  cleaners={record.preferred_cleaners.flatMap((link) =>
+                    link.cleaners ? [link.cleaners] : [],
+                  )}
+                />
+              )}
+            />
+            <Table.Column<ClientListRow>
+              key="actions"
+              title="Actions"
+              render={(_, record) => (
+                <Space>
+                  <EditButton hideText size="small" recordItemId={record.id} />
+                  <DeleteClientButton clientId={record.id} />
+                </Space>
+              )}
+            />
+          </Table>
+        </div>
+      </div>
     </List>
   )
 }
