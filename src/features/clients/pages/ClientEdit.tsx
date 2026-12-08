@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { HttpError } from '@refinedev/core'
 import { Edit, useForm, useSelect } from '@refinedev/antd'
 import { useInvalidate } from '@refinedev/core'
-import { Form, Input, Select, message } from 'antd'
+import { Col, Form, Input, Row, Select, message } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { saveClient } from '@/features/clients/api/saveClient'
+import { ClientPropertiesSection } from '@/features/clients/components/ClientPropertiesSection'
 import { PreferredCleanerSelect } from '@/features/clients/components/PreferredCleanerSelect'
 import { useClientPreferredCleanerIds } from '@/features/clients/hooks/useClientPreferredCleanerIds'
 import { supabase } from '@/shared/supabase'
@@ -80,38 +81,48 @@ export function ClientEdit() {
         layout="vertical"
         onFinish={(values: ClientFormValues) => void onFinish(values)}
       >
-        <Form.Item
-          label="Company"
-          name="company_id"
-          rules={[{ required: true, message: 'Choose the company this client books with' }]}
-        >
-          <Select
-            {...selectProps}
-            placeholder="Company"
-            onChange={() => {
-              // The cleaners of the old company no longer apply: the choice starts again.
-              form.setFieldValue('preferred_cleaner_ids', [])
-            }}
-          />
-        </Form.Item>
-        <Form.Item
-          label="Name"
-          name="name"
-          rules={[
-            { required: true, whitespace: true, message: 'Name is required' },
-            { max: 200, message: 'Keep it under 200 characters' },
-          ]}
-        >
-          <Input />
-        </Form.Item>
-        <Form.Item
-          label="Preferred cleaners"
-          name="preferred_cleaner_ids"
-          extra="Only cleaners who work for the chosen company. They are marked in the cleaning job picker."
-        >
-          <PreferredCleanerSelect companyId={companyId} keptCleaners={savedCleaners} />
-        </Form.Item>
+        {/* Four columns from lg: Name and Company a quarter each, Preferred cleaners half (its tags need the room). */}
+        <Row gutter={16}>
+          <Col xs={24} lg={6}>
+            <Form.Item
+              label="Name"
+              name="name"
+              rules={[
+                { required: true, whitespace: true, message: 'Name is required' },
+                { max: 200, message: 'Keep it under 200 characters' },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} lg={6}>
+            <Form.Item
+              label="Company"
+              name="company_id"
+              rules={[{ required: true, message: 'Choose the company this client books with' }]}
+            >
+              <Select
+                {...selectProps}
+                placeholder="Company"
+                onChange={() => {
+                  // The cleaners of the old company no longer apply: the choice starts again.
+                  form.setFieldValue('preferred_cleaner_ids', [])
+                }}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} lg={12}>
+            <Form.Item
+              label="Preferred cleaners"
+              name="preferred_cleaner_ids"
+              extra="Only cleaners who work for the chosen company. They are marked in the cleaning job picker."
+            >
+              <PreferredCleanerSelect companyId={companyId} keptCleaners={savedCleaners} />
+            </Form.Item>
+          </Col>
+        </Row>
       </Form>
+      {id ? <ClientPropertiesSection clientId={id} /> : null}
     </Edit>
   )
 }

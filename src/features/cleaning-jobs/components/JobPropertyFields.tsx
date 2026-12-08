@@ -1,7 +1,7 @@
 import { EnvironmentOutlined } from '@ant-design/icons'
 import type { CrudFilters } from '@refinedev/core'
 import { Button, Col, Form, Select, Typography, type FormInstance } from 'antd'
-import { NewPropertyFields } from '@/features/cleaning-jobs/components/NewPropertyFields'
+import { PropertyFields } from '@/shared/property/PropertyFields'
 import { ModeHeader } from '@/features/cleaning-jobs/components/ModeParts'
 import { addFooter } from '@/features/cleaning-jobs/utils/addFooter'
 import { useInfiniteSelect } from '@/features/cleaning-jobs/hooks/useInfiniteSelect'
@@ -16,6 +16,9 @@ import type { Tables } from '@/types/db'
 interface Props {
   form: FormInstance<CleaningJobFormValues>
 }
+
+// A stable array: the property fields watch this path.
+const NEW_PROPERTY_PATH: (string | number)[] = ['new_property']
 
 function propertySearch(text: string): CrudFilters {
   return text ? [{ field: 'address_line_1', operator: 'contains', value: text }] : []
@@ -70,7 +73,7 @@ export function JobPropertyFields({ form }: Props) {
             Property details
           </Typography.Title>
         </Col>
-        <NewPropertyFields />
+        <PropertyFields namePath={NEW_PROPERTY_PATH} />
       </>
     )
   }
@@ -84,7 +87,7 @@ export function JobPropertyFields({ form }: Props) {
           actionLabel="Pick an existing property"
           onAction={pickExistingProperty}
         />
-        <NewPropertyFields />
+        <PropertyFields namePath={NEW_PROPERTY_PATH} />
       </>
     )
   }

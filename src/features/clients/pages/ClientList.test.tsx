@@ -4,9 +4,16 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ClientList } from '@/features/clients/pages/ClientList'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
-import type { ClientListRow } from '@/types/db'
+import type { ClientListRow, ClientProperty } from '@/types/db'
 
 const useTable = vi.fn()
+const useClientProperties = vi.fn<
+  (ids: string[]) => { properties: ClientProperty[]; isLoaded: boolean }
+>(() => ({ properties: [], isLoaded: false }))
+
+vi.mock('@/features/clients/hooks/useClientProperties', () => ({
+  useClientProperties: (ids: string[]) => useClientProperties(ids),
+}))
 
 vi.mock('@/features/clients/components/DeleteClientButton', () => ({
   DeleteClientButton: () => <button type="button">delete</button>,
@@ -115,6 +122,54 @@ describe('ClientList', () => {
         value: [{ field: 'name', operator: 'contains', value: 'harbour' }],
       },
     ])
+  })
+})
+
+const mainStreet: ClientProperty = {
+  id: 'p1',
+  client_id: 'c1',
+  property_type_id: 't1',
+  sqft: null,
+  address_line_1: '1 Main St',
+  address_line_2: null,
+  city: 'Edmonton',
+  province_state: 'AB',
+  postal_code: 'T5J 0N3',
+  country_code: 'CA',
+  parking_instructions: null,
+  summary_address: '1 Main St, Edmonton, AB, T5J 0N3, CA',
+}
+
+describe('ClientList properties', () => {
+  it('asks for the properties of the clients on the page in one call', () => {
+    useTable.mockReturnValue({
+      tableProps: { dataSource: rows, pagination: false },
+      searchFormProps: {},
+    })
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
+    expect(useClientProperties).toHaveBeenLastCalledWith(['c1', 'c2'])
+  })
+
+  it('shows each client its own addresses, and "No properties" when it has none', () => {
+    useTable.mockReturnValue({
+      tableProps: { dataSource: rows, pagination: false },
+      searchFormProps: {},
+    })
+    useClientProperties.mockReturnValue({ properties: [mainStreet], isLoaded: true })
+    render(
+      <MemoryRouter>
+        <ClientList />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('columnheader', { name: 'Properties' })).toBeInTheDocument()
+    const first = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(first).getByText('1 Main St, Edmonton, AB, T5J 0N3, CA')).toBeInTheDocument()
+    const second = screen.getByRole('row', { name: /Yara Bexley/ })
+    expect(within(second).getByText('No properties')).toBeInTheDocument()
   })
 })
 
