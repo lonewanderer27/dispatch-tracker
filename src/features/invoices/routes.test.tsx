@@ -29,6 +29,9 @@ vi.mock('@/features/invoices/pages/InvoiceCreate', () => ({
 vi.mock('@/features/invoices/pages/InvoiceEdit', () => ({
   InvoiceEdit: () => <h1>Edit invoice form</h1>,
 }))
+vi.mock('@/features/invoices/pages/InvoiceShow', () => ({
+  InvoiceShow: () => <h1>Invoice page</h1>,
+}))
 
 function renderAt(path: string) {
   return render(
@@ -77,6 +80,12 @@ describe('invoices routes', () => {
     access.allowed = false
     renderAt('/invoices/edit/i1')
     expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
+  })
+
+  it('shows one invoice to anyone, a User included', () => {
+    access.allowed = false
+    renderAt('/invoices/show/i1')
+    expect(screen.getByRole('heading', { name: 'Invoice page' })).toBeInTheDocument()
   })
 
   it('opens the list to everyone', () => {
