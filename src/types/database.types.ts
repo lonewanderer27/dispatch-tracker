@@ -627,7 +627,7 @@ isOneToOne: false
             }[]
                            },
 "get_clients":
-{ Args: { "p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string }; Returns: {
+{ Args: { "p_company_ids"?: (string)[],"p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string }; Returns: {
               "company_color": string,"company_id": string,"company_name": string,"contacts": Json,"id": string,"name": string,"preferred_cleaners": Json,"total_count": number
             }[]
                            },
