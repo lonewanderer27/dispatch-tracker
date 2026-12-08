@@ -9,6 +9,7 @@ import { ContactFields } from '@/features/clients/components/ContactFields'
 import { PreferredCleanerSelect } from '@/features/clients/components/PreferredCleanerSelect'
 import { createClientProperty } from '@/features/clients/api/createClientProperty'
 import { saveClient } from '@/features/clients/api/saveClient'
+import { clientListKey } from '@/features/clients/utils/clientKeys'
 import { CLIENT_PROPERTIES_KEY } from '@/features/clients/utils/clientPropertyKeys'
 import { toContactInput, type ContactValues } from '@/features/clients/utils/contactInput'
 import { toPropertyInput } from '@/features/clients/utils/propertyInput'
@@ -63,6 +64,7 @@ export function ClientCreate() {
         preferredCleanerIds: values.preferred_cleaner_ids ?? [],
       })
       await invalidate({ resource: 'clients', invalidates: ['list'] })
+      await queryClient.invalidateQueries({ queryKey: clientListKey })
       if (withProperty && values.new_property) {
         try {
           await createClientProperty(supabase, clientId, toPropertyInput(values.new_property))
@@ -84,6 +86,7 @@ export function ClientCreate() {
             errorNotification: false,
           })
           await invalidate({ resource: 'clients', invalidates: ['list'] })
+          await queryClient.invalidateQueries({ queryKey: clientListKey })
         } catch (err) {
           // The client is saved already. Send the user to it, so the contact can be fixed there.
           const reason = err instanceof Error ? err.message : 'the contact could not be saved'

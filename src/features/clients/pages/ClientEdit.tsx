@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { HttpError } from '@refinedev/core'
 import { Edit, useForm, useSelect } from '@refinedev/antd'
 import { useInvalidate } from '@refinedev/core'
+import { useQueryClient } from '@tanstack/react-query'
 import { Col, Form, Input, Row, Select, message } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { saveClient } from '@/features/clients/api/saveClient'
@@ -9,6 +10,7 @@ import { ClientContactsSection } from '@/features/clients/components/ClientConta
 import { ClientPropertiesSection } from '@/features/clients/components/ClientPropertiesSection'
 import { PreferredCleanerSelect } from '@/features/clients/components/PreferredCleanerSelect'
 import { useClientPreferredCleanerIds } from '@/features/clients/hooks/useClientPreferredCleanerIds'
+import { clientListKey } from '@/features/clients/utils/clientKeys'
 import { supabase } from '@/shared/supabase'
 import type { Client, Company } from '@/types/db'
 
@@ -23,6 +25,7 @@ export function ClientEdit() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const invalidate = useInvalidate()
+  const queryClient = useQueryClient()
   const [saving, setSaving] = useState(false)
   const { formProps, saveButtonProps, query, form } = useForm<Client, HttpError, ClientFormValues>({
     action: 'edit',
@@ -63,6 +66,7 @@ export function ClientEdit() {
         preferredCleanerIds: values.preferred_cleaner_ids ?? [],
       })
       await invalidate({ resource: 'clients', invalidates: ['list'] })
+      await queryClient.invalidateQueries({ queryKey: clientListKey })
       void message.success('Client saved')
       void navigate('/clients')
     } catch (err) {

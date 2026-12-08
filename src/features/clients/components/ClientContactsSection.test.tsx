@@ -12,6 +12,10 @@ const updateContact = vi.fn()
 const deleteContact = vi.fn()
 const invalidate = vi.fn()
 
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}))
+
 vi.mock('@refinedev/core', () => ({
   useList: (options: unknown) => useList(options) as unknown,
   useCreate: () => ({ mutateAsync: (args: unknown) => createContact(args) as unknown }),

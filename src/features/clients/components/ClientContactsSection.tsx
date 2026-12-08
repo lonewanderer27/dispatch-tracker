@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useCreate, useDelete, useInvalidate, useList, useUpdate } from '@refinedev/core'
+import { useQueryClient } from '@tanstack/react-query'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   Alert,
@@ -17,6 +18,7 @@ import {
 } from 'antd'
 import { useSearchParams } from 'react-router'
 import { ContactFields } from '@/features/clients/components/ContactFields'
+import { clientListKey } from '@/features/clients/utils/clientKeys'
 import { contactFullName } from '@/features/clients/utils/contactName'
 import {
   hasContactChanges,
@@ -51,6 +53,7 @@ export function ClientContactsSection({ clientId }: Props) {
   // Static message does not render under React 19; use the App instance.
   const { message } = App.useApp()
   const invalidate = useInvalidate()
+  const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [form] = Form.useForm<ContactValues>()
   const [busy, setBusy] = useState(false)
@@ -116,6 +119,7 @@ export function ClientContactsSection({ clientId }: Props) {
   async function refresh() {
     await invalidate({ resource: 'contacts', invalidates: ['list'] })
     await invalidate({ resource: 'clients', invalidates: ['list'] })
+    await queryClient.invalidateQueries({ queryKey: clientListKey })
   }
 
   async function onFinish(formValues: ContactValues) {
