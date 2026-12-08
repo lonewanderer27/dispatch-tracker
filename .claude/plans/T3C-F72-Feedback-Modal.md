@@ -13,6 +13,7 @@ feedback in a modal, and edit it later.
 ## Acceptance criteria (QA)
 
 Cleaning jobs list
+
 1. The Feedback column shows, for a job with feedback, the newest comment as a link (one line,
    ellipsis, full text in a tooltip). A job with more than one feedback also shows a `+n` tag.
 2. For a job with no feedback, a user who may create feedback sees a dashed "+ Add feedback" button;
@@ -20,44 +21,29 @@ Cleaning jobs list
 3. Clicking the comment, the `+n` link, the "+ Add feedback" button or the Rating stars opens the
    feedback modal for that job.
 
-Feedback modal, view mode
-4. The header has Back and Next buttons with the rating stars as the centre title, shown like in
-   the list. Back goes to the newer feedback and Next to the older one (tooltips "Newer" and
-   "Older"). Back is disabled on the newest and Next on the oldest.
-5. Back and Next are hidden when the job has only one feedback. On a narrow screen they show only
-   their icons. Left and Right arrow keys do the same as Back and Next.
-6. The body shows the client name, the client's comment (or "No comment") and the date in the
-   preferred time zone. The footer shows "n of m" on the left.
-7. The footer shows **Update** (primary) only when the job has a feedback and the user may update
-   feedback. **New feedback** shows only when the user may create feedback.
-8. While loading the body shows a skeleton. A load error shows an alert and hides Update.
+Feedback modal, view mode 4. The header has Back and Next buttons with the rating stars as the centre title, shown like in
+the list. Back goes to the newer feedback and Next to the older one (tooltips "Newer" and
+"Older"). Back is disabled on the newest and Next on the oldest. 5. Back and Next are hidden when the job has only one feedback. On a narrow screen they show only
+their icons. Left and Right arrow keys do the same as Back and Next. 6. The body shows the client name, the client's comment (or "No comment") and the date in the
+preferred time zone. The footer shows "n of m" on the left. 7. The footer shows **Update** (primary) only when the job has a feedback and the user may update
+feedback. **New feedback** shows only when the user may create feedback. 8. While loading the body shows a skeleton. A load error shows an alert and hides Update.
 
-Edit and new mode
-9. Update switches the same modal to edit mode: the title becomes "Edit feedback", the stars and
-   the comment become editable, and the footer shows Cancel and Save. Back and Next are hidden.
-10. New feedback opens the form with no rating and an empty comment. A job with no feedback opens
-    straight into it for a user who may create; a user who may not sees "No feedback yet".
-11. Save is disabled until a rating of 1 to 5 is chosen (stars cannot be cleared; "Pick a rating
-    to save" shows until then). Ctrl or Cmd plus Enter saves. A blank comment saves as no comment.
-12. After Save the modal returns to view mode on the saved feedback (a new feedback shows first)
-    and the list and the Show page show the change. A database refusal shows as an alert in the
-    form.
-13. Closing a changed form (X, Esc, Cancel) asks "Discard changes?"; clicking the backdrop does not
-    close it while editing. An untouched form closes without asking.
+Edit and new mode 9. Update switches the same modal to edit mode: the title becomes "Edit feedback", the stars and
+the comment become editable, and the footer shows Cancel and Save. Back and Next are hidden. 10. New feedback opens the form with no rating and an empty comment. A job with no feedback opens
+straight into it for a user who may create; a user who may not sees "No feedback yet". 11. Save is disabled until a rating of 1 to 5 is chosen (stars cannot be cleared; "Pick a rating
+to save" shows until then). Ctrl or Cmd plus Enter saves. A blank comment saves as no comment. 12. After Save the modal returns to view mode on the saved feedback (a new feedback shows first)
+and the list and the Show page show the change. A database refusal shows as an alert in the
+form. 13. Closing a changed form (X, Esc, Cancel) asks "Discard changes?"; clicking the backdrop does not
+close it while editing. An untouched form closes without asking.
 
-Job page (Show)
-14. The Feedback section shows the average (half-star rounding, one decimal) and "N feedback(s)",
-    and an "Add feedback" button for a user who may create.
-15. It lists the 3 newest feedbacks (stars, date, comment clamped to 3 lines); with more than 3 a
-    "Show all N" / "Show fewer" button appears.
-16. Clicking a feedback opens the modal at that feedback; "Add feedback" opens it on the New
-    feedback form.
-17. With no feedback it shows "No feedback yet" (plus a primary "Add feedback" for a user who may
-    create). A load error shows an alert.
+Job page (Show) 14. The Feedback section shows the average (half-star rounding, one decimal) and "N feedback(s)",
+and an "Add feedback" button for a user who may create. 15. It lists the 3 newest feedbacks (stars, date, comment clamped to 3 lines); with more than 3 a
+"Show all N" / "Show fewer" button appears. 16. Clicking a feedback opens the modal at that feedback; "Add feedback" opens it on the New
+feedback form. 17. With no feedback it shows "No feedback yet" (plus a primary "Add feedback" for a user who may
+create). A load error shows an alert.
 
-Permissions
-18. Admin and Super Admin can create and update feedback; User can only read it (Back, Next and
-    all views still work). The database enforces this through row level security.
+Permissions 18. Admin and Super Admin can create and update feedback; User can only read it (Back, Next and
+all views still work). The database enforces this through row level security.
 
 ## Why
 
@@ -114,11 +100,13 @@ views must step through them and stay readable.
 git switch -c feat/T3C-F72-Feedback-Modal
 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= pnpm exec vitest run
 ```
+
 Expect: exit 0.
 
 ### Step 1 Data access (commit 1) and its tests (commit 2)
 
 Add, each taking the client as an argument, with its own test:
+
 - `src/features/cleaning-jobs/api/createClientFeedback.ts`: `{ cleaningJobId, rating, feedback }`
   inserts one row.
 - `src/features/cleaning-jobs/api/updateClientFeedback.ts`: `{ id, rating, feedback }` updates one
@@ -131,14 +119,17 @@ Both functions throw `new Error(error.message)` on a database error. Final code:
 `f8593d6` and `0a8e8b7`.
 
 Gate:
+
 ```bash
 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= pnpm exec vitest run src/features/cleaning-jobs/api src/features/cleaning-jobs/hooks
 ```
+
 Expect: exit 0.
 
 ### Step 2 Rebuild `FeedbackModal.tsx` with its test (commit 3)
 
 Edit `src/features/cleaning-jobs/components/FeedbackModal.tsx`:
+
 - Props: `job: Pick<CleaningJobListRow, 'id' | 'client_name'> | null`, `timeZone`, `onClose`,
   optional `initialIndex` (default 0) and `initialMode` (`'view' | 'new'`, default `'view'`).
 - State: `index`, `chosenMode` (`view`, `edit`, `new`), `rating`, `text`. Derived: `mode` becomes
@@ -166,20 +157,23 @@ feedback hides Back and Next; discard confirm and Keep editing; untouched cancel
 dismiss. Mock `@refinedev/core` `useCan` and the three hooks. Final code: commit `f4e54db`.
 
 Gate:
+
 ```bash
 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= pnpm exec vitest run src/features/cleaning-jobs/components/FeedbackModal.test.tsx
 ```
+
 Expect: exit 0.
 
 ### Step 3 List cells (commit 4)
 
 Edit `src/features/cleaning-jobs/pages/CleaningJobList.tsx`:
+
 - `useCan({ resource: 'cleaning_feedbacks', action: 'create' })` as `canCreateFeedback`; add
   `canCreateFeedback?.can` to the `columns` memo dependencies.
 - Feedback column, `width={200}`: no feedback and may create gives a dashed small
   `Button` with `PlusOutlined` and text "Add feedback"; no feedback and may not gives `-`;
   otherwise the newest comment (sort by `created_at` descending) as `Typography.Link` with
-  `ellipsis={{ tooltip: comment }}` and, for more than one feedback, `<Tag>+n</Tag>`. Each opens
+  `ellipsis` and `title={comment}` (a `Link` only takes a boolean `ellipsis`) and, for more than one feedback, `<Tag>+n</Tag>`. Each opens
   `setFeedbackJob(record)`.
 - Rating column: wrap the stars (and "avg of n") in a `Button type="text"` with
   `aria-label="Open feedback"` that opens the modal.
@@ -190,9 +184,11 @@ several-feedback test clicks the newest comment, checks the `+1` tag and the dia
 Next. Final code: commit `977ca25`.
 
 Gate:
+
 ```bash
 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= pnpm exec vitest run src/features/cleaning-jobs/pages/CleaningJobList.test.tsx
 ```
+
 Expect: exit 0.
 
 ### Step 4 Show page section (commit 5) and its test (commit 6)
@@ -217,19 +213,22 @@ Show all for 3 or fewer; opens at the clicked index; Add opens New; Add hidden w
 "No comment"; both empty states; error. Final code: commits `a4ae568` and `7fe617e`.
 
 Gate:
+
 ```bash
 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= pnpm exec vitest run
 ```
+
 Expect: exit 0, every file passes without `.env.local`.
 
 ### Step 5 Final gates
 
 ```bash
-pnpm exec tsc --noEmit -p .
+pnpm typecheck
 pnpm exec eslint src/features/cleaning-jobs
 pnpm exec prettier --check src/features/cleaning-jobs/components/FeedbackModal.tsx src/features/cleaning-jobs/components/JobFeedbackSection.tsx src/features/cleaning-jobs/pages/CleaningJobList.tsx src/features/cleaning-jobs/pages/CleaningJobShow.tsx
 ```
-Expect: tsc exit 0; eslint 0 errors (one existing warning in `CleaningJobFilterBar.tsx:106`);
+
+Expect: `pnpm typecheck` (`tsc -b`, the project's own gate; `tsc --noEmit -p .` skips the project references) exit 0; eslint 0 errors (one existing warning in `CleaningJobFilterBar.tsx:106`);
 prettier clean.
 
 By eye (`pnpm db:start`, `pnpm dev`, sign in as `admin@example.com`; local only): walk through
@@ -240,6 +239,7 @@ feedback to a job first to see Back and Next. Screenshots are in
 ## Rollback
 
 No migration and no data change. Revert the six commits (or delete the branch before merging):
+
 ```bash
 git revert --no-edit 7fe617e a4ae568 977ca25 f4e54db 0a8e8b7 f8593d6
 ```
@@ -257,3 +257,5 @@ Branch: `feat/T3C-F72-Feedback-Modal`. Each commit ends with `Refs: T3C-F72` and
    `CleaningJobShow.tsx` and its test.
 6. `test(web): cover the job page feedback section`: `JobFeedbackSection.test.tsx`.
 7. `docs(plans): add the T3C-F72 feedback modal plan`: this file.
+8. `fix(web): use a boolean ellipsis on the feedback link`: `CleaningJobList.tsx`, found by `pnpm typecheck`.
+9. `docs(plans): fix the T3C-F72 ellipsis and typecheck notes`: this file.
