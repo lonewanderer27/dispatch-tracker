@@ -40,6 +40,17 @@ export type ClientFeedback = Omit<
   PublicFunctions['get_client_feedbacks_for_cleaning_job_id']['Returns'][number],
   'feedback'
 > & { feedback: string | null }
+type ClientPropertyReturn = PublicFunctions['get_client_properties']['Returns'][number]
+// A property of a client, with its one-line address. The generated type says every column is
+// always set; these three are optional in the table, so they can be null.
+export type ClientProperty = Omit<
+  ClientPropertyReturn,
+  'sqft' | 'address_line_2' | 'parking_instructions'
+> & {
+  sqft: number | null
+  address_line_2: string | null
+  parking_instructions: string | null
+}
 type CleaningJobListReturn = PublicFunctions['get_cleaning_jobs']['Returns'][number]
 // The function returns the nested lists as jsonb; these are the shapes it builds.
 export type CleaningJobListRow = Omit<
