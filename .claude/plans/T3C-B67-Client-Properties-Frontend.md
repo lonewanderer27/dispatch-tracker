@@ -1885,7 +1885,7 @@ Nothing is applied to UAT or production by this plan. Locally: `git switch main 
 - **Layout changes after Step 12 (owner requests, no plan change in the code paths).**
   - Edit Client top row: Name, Company, Preferred cleaners in one 4-column row (`lg` spans 6, 6, 12).
   - Properties section fields: four across from `lg` (`fourAcross` prop on `PropertyFields`, span 6). Cleaning Jobs keeps two across from `md`.
-  - Create Client (`src/features/clients/pages/ClientCreate.tsx`): the same four-column top row as Edit Client (Name, Company, Preferred cleaners; spans 6, 6, 12). No Properties section, since a client has no properties until it is saved. Lint 0 errors, typecheck passes, 55 client tests pass.
+  - Create Client (`src/features/clients/pages/ClientCreate.tsx`): the same four-column top row as Edit Client (Name, Company, Preferred cleaners; spans 6, 6, 12). No Properties section on the page itself, since a client has no properties until it is saved. Instead, an optional "Add a property now" checkbox shows the property fields (four across); saving creates the client first, then the property. If the property fails, the client is kept and the page opens its Edit screen with the error. Verified in the browser: a client created this way shows its property on the Clients list.
 - **Not done.** Commits per the Conventional commits list, a re-run of `pnpm test:all`, a browser check of the layouts, and the PR.
 
 ## Conventional commits
