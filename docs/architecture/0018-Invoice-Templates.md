@@ -54,7 +54,7 @@ There is no foreign key to `storage.objects`: nothing proves that an asset the p
 
 ## Consequences
 
-- The HTML is trusted Admin input. Whatever renders it (the preview iframe, the print) must sandbox it: the app shows it in an `iframe` with `sandbox="allow-modals"` and no `allow-scripts`.
+- The HTML is trusted Admin input. Whatever renders it must sandbox it, and never with `allow-scripts`: the app shows it in an `iframe` with `sandbox="allow-modals"`, and prints it from a hidden `iframe` with `sandbox="allow-modals allow-same-origin"` (T3C-F75). Without `allow-same-origin` the browser refuses the app's `contentWindow.print()` call (SecurityError); without `allow-scripts` nothing in the page runs, so the two flags together cannot reach the app.
 - There is no editor or upload screen yet; Admins change `template` with SQL or the dashboard and load assets with the dashboard or Storage API.
 - Editing `template` changes how every invoice that uses it renders. Locking (when an invoice is sent) stops that for sent invoices; add a new version instead.
 - The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four styles (`tidy-team-<variant>.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when a copy differs from its file (T3C-F79).

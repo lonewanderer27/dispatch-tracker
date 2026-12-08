@@ -75,7 +75,7 @@ src/
     brand/                     brand theme (theme.ts), BrandTitle, Sparkle, fonts and brand.css
     cleaner/                   cleaner display order helper (cleanerOrder)
     color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
-    company/                   CompanyTag, the company pill
+    company/                   CompanyTag, the company pill, and billingAddressSummary (the one-line billing address)
     maps/                      AddressLink and googleMapsUrl (Google Maps links)
     property/                  PropertyFields (the property form fields) and propertyForm helpers, shared by Cleaning Jobs and Clients
     search/                    the list search box and filter helper (SearchBar, searchFilters)
