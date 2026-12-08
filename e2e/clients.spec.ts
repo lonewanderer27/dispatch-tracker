@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { AUTH, listWhere } from './constants'
+import { AUTH } from './constants'
 
 test.use({ storageState: AUTH.admin })
 
@@ -42,7 +42,7 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await page.getByRole('button', { name: /save/i }).click()
   // The list URL, not /clients/create: wait for the save to finish before the next step navigates.
   await expect(page).toHaveURL(/\/clients(\?|$)/)
-  await page.goto(listWhere('clients', 'name', client))
+  await page.goto(`/clients?q=${encodeURIComponent(client)}`)
   await page.getByRole('row', { name: client }).getByRole('button', { name: 'edit' }).click()
   // Wait for the record to load first, or the loaded value overwrites the typed one.
   await expect(textField(page, 'Name')).toHaveValue(client)
@@ -50,11 +50,11 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await page.getByRole('button', { name: /save/i }).click()
   // The list URL, not /clients/create: wait for the save to finish before the next step navigates.
   await expect(page).toHaveURL(/\/clients(\?|$)/)
-  await page.goto(listWhere('clients', 'name', edited))
+  await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
   await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
 
   // Contact: the one made with the client is on its Edit page. Rename it, then add a second one.
-  await page.goto(listWhere('clients', 'name', edited))
+  await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
   await page.getByRole('row', { name: edited }).getByRole('button', { name: 'edit' }).click()
   await expect(textField(page, 'Last name')).toHaveValue(last)
   await textField(page, 'Last name').fill(lastEdited)
@@ -70,7 +70,7 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await expect(page.getByText('Contact added')).toBeVisible()
 
   // The Clients list shows both contacts: names, and numbers as entered.
-  await page.goto(listWhere('clients', 'name', edited))
+  await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
   const row = page.getByRole('row', { name: edited })
   await expect(row).toContainText(`Test ${lastEdited}`)
   await expect(row).toContainText('0412 345 678')
@@ -84,7 +84,7 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
 
   // Delete the client.
-  await page.goto(listWhere('clients', 'name', edited))
+  await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
   await page.getByRole('row', { name: edited }).getByRole('button', { name: 'delete' }).click()
   await page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('cell', { name: edited, exact: true })).toHaveCount(0)
