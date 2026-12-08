@@ -1,8 +1,8 @@
 # 0018 Invoice templates
 
-- Ticket: T3C-B30
-- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`
-- Date: 2026-12-04
+- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function)
+- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`
+- Date: 2026-12-04, updated 2026-12-09
 - Status: accepted
 
 ## Decision
@@ -20,32 +20,33 @@ invoice-assets/
 - A page refers to an asset as `{{assets_url}}/logo.png`. The code that renders the invoice fills `{{assets_url}}` with the location of the company's folder.
 - The bucket is public: anyone with a file's URL can read it, so nothing secret goes in it. Writing and listing through the API still need the permissions below. It is 5 MiB per file, and allows PNG, JPEG, WebP, GIF, WOFF and WOFF2. SVG is not allowed because it can carry scripts.
 - Assets follow the table's permissions (`app_permissions`, resource `invoice_templates`): Admin and Super Admin add, change and delete; User reads; anon gets nothing through the API.
-- A company has one row per version of its template (`version`, unique with `company_id`), and a row is a `draft` (default true) until it is approved. The code that picks a template for an invoice uses the highest `version` with `draft = false`; an invoice keeps the row it used. `locked` (default false) is set by backend code once an invoice uses the row, so it is final. Assets are shared by all versions of a company: one asset folder per company.
+- **A template has a style, its `variant`** (`classic`, `modern`, `two-tone`, `bold-header`; any non-blank text is allowed, default `classic`). A company has one row per version of each variant (`version`, unique with `company_id` and `variant`), and a row is a `draft` (default true) until it is approved. The code that picks a template for an invoice uses the highest `version` with `draft = false` of the variant the user chose; an invoice keeps the row it used. `locked` (default false) is set by `issue_invoice` once an invoice is sent with the row, so it is final. Assets are shared by all variants and versions of a company: one asset folder per company.
 - **Lock rules, enforced by the database for every role:** a draft cannot be locked (check constraint `invoice_templates_locked_not_draft`), and a locked row cannot be updated, unlocked or deleted (trigger `invoice_templates_block_locked`, SQLSTATE `23001`). To change a locked template, add a new version.
-- **The current template** of a company is its latest non-draft version, locked or not: the row with the highest `version` where `draft = false`. New invoices use it. A draft is never used for an invoice. As a query: `select * from invoice_templates where company_id = $1 and not draft order by version desc limit 1`.
+- **The current template** of a company and variant is its latest non-draft version, locked or not: the row with the highest `version` where `draft = false`. New invoices use it. A draft is never used for an invoice. As a query: `select * from invoice_templates where company_id = $1 and variant = $2 and not draft order by version desc limit 1`. The styles a company offers are its variants that have such a row.
 - The invoice email and the GST rate are not part of the template: they are the columns `invoice_email` and `gst_percent` of `company_billing_details` ([0020](0020-Company-Billing-Details.md)).
 
 ## Placeholders
 
-The template is Mustache-style text: `{{name}}` is replaced by an HTML-escaped value. There are no loops: the invoice lines are one multi-line value. Money values are passed already formatted (for example `$239.00`, in CAD) and dates already written out (for example `Wednesday, November 11`). The Tidy Team template (`supabase/seeds/invoice_templates/tidy-team.html`) is the reference.
+The template is [Mustache](https://mustache.github.io/mustache.5.html) text, filled by the edge function `render-invoice` ([0022](0022-Invoices.md)) with the `mustache` package. `{{name}}` is replaced by an HTML-escaped value. `{{{name}}}` and `{{&name}}` print a value unescaped and are **not allowed**: the function refuses a template that has one. Money values are passed already formatted (for example `$239.00`, in CAD) and dates already written out (for example `December 1, 2026`). The Tidy Team templates in `supabase/seeds/invoice_templates/` are the reference.
 
-| Placeholder            | Meaning                                                                                                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{{company_name}}`     | the company's name (`companies.name`)                                                                                                                          |
-| `{{invoice_number}}`   | for example `TT-20261111-01`: company prefix, date, then an incrementing number                                                                                |
-| `{{date_today}}`       | the invoice date                                                                                                                                               |
-| `{{client_full_name}}` | the client billed                                                                                                                                              |
-| `{{property_address}}` | the address of the cleaned property                                                                                                                            |
-| `{{service_date}}`     | the job's scheduled date                                                                                                                                       |
-| `{{line_items}}`       | a list of area or item names with prices, as multi-line text, one per line (for example `Regular cleaning, 3 BR: $239.00`); the template keeps the line breaks |
-| `{{subtotal}}`         | the sum of the line prices                                                                                                                                     |
-| `{{gst_percent}}`      | `company_billing_details.gst_percent`, for example `5`                                                                                                         |
-| `{{gst_amount}}`       | the GST on the subtotal                                                                                                                                        |
-| `{{total_due}}`        | the subtotal plus the GST                                                                                                                                      |
-| `{{invoice_email}}`    | `company_billing_details.invoice_email`, where payment is sent                                                                                                 |
-| `{{assets_url}}`       | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                                                                              |
+| Placeholder                                                          | Meaning                                                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `{{company_name}}`                                                   | the issuing company's name (`companies.name`)                                                          |
+| `{{company_address}}`                                                | its billing address on one line (`company_billing_details`)                                            |
+| `{{invoice_number}}`                                                 | for example `TT-20261201-01`: company prefix, date, then an incrementing number                        |
+| `{{date_today}}`                                                     | the invoice date                                                                                       |
+| `{{due_date}}`                                                       | the due date, empty when there is none                                                                 |
+| `{{client_full_name}}`                                               | who is billed: the client's name or the company's name                                                 |
+| `{{bill_to_address}}`                                                | the billed company's address on one line; empty for a client                                           |
+| `{{subtotal}}`, `{{gst_percent}}`, `{{gst_amount}}`, `{{total_due}}` | the amounts the database computed (`price_invoice_lines`); `gst_percent` is for example `5`            |
+| `{{invoice_email}}`                                                  | `company_billing_details.invoice_email`, where payment is sent                                         |
+| `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                      |
+| `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}`  |
+| `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                         |
+| `{{#paid}} … {{/paid}}`                                              | shown only when the invoice is paid, with `{{paid_on}}`, `{{payment_method}}`, `{{payment_reference}}` |
+| `{{#voided}} … {{/voided}}`                                          | shown only when the invoice is void                                                                    |
 
-Nothing builds these values yet: generating the invoice number, pricing the lines and filling the template belong to the code that raises an invoice.
+Older pages (the other companies' seeded templates) also use `{{line_items}}` (the lines as multi-line text, one `description: amount` per line), `{{property_address}}` and `{{service_date}}`. The function still fills `line_items`; the other two are empty, because an invoice is no longer tied to one cleaning job.
 
 ## What the database does not check
 
@@ -53,7 +54,7 @@ There is no foreign key to `storage.objects`: nothing proves that an asset the p
 
 ## Consequences
 
-- The HTML is trusted Admin input. Whatever renders it (email, PDF) must sanitise or sandbox it.
+- The HTML is trusted Admin input. Whatever renders it (the preview iframe, the print) must sandbox it: the app shows it in an `iframe` with `sandbox="allow-modals"` and no `allow-scripts`.
 - There is no editor or upload screen yet; Admins change `template` with SQL or the dashboard and load assets with the dashboard or Storage API.
-- Editing `template` changes how every invoice that uses it renders. Drafts and versions are not built yet.
-- The local Tidy Team page is `supabase/seeds/invoice_templates/tidy-team.html`; the seed (T3C-S32) copies it into the row.
+- Editing `template` changes how every invoice that uses it renders. Locking (when an invoice is sent) stops that for sent invoices; add a new version instead.
+- The local Tidy Team pages are `supabase/seeds/invoice_templates/*.html`; the seed (`21_invoice_templates.sql`) copies them into the rows.
