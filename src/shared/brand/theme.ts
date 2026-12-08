@@ -27,3 +27,28 @@ export const brandTheme: ThemeConfig = {
     Menu: { itemHeight: 32, itemMarginBlock: 2, collapsedWidth: 64 },
   },
 }
+
+// The dark theme is the brand theme run through antd's darkAlgorithm. The accent (colorPrimary)
+// is unchanged. The fixed text, layout-background and primary hover/active colours are left out so
+// the algorithm supplies dark ones. The link and status seeds are lighter than the light theme's:
+// the algorithm darkens its seeds, and the light-theme seeds came out below WCAG AA (4.5:1) on the
+// dark surfaces. theme.test.ts checks the contrast.
+export const darkBrandTheme: ThemeConfig = {
+  algorithm: theme.darkAlgorithm,
+  token: {
+    colorPrimary: '#b61f47',
+    colorInfo: '#b61f47',
+    colorLink: '#f58aa3',
+    colorLinkHover: '#f9a3b6',
+    colorLinkActive: '#f58aa3',
+    colorSuccess: '#3fb8c9',
+    colorWarning: '#e0a43a',
+    colorError: '#ff7a5c',
+    fontFamily: "'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  },
+  components: brandTheme.components,
+}
+
+export function brandThemeFor(mode: 'light' | 'dark'): ThemeConfig {
+  return mode === 'dark' ? darkBrandTheme : brandTheme
+}

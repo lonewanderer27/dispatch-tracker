@@ -5,6 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Tidy Team</title>
+    <script>
+      // Set the theme before the first paint so a dark user never sees a light flash.
+      // The key and the rule match src/shared/theme/themeMode.ts.
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('preferred_theme')
+          var dark =
+            saved === 'dark' ||
+            (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        } catch (e) {
+          /* no storage: the app sets the theme once it loads */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

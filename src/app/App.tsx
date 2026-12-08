@@ -11,18 +11,22 @@ import { Fragment } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { features } from '@/app/features'
 import { RoleOutlet } from '@/app/RoleOutlet'
+import { ThemeSync } from '@/app/ThemeSync'
 import { accessControlProvider } from '@/app/providers/accessControlProvider'
 import { authProvider } from '@/app/providers/authProvider'
 import { refineDataProvider, refineLiveProvider } from '@/app/providers/dataProvider'
 import { BrandTitle } from '@/shared/brand/BrandTitle'
-import { brandTheme } from '@/shared/brand/theme'
+import { brandThemeFor } from '@/shared/brand/theme'
+import { useResolvedTheme } from '@/shared/theme/useResolvedTheme'
 import { AppHeader } from '@/shared/ui/AppHeader'
 
 const resources = features.map((feature) => feature.resource)
 
 export default function App() {
+  const mode = useResolvedTheme()
+
   return (
-    <ConfigProvider theme={brandTheme}>
+    <ConfigProvider theme={brandThemeFor(mode)}>
       <AntApp>
         <Refine
           dataProvider={{ default: refineDataProvider }}
@@ -91,6 +95,7 @@ export default function App() {
           </Routes>
           <UnsavedChangesNotifier />
           <DocumentTitleHandler />
+          <ThemeSync />
         </Refine>
       </AntApp>
     </ConfigProvider>
