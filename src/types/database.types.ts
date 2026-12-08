@@ -387,6 +387,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invoice_lines": {
+                  Row: {
+                    "description": string,"id": string,"invoice_id": string,"position": number,"quantity": number,"unit_price": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description": string,"id"?: string,"invoice_id": string,"position": number,"quantity": number,"unit_price": number
+                  }
+                  Update: {
+                    "description"?: string,"id"?: string,"invoice_id"?: string,"position"?: number,"quantity"?: number,"unit_price"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoice_lines_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invoice_statuses": {
                   Row: {
                     "id": string,"name": string
@@ -403,14 +423,14 @@ isOneToOne: false
                   ]
                 },"invoice_templates": {
                   Row: {
-                    "company_id": string,"draft": boolean,"id": string,"locked": boolean,"template": string,"version": number
+                    "company_id": string,"draft": boolean,"id": string,"locked": boolean,"template": string,"variant": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template": string,"version"?: number
+                    "company_id": string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template": string,"variant"?: string,"version"?: number
                   }
                   Update: {
-                    "company_id"?: string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template"?: string,"version"?: number
+                    "company_id"?: string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template"?: string,"variant"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -423,17 +443,23 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "cleaning_job_id": string,"client_id": string,"data": NonNullable<Json>,"description": string | null,"id": string,"invoice_status_id": string,"invoice_template_id": string
+                    "bill_to_company_id": string | null,"cleaning_job_id": string | null,"client_id": string | null,"data": NonNullable<Json>,"description": string | null,"due_date": string | null,"gst_amount": number,"gst_percent": number,"id": string,"invoice_date": string,"invoice_number": string,"invoice_status_id": string,"invoice_template_id": string,"issued_by_company_id": string,"notes": string | null,"paid_on": string | null,"payment_method": string | null,"payment_reference": string | null,"subtotal": number,"total": number,"updated_at": string,"void_reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cleaning_job_id": string,"client_id": string,"data"?: NonNullable<Json>,"description"?: string | null,"id"?: string,"invoice_status_id"?: string,"invoice_template_id": string
+                    "bill_to_company_id"?: string | null,"cleaning_job_id"?: string | null,"client_id"?: string | null,"data"?: NonNullable<Json>,"description"?: string | null,"due_date"?: string | null,"gst_amount"?: number,"gst_percent"?: number,"id"?: string,"invoice_date"?: string,"invoice_number": string,"invoice_status_id"?: string,"invoice_template_id": string,"issued_by_company_id": string,"notes"?: string | null,"paid_on"?: string | null,"payment_method"?: string | null,"payment_reference"?: string | null,"subtotal"?: number,"total"?: number,"updated_at"?: string,"void_reason"?: string | null
                   }
                   Update: {
-                    "cleaning_job_id"?: string,"client_id"?: string,"data"?: NonNullable<Json>,"description"?: string | null,"id"?: string,"invoice_status_id"?: string,"invoice_template_id"?: string
+                    "bill_to_company_id"?: string | null,"cleaning_job_id"?: string | null,"client_id"?: string | null,"data"?: NonNullable<Json>,"description"?: string | null,"due_date"?: string | null,"gst_amount"?: number,"gst_percent"?: number,"id"?: string,"invoice_date"?: string,"invoice_number"?: string,"invoice_status_id"?: string,"invoice_template_id"?: string,"issued_by_company_id"?: string,"notes"?: string | null,"paid_on"?: string | null,"payment_method"?: string | null,"payment_reference"?: string | null,"subtotal"?: number,"total"?: number,"updated_at"?: string,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "invoices_bill_to_company_id_fkey"
+      columns: ["bill_to_company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "invoices_cleaning_job_id_fkey"
       columns: ["cleaning_job_id"]
 isOneToOne: false
@@ -456,6 +482,12 @@ isOneToOne: false
       columns: ["invoice_template_id"]
 isOneToOne: false
       referencedRelation: "invoice_templates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_issued_by_company_id_fkey"
+      columns: ["issued_by_company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
       referencedColumns: ["id"]
     }
                   ]
@@ -634,8 +666,16 @@ isOneToOne: false
 "get_complete_address_for_property_id":
 { Args: { "p_property_id": string }; Returns: string
                            },
+"get_invoices":
+{ Args: { "p_include_void"?: boolean,"p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_status_ids"?: (string)[] }; Returns: {
+              "bill_to_kind": string,"bill_to_name": string,"due_date": string,"id": string,"invoice_date": string,"invoice_number": string,"issued_by_name": string,"paid_on": string,"status_id": string,"status_name": string,"total": number,"total_count": number,"updated_at": string
+            }[]
+                           },
 "has_permission":
 { Args: { "p_action": string,"p_resource": string }; Returns: boolean
+                           },
+"invoice_number_prefix":
+{ Args: { "p_company_id": string }; Returns: string
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -646,6 +686,15 @@ isOneToOne: false
 "is_valid_time_zone":
 { Args: { "tz": string }; Returns: boolean
                            },
+"issue_invoice":
+{ Args: { "p_invoice_id": string }; Returns: undefined
+                           },
+"mark_invoice_paid":
+{ Args: { "p_expected_status_id": string,"p_invoice_id": string,"p_paid_on": string,"p_payment_method"?: string,"p_payment_reference"?: string }; Returns: undefined
+                           },
+"price_invoice_lines":
+{ Args: { "p_company_id": string,"p_lines": Json }; Returns: Json
+                           },
 "save_client":
 { Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
                            },
@@ -654,6 +703,9 @@ isOneToOne: false
                            },
 "save_company_billing_details":
 { Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_company_id": string,"p_country_code"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_postal_code"?: string,"p_province_state"?: string }; Returns: undefined
+                           },
+"save_invoice":
+{ Args: { "p_bill_to_company_id": string,"p_client_id": string,"p_due_date": string,"p_expected_updated_at": string,"p_invoice_date": string,"p_invoice_id": string,"p_invoice_template_id": string,"p_issued_by_company_id": string,"p_lines": Json,"p_notes": string }; Returns: string
                            },
 "set_cleaning_job_cleaners":
 { Args: { "p_cleaner_ids": (string)[],"p_expected_cleaner_ids": (string)[],"p_job_id": string }; Returns: undefined
@@ -667,6 +719,9 @@ isOneToOne: false
 "set_client_preferred_cleaner":
 { Args: { "p_cleaner_id": string,"p_client_id": string,"p_preferred"?: boolean }; Returns: undefined
                            },
+"unmark_invoice_paid":
+{ Args: { "p_expected_status_id": string,"p_invoice_id": string }; Returns: undefined
+                           },
 "update_cleaner_and_companies":
 { Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
                            },
@@ -678,6 +733,9 @@ isOneToOne: false
                            },
 "validate_property_input":
 { Args: { "p_address_line_1": string,"p_city": string,"p_country_code": string,"p_postal_code": string,"p_property_type_id": string,"p_province_state": string,"p_sqft"?: number }; Returns: undefined
+                           },
+"void_invoice":
+{ Args: { "p_expected_status_id": string,"p_invoice_id": string,"p_reason"?: string }; Returns: undefined
                            }
           }
           Enums: {
