@@ -1,10 +1,17 @@
-import { DollarOutlined, EditOutlined, EyeOutlined, UndoOutlined } from '@ant-design/icons'
+import {
+  DollarOutlined,
+  EditOutlined,
+  EyeOutlined,
+  StopOutlined,
+  UndoOutlined,
+} from '@ant-design/icons'
 import { useCan } from '@refinedev/core'
 import { App, Button, Space, Tooltip } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { unmarkInvoicePaid } from '@/features/invoices/api/unmarkInvoicePaid'
 import { MarkPaidModal } from '@/features/invoices/components/MarkPaidModal'
+import { VoidInvoiceModal } from '@/features/invoices/components/VoidInvoiceModal'
 import { useInvoiceMutation } from '@/features/invoices/hooks/useInvoiceMutation'
 import {
   DRAFT_STATUS_ID,
@@ -23,8 +30,9 @@ interface Props {
 }
 
 /**
- * What can be done with an invoice in its status: Draft View and Edit, Sent View and Mark paid,
- * Paid View and Unmark paid, Void View only. A User (who may not change invoices) sees View only.
+ * What can be done with an invoice in its status: Draft View, Edit and Void; Sent View, Mark paid
+ * and Void; Paid View and Unmark paid (a paid invoice is unmarked before it can be voided); Void
+ * View only. There is no Delete. A User (who may not change invoices) sees View only.
  */
 export function InvoiceActions({ invoice, withLabels = false, hideView = false }: Props) {
   const navigate = useNavigate()
@@ -32,6 +40,7 @@ export function InvoiceActions({ invoice, withLabels = false, hideView = false }
   const { data: access } = useCan({ resource: 'invoices', action: 'edit' })
   const canChange = access?.can === true
   const [markingPaid, setMarkingPaid] = useState(false)
+  const [voiding, setVoiding] = useState(false)
   const unmark = useInvoiceMutation(unmarkInvoicePaid)
   const status = invoice.status_id
 
@@ -95,6 +104,18 @@ export function InvoiceActions({ invoice, withLabels = false, hideView = false }
   if (canChange && status === PAID_STATUS_ID) {
     buttons.push(action('Unmark paid', <UndoOutlined />, confirmUnmark))
   }
+  if (canChange && (status === DRAFT_STATUS_ID || status === SENT_STATUS_ID)) {
+    buttons.push(
+      action(
+        'Void',
+        <StopOutlined />,
+        () => {
+          setVoiding(true)
+        },
+        { danger: true },
+      ),
+    )
+  }
 
   return (
     <>
@@ -106,6 +127,14 @@ export function InvoiceActions({ invoice, withLabels = false, hideView = false }
           invoice={invoice}
           onClose={() => {
             setMarkingPaid(false)
+          }}
+        />
+      ) : null}
+      {voiding ? (
+        <VoidInvoiceModal
+          invoice={invoice}
+          onClose={() => {
+            setVoiding(false)
           }}
         />
       ) : null}
