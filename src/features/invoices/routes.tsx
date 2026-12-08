@@ -3,6 +3,7 @@ import { CanAccess } from '@refinedev/core'
 import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 import { InvoiceCreate } from '@/features/invoices/pages/InvoiceCreate'
+import { InvoiceEdit } from '@/features/invoices/pages/InvoiceEdit'
 import { InvoiceList } from '@/features/invoices/pages/InvoiceList'
 
 export const invoicesFeature: FeatureModule = {
@@ -27,6 +28,19 @@ export const invoicesFeature: FeatureModule = {
             fallback={<Navigate to="/invoices" replace />}
           >
             <InvoiceCreate />
+          </CanAccess>
+        }
+      />
+      {/* Only an Admin or Super Admin may edit a draft; anyone else goes back to the list. */}
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess
+            resource="invoices"
+            action="edit"
+            fallback={<Navigate to="/invoices" replace />}
+          >
+            <InvoiceEdit />
           </CanAccess>
         }
       />
