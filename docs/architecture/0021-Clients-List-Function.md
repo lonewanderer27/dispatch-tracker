@@ -33,7 +33,7 @@ the browser. That does not hold up with the number of clients expected in produc
 
 ## Known limits
 
-- The list has no filters beyond the search (no company filter yet). A company filter can be added the
-  way the Cleaning Jobs list adds its filters.
+- The list filters by search text and by company (`company` in the URL, a multi-select). Other filters,
+  such as the preferred cleaner, can be added the way the Cleaning Jobs list adds its filters.
 - Search matches the text of every contact of every client, so it reads all contacts on a search. At
   2,000 clients a search took about 70 ms locally.
