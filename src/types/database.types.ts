@@ -283,9 +283,9 @@ isOneToOne: false
                   ]
                 },"clients": {
                   Row: {
-                    "company_id": string,"id": string,"name": string
+                    "company_id": string,"id": string,"name": string,"contact_search": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "contact_search"
                   Insert: {
                     "company_id": string,"id"?: string,"name": string
                   }
@@ -588,6 +588,9 @@ isOneToOne: false
 "color_motifs":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"contact_search":
+{ Args: { "c": Omit<Database["public"]['Tables']["clients"]['Row'], Database["public"]['Tables']["clients"]['ComputedFields']> }; Returns: string
+                           },
 "create_and_assign_cleaners":
 { Args: { "p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: string
                            },
@@ -621,6 +624,11 @@ isOneToOne: false
 "get_client_properties":
 { Args: { "p_client_ids": (string)[] }; Returns: {
               "address_line_1": string,"address_line_2": string,"city": string,"client_id": string,"country_code": string,"id": string,"parking_instructions": string,"postal_code": string,"property_type_id": string,"province_state": string,"sqft": number,"summary_address": string
+            }[]
+                           },
+"get_clients":
+{ Args: { "p_company_ids"?: (string)[],"p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string }; Returns: {
+              "company_color": string,"company_id": string,"company_name": string,"contacts": Json,"id": string,"name": string,"preferred_cleaners": Json,"total_count": number
             }[]
                            },
 "get_complete_address_for_property_id":

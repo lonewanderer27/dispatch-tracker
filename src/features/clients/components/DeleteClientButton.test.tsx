@@ -10,6 +10,10 @@ vi.mock('@refinedev/core', () => ({
   useInvalidate: () => invalidate,
 }))
 
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}))
+
 // The component imports the shared client; stub it so the test needs no Supabase env.
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 

@@ -1,104 +1,270 @@
-import { useEffect, useRef } from 'react'
-import { EditButton, List, useTable } from '@refinedev/antd'
-import type { HttpError } from '@refinedev/core'
-import { Space, Table } from 'antd'
-import { useSearchParams } from 'react-router'
-import type { ClientListRow } from '@/types/db'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { EditButton, List } from '@refinedev/antd'
+import { useList } from '@refinedev/core'
+import { Alert, Button, Empty, Flex, Input, Select, Space, Table, type TableProps } from 'antd'
+import type { ClientListRow, Company } from '@/types/db'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
+import { ClientContactDetails } from '@/features/clients/components/ClientContactDetails'
 import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
 import { PreferredCleanerTags } from '@/features/clients/components/PreferredCleanerTags'
 import { useClientProperties } from '@/features/clients/hooks/useClientProperties'
+import { useClients } from '@/features/clients/hooks/useClients'
+import { useClientUrlQuery } from '@/features/clients/hooks/useClientUrlQuery'
+import {
+  CLIENT_PAGE_SIZES,
+  DEFAULT_CLIENT_QUERY,
+  type ClientSortKey,
+} from '@/features/clients/utils/clientQuery'
 import { CompanyTag } from '@/shared/company/CompanyTag'
-import { SearchBar } from '@/shared/search/SearchBar'
-import { searchFilters, searchText, type SearchValues } from '@/shared/search/searchFilters'
 
+/** Room under the table for the search box, the pagination and the page padding. */
+const TABLE_CHROME_PX = 200
+/** The table never gets shorter than this, however small the window is. */
+const MIN_TABLE_PX = 240
+
+function isSortKey(key: unknown): key is ClientSortKey {
+  return key === 'name' || key === 'company'
+}
+
+/**
+ * The Clients list. The page of clients, their total, the search, the sort and the page come from
+ * get_clients, so the list stays fast with many clients. Search, sort and page live in the URL.
+ * A link from the cleaning jobs list (`?q=<client>`) opens it searched for that client.
+ */
 export function ClientList() {
-  // A link from another list (a client's name in the cleaning jobs list) opens this list searched for it.
-  const [searchParams, setSearchParams] = useSearchParams()
-  const presetSearch = searchParams.get('q')
-  const { tableProps, searchFormProps, filters } = useTable<ClientListRow, HttpError, SearchValues>(
-    {
-      syncWithLocation: true,
-      // A new search replaces the old one, so an empty search clears the filter.
-      filters: { defaultBehavior: 'replace' },
-      onSearch: (values: SearchValues) => searchFilters(values.q, ['name']),
-      meta: {
-        select:
-          '*, companies(name, color_motif), preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name))',
-      },
-      sorters: { initial: [{ field: 'name', order: 'asc' }] },
-    },
+  const [query, setQuery] = useClientUrlQuery()
+  // The table scrolls inside the window: its body is as tall as the room left below its top edge.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLDivElement>(null)
+  const [tableHeight, setTableHeight] = useState<number>()
+  useLayoutEffect(() => {
+    const update = () => {
+      const top = tableRef.current?.getBoundingClientRect().top ?? 0
+      setTableHeight(Math.max(MIN_TABLE_PX, Math.floor(window.innerHeight - top - TABLE_CHROME_PX)))
+    }
+    update()
+    // The search box and the page's header can change this block's height, so it is watched too.
+    const observer = new ResizeObserver(update)
+    if (rootRef.current) observer.observe(rootRef.current)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+  const { data, isFetching, error } = useClients(query)
+  const rows = data?.rows ?? []
+  // The companies the list can be limited to. Loaded once (no paging), sorted by name.
+  const { result: companyRows } = useList<Company>({
+    resource: 'companies',
+    pagination: { mode: 'off' },
+  })
+  const companyOptions = useMemo(
+    () =>
+      // The list is empty until the companies have loaded.
+      ((companyRows.data as Company[] | undefined) ?? [])
+        .map((company) => ({ value: company.id, label: company.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [companyRows.data],
   )
+  const total = data?.total ?? 0
 
   // The properties of the clients on this page, in one call.
-  const clientIds = (tableProps.dataSource ?? []).map((row) => row.id)
-  const { properties, isLoaded: propertiesLoaded } = useClientProperties(clientIds)
+  const { properties, isLoaded: propertiesLoaded } = useClientProperties(rows.map((row) => row.id))
 
-  // The preset text is applied once, when the page opens. Its `q` is then taken out of the URL, once
-  // the list has the search in its filters (Refine writes the URL after the search runs), so a reload
-  // does not bring it back over a search the user has since changed.
-  const presetWords = (presetSearch ?? '')
-    .split(/\s+/)
-    .filter((word) => word.length > 0)
-    .join(' ')
-  const presetPending = useRef(presetSearch !== null)
+  // Text in the search box. It is applied on Enter or when cleared, and follows the URL when that changes.
+  const [searchText, setSearchText] = useState(query.search)
+  const [shownSearch, setShownSearch] = useState(query.search)
+  if (shownSearch !== query.search) {
+    setShownSearch(query.search)
+    setSearchText(query.search)
+  }
+
+  // Deleting the last client on the last page leaves that page empty: go to the last page that has rows.
+  const lastPage = Math.max(1, Math.ceil(total / query.pageSize))
   useEffect(() => {
-    if (presetSearch === null) return
-    searchFormProps.form?.setFieldValue('q', presetWords)
-    searchFormProps.form?.submit()
-    // Runs once on open: a later change to the URL or the form must not be overwritten.
+    if (!isFetching && data && rows.length === 0 && query.page > lastPage) {
+      setQuery({ ...query, page: lastPage })
+    }
+    // Runs when the page result changes; the query is read from it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  useEffect(() => {
-    if (!presetPending.current || searchText(filters) !== presetWords) return
-    presetPending.current = false
-    setSearchParams(
-      (previous) => {
-        previous.delete('q')
-        return previous
-      },
-      { replace: true },
-    )
-  }, [filters, presetWords, setSearchParams])
+  }, [data, isFetching, lastPage])
+
+  const handleChange: TableProps<ClientListRow>['onChange'] = (
+    pagination,
+    _filters,
+    sorter,
+    extra,
+  ) => {
+    if (extra.action === 'sort') {
+      const single = Array.isArray(sorter) ? sorter[0] : sorter
+      if (single?.order && isSortKey(single.columnKey)) {
+        setQuery({
+          ...query,
+          sortBy: single.columnKey,
+          sortDir: single.order === 'ascend' ? 'asc' : 'desc',
+          page: 1,
+        })
+      } else {
+        // Sorting was cleared: back to the default order.
+        setQuery({
+          ...query,
+          sortBy: DEFAULT_CLIENT_QUERY.sortBy,
+          sortDir: DEFAULT_CLIENT_QUERY.sortDir,
+          page: 1,
+        })
+      }
+      return
+    }
+    setQuery({
+      ...query,
+      page: pagination.current ?? 1,
+      pageSize: pagination.pageSize ?? DEFAULT_CLIENT_QUERY.pageSize,
+    })
+  }
+
+  const applySearch = (text: string) => {
+    setQuery({ ...query, search: text.trim(), page: 1 })
+  }
+
+  const sortOrderFor = (key: ClientSortKey): 'ascend' | 'descend' | null =>
+    query.sortBy === key ? (query.sortDir === 'asc' ? 'ascend' : 'descend') : null
+
+  // With a search on, an empty table says what it searched for and offers to clear it.
+  const hasFilters = query.search.trim() !== '' || query.companyIds.length > 0
+  const tableLocale = hasFilters
+    ? {
+        emptyText: (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              query.search.trim() === ''
+                ? 'No clients match these companies'
+                : `No clients match "${query.search.trim()}"`
+            }
+          >
+            <Button
+              onClick={() => {
+                setQuery({ ...query, search: '', companyIds: [], page: 1 })
+              }}
+            >
+              Clear filters
+            </Button>
+          </Empty>
+        ),
+      }
+    : undefined
 
   return (
     <List>
-      <SearchBar formProps={searchFormProps} filters={filters} placeholder="Search clients" />
-      <Table {...tableProps} size="small" rowKey="id">
-        <Table.Column<ClientListRow> dataIndex="name" title="Name" sorter />
-        <Table.Column<ClientListRow>
-          title="Company"
-          render={(_, record) => <CompanyTag company={record.companies} />}
-        />
-        <Table.Column<ClientListRow>
-          title="Properties"
-          render={(_, record) => (
-            <ClientPropertyAddresses
-              properties={properties.filter((property) => property.client_id === record.id)}
-              isLoaded={propertiesLoaded}
+      <div ref={rootRef}>
+        <Flex gap={8} wrap style={{ marginBottom: 16 }}>
+          <Input
+            allowClear
+            aria-label="Search clients or contacts"
+            placeholder="Search clients or contacts"
+            value={searchText}
+            onChange={(event) => {
+              setSearchText(event.target.value)
+              // Emptying the box (the clear button or backspace) shows every client again without Enter.
+              if (event.target.value === '') applySearch('')
+            }}
+            onPressEnter={() => {
+              applySearch(searchText)
+            }}
+            style={{ width: 320 }}
+          />
+          <Select
+            aria-label="Company"
+            mode="multiple"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            maxTagCount="responsive"
+            placeholder="Any company"
+            style={{ minWidth: 240 }}
+            options={companyOptions}
+            value={query.companyIds}
+            onChange={(companyIds: string[]) => {
+              setQuery({ ...query, companyIds, page: 1 })
+            }}
+          />
+        </Flex>
+        {error ? (
+          <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
+        ) : null}
+        <div ref={tableRef}>
+          <Table<ClientListRow>
+            size="small"
+            rowKey="id"
+            scroll={{ x: 'max-content', y: tableHeight }}
+            dataSource={rows}
+            loading={isFetching}
+            onChange={handleChange}
+            locale={tableLocale}
+            pagination={{
+              current: query.page,
+              pageSize: query.pageSize,
+              total,
+              showSizeChanger: true,
+              pageSizeOptions: [...CLIENT_PAGE_SIZES],
+            }}
+          >
+            <Table.Column<ClientListRow>
+              key="name"
+              dataIndex="name"
+              title="Name"
+              sorter
+              sortOrder={sortOrderFor('name')}
             />
-          )}
-        />
-        <Table.Column<ClientListRow>
-          title="Preferred cleaners"
-          render={(_, record) => (
-            <PreferredCleanerTags
-              cleaners={record.preferred_cleaners.flatMap((link) =>
-                link.cleaners ? [link.cleaners] : [],
+            <Table.Column<ClientListRow>
+              key="company"
+              title="Company"
+              sorter
+              sortOrder={sortOrderFor('company')}
+              render={(_, record) => <CompanyTag company={record.companies} />}
+            />
+            <Table.Column<ClientListRow>
+              key="contact"
+              title="Contact"
+              render={(_, record) => (
+                <ClientContactDetails clientName={record.name} contacts={record.contacts} />
               )}
             />
-          )}
-        />
-        <Table.Column<ClientListRow>
-          title="Actions"
-          render={(_, record) => (
-            <Space>
-              <EditButton hideText size="small" recordItemId={record.id} />
-              <DeleteClientButton clientId={record.id} />
-            </Space>
-          )}
-        />
-      </Table>
+            <Table.Column<ClientListRow>
+              key="properties"
+              title="Properties"
+              render={(_, record) => (
+                <ClientPropertyAddresses
+                  properties={properties.filter((property) => property.client_id === record.id)}
+                  isLoaded={propertiesLoaded}
+                />
+              )}
+            />
+            <Table.Column<ClientListRow>
+              key="preferred_cleaners"
+              title="Preferred cleaners"
+              render={(_, record) => (
+                <PreferredCleanerTags
+                  cleaners={record.preferred_cleaners.flatMap((link) =>
+                    link.cleaners ? [link.cleaners] : [],
+                  )}
+                />
+              )}
+            />
+            <Table.Column<ClientListRow>
+              key="actions"
+              title="Actions"
+              render={(_, record) => (
+                <Space>
+                  <EditButton hideText size="small" recordItemId={record.id} />
+                  <DeleteClientButton clientId={record.id} />
+                </Space>
+              )}
+            />
+          </Table>
+        </div>
+      </div>
     </List>
   )
 }

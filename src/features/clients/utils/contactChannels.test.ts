@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankChannelsToNull } from '@/features/contacts/utils/contactChannels'
+import { blankChannelsToNull } from '@/features/clients/utils/contactChannels'
 
 describe('blankChannelsToNull', () => {
   it('trims a value and keeps the other fields', () => {
