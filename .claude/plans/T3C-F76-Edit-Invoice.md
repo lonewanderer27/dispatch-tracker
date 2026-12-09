@@ -2,6 +2,10 @@
 
 > **For the implementer.** Follow the steps in order. Run every gate and compare with "Expect". If the code does not match a Fact, or a gate does not match its Expect, **stop and report**; do not fix it yourself. Do not `git add -A`, commit or push unless asked. Every file below is given in full and every edit as an exact find and replace: copy them byte for byte. The code was run when this plan was written (lint, typecheck, vitest and prettier, see Facts); it was not run against a database or in a browser, so the manual check in the last step is its first real run. This plan needs T3C-B73, T3C-F74 and T3C-F75 merged.
 
+> **Later changes (2026-12-09).** The form loads and saves `terms_and_conditions` as well as `notes`,
+> and the draft preview reads `Invoice #` (the saved number still comes through `invoice_number`).
+> Current source: `src/features/invoices/`; the code below is the original plan.
+
 ## User story
 
 As an Admin, I want to correct a draft invoice in the same two-pane form I created it in, without overwriting someone else's newer change, so that a draft can be finished before it is sent.
@@ -70,7 +74,7 @@ Outside the feature: F74 edits `src/app/features.ts`, `src/app/providers/accessC
 - `fetchInvoice` and `useInvoice` serve the View page too (T3C-F78): the select already embeds the lines, the style, the issuer, the billed company and the client.
 - A non-draft redirects with `<Navigate replace>` to `/invoices/show/<id>` and a `message.info` notice. A conflict (`40001`) shows the database message in the form (T3C-F75) and does not reload the form, so the user keeps what they typed and can copy it before reloading.
 - "Creation date unchanged": there is no `created_at`; the invoice number (which carries the first save's date) never changes. The invoice date stays editable on a draft.
-- The preview of a draft reads "Assigned on save" as its number, because `render-invoice { draft }` takes no number (T3C-B73 contract); the page title shows the real number.
+- The preview of a draft reads "Invoice #" as its number, because `render-invoice { draft }` takes no number (T3C-B73 contract); the page title shows the real number.
 - `InvoiceNotFound` is a component (not a page) so the View page reuses it.
 
 ## Out of scope

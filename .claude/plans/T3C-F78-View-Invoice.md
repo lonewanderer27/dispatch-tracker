@@ -2,6 +2,12 @@
 
 > **For the implementer.** Follow the steps in order. Run every gate and compare with "Expect". If the code does not match a Fact, or a gate does not match its Expect, **stop and report**; do not fix it yourself. Do not `git add -A`, commit or push unless asked. Every file below is given in full and every edit as an exact find and replace: copy them byte for byte. The code was run when this plan was written (lint, typecheck, vitest and prettier, see Facts); it was not run against a database or in a browser, so the manual check in the last step is its first real run. This plan needs T3C-B73 and T3C-F74 to T3C-F77 merged.
 
+> **Later changes (2026-12-09).** The page shows **Terms and conditions** under Total, using the
+> invoice's own text or `DEFAULT_INVOICE_TERMS` when it has none; the printed page uses
+> `{{invoice_title}}` (the number, or `Invoice #` for a draft). The Done-job **Invoice** action and its
+> `invoiceCreateUrl` prefill are described in `docs/architecture/0022-Invoices.md`. Current source:
+> `src/features/invoices/`; the code below is the original plan.
+
 ## User story
 
 As anyone on the team, I want to open an invoice and see it exactly as it was issued, print it or save it as a PDF, and (as an Admin) change its status from there, so that one page answers "what did we bill and is it paid".

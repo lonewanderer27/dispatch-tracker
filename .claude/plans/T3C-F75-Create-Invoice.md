@@ -2,6 +2,15 @@
 
 > **For the implementer.** Follow the steps in order. Run every gate and compare with "Expect". If the code does not match a Fact, or a gate does not match its Expect, **stop and report**; do not fix it yourself. Do not `git add -A`, commit or push unless asked. Every file below is given in full and every edit as an exact find and replace: copy them byte for byte. The code was run when this plan was written (lint, typecheck, vitest and prettier, see Facts); it was not run against a database or in a browser, so the manual check in the last step is its first real run. This plan needs T3C-B73 and T3C-F74 merged.
 
+> **Later changes (2026-12-09).** The form now starts a new invoice with `DEFAULT_INVOICE_NOTES`
+> (closing line, business and licence numbers) and `DEFAULT_INVOICE_TERMS` ("Please make the payment by
+> the due date."), shown as two text areas on one row. A Done cleaning job's **Invoice** action opens
+> Create with the issuing company, client and one line in the URL; `invoicePrefill` turns them into the
+> initial values while keeping the defaults (`src/shared/invoice-prefill/`,
+> `src/features/invoices/utils/invoicePrefill.ts`). The preview titles a draft `Invoice #`. Current
+> source: `src/features/invoices/` and
+> `docs/architecture/0022-Invoices.md`; the code below is the original plan.
+
 ## User story
 
 As an Admin, I want to write an invoice for a client or a subcontractor company while I see exactly how it will look, and save it as a draft or save it and print it to PDF, so that invoicing takes one screen and the printed invoice is the one I saw.
@@ -17,7 +26,7 @@ As an Admin, I want to write an invoice for a client or a subcontractor company 
 **Preview**
 
 4. The right pane shows the invoice as `render-invoice` makes it from the form (`{ draft }`), in a sandboxed frame, about 400 ms after typing stops. The lines that are not complete yet are left out of the preview. Until there is a bill-to and one complete line it says "Pick who is billed and fill in a line to see the invoice."
-5. While a new preview loads, the last one stays with a spinner. A refusal shows the function's message above it (for example "The issuing company has no GST rate set"). The number reads "Assigned on save".
+5. While a new preview loads, the last one stays with a spinner. A refusal shows the function's message above it (for example "The issuing company has no GST rate set"). The number reads "Invoice #".
 
 **Saving**
 
@@ -2378,7 +2387,7 @@ pnpm exec prettier --check src/features/invoices src/shared/company src/features
 Then with the local stack (`pnpm db:start`, `supabase functions serve` as in T3C-B73, and `pnpm dev`), signed in as `admin@example.com`:
 
 - Invoices, Create: Issued by is The Tidy Team with its address, invoice email and GST rate (`10%` in the seed); Style lists the seeded styles (four once T3C-F79 is merged).
-- Pick a client, type a line: the preview appears within about half a second, with "Assigned on save" as the number and the totals the database computed.
+- Pick a client, type a line: the preview appears within about half a second, with "Invoice #" as the number and the totals the database computed.
 - Pick Maids in Pink as the issuer (no invoice email and no GST rate in the seed): the warning names both and both buttons are disabled. Pick The Tidy Team again.
 - Click a sidebar link after typing: the browser asks before leaving. Cancel.
 - "Save as draft": "Draft saved", the list shows the draft with a number like `TT-20261209-01`.
