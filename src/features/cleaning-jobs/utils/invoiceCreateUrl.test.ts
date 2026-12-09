@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
+import type { CleaningJobListRow } from '@/types/db'
+
+const COMPANY = 'b0000000-0000-0000-0000-000000000001'
+const CLIENT = 'e1000000-0000-0000-0000-000000000004'
+
+function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
+  return {
+    id: 'j1',
+    schedule: '2026-12-01T09:00:00+00:00',
+    rate: 150,
+    pets: '',
+    description: '6 hr deep clean: oven',
+    status_id: '10000000-0000-0000-0000-000000000004',
+    company_id: COMPANY,
+    status_name: 'Done',
+    client_id: CLIENT,
+    client_name: 'Xavier Ashby',
+    company_name: 'The Tidy Team',
+    company_color: 'geekblue',
+    status_color: 'green',
+    address: '',
+    contact_no: null,
+    whatsapp: null,
+    messenger_link: null,
+    cleaners: [],
+    cleaning_types: [
+      { id: 'ct-deep', name: 'Deep', color: 'purple' },
+      { id: 'ct-move', name: 'Move-Out', color: 'orange' },
+    ],
+    feedbacks: [],
+    avg_rating: null,
+    total_count: 1,
+    ...overrides,
+  }
+}
+
+describe('invoiceCreateUrl', () => {
+  it('prefills the issuer, client, line description and rate', () => {
+    expect(invoiceCreateUrl(job())).toBe(
+      `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
+        '&description=6+hr+deep+clean%3A+oven&amount=150',
+    )
+  })
+
+  it('names the cleaning types when the job has no notes', () => {
+    expect(invoiceCreateUrl(job({ description: '' }))).toContain('description=Deep%2C+Move-Out')
+  })
+})

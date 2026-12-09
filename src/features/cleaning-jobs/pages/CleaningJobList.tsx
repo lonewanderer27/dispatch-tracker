@@ -6,7 +6,7 @@ import {
   type HTMLAttributes,
   type ReactElement,
 } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   closestCenter,
   DndContext,
@@ -16,7 +16,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
-import { PlusOutlined } from '@ant-design/icons'
+import { FileTextOutlined, PlusOutlined } from '@ant-design/icons'
 import { EditButton, List, ShowButton } from '@refinedev/antd'
 import { useCan, useList } from '@refinedev/core'
 import { Alert, Button, Empty, Rate, Space, Table, Tag, Typography, type TableProps } from 'antd'
@@ -52,6 +52,7 @@ import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
 import { ContactMethods } from '@/shared/contact/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
+import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
@@ -62,6 +63,8 @@ const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' 
 const TABLE_CHROME_PX = 170
 /** The table never gets shorter than this, however small the window is. */
 const MIN_TABLE_PX = 240
+/** A finished job offers Invoice in place of Edit. The name is the status reference data's. */
+const DONE_STATUS_NAME = 'Done'
 const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'schedule',
   'client',
@@ -85,6 +88,7 @@ function isSortKey(key: unknown): key is CleaningJobSortKey {
 
 export function CleaningJobList() {
   const { timeZone, isLoaded } = usePreferredTimeZone()
+  const navigate = useNavigate()
   // The filters, sort and page live in the URL (T3C-F38), so refresh, Back and shared links work.
   const [query, setQuery] = useCleaningJobUrlQuery()
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
@@ -93,6 +97,8 @@ export function CleaningJobList() {
   // Only a user who may edit jobs gets the status dropdown; everyone else sees the colour tag.
   const { data: canEdit } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
   const { data: canCreateFeedback } = useCan({ resource: 'cleaning_feedbacks', action: 'create' })
+  // Only a user who may create invoices gets the Invoice action on a Done job.
+  const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
   const { result: cleanerRows } = useList<Cleaner>({
     resource: 'cleaners',
     pagination: { mode: 'off' },
@@ -550,7 +556,23 @@ export function CleaningJobList() {
           render={(_, record) => (
             <Space size="small">
               <ShowButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
-              <EditButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
+              {record.status_name === DONE_STATUS_NAME && canCreateInvoice?.can === true ? (
+                // A finished job is invoiced instead of edited; the link prefills the invoice form.
+                <Button
+                  size="small"
+                  icon={<FileTextOutlined />}
+                  title="Create invoice"
+                  aria-label={`Create invoice for ${record.client_name}`}
+                  onClick={() => void navigate(invoiceCreateUrl(record))}
+                />
+              ) : (
+                <EditButton
+                  hideText
+                  size="small"
+                  resource="cleaning_jobs"
+                  recordItemId={record.id}
+                />
+              )}
             </Space>
           )}
         />
@@ -558,9 +580,11 @@ export function CleaningJobList() {
     }
   }, [
     canCreateFeedback?.can,
+    canCreateInvoice?.can,
     canEdit?.can,
     cleanerChoices,
     cleaningTypes,
+    navigate,
     preferredPairs,
     query.sortBy,
     query.sortDir,

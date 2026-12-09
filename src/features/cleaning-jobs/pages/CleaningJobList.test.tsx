@@ -155,12 +155,19 @@ function LocationProbe() {
   return <output data-testid="search">{useLocation().search}</output>
 }
 
+/** Shows the current path and query so a test can read where a click went. */
+function PathProbe() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="path">{`${pathname}${search}`}</output>
+}
+
 /** The list inside a router, opened at `url`. The list reads its query from the URL. */
 function renderList(url = '/cleaning-jobs') {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <CleaningJobList />
       <LocationProbe />
+      <PathProbe />
     </MemoryRouter>,
   )
 }
@@ -670,5 +677,46 @@ describe('CleaningJobList client link', () => {
     renderList()
     const link = screen.getByRole('link', { name: 'Xavier Ashby' })
     expect(link).toHaveAttribute('href', '/clients?q=Xavier%20Ashby')
+  })
+})
+
+describe('CleaningJobList invoice action', () => {
+  const COMPANY = 'b0000000-0000-0000-0000-000000000001'
+  const CLIENT = 'e1000000-0000-0000-0000-000000000004'
+
+  it('replaces Edit with Invoice on a Done job and opens Create invoice prefilled', async () => {
+    statusMock.canEdit = true
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [job({ status_name: 'Done', company_id: COMPANY, client_id: CLIENT })],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    const button = screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' })
+    expect(button).toHaveAttribute('title', 'Create invoice')
+    await userEvent.click(button)
+    expect(screen.getByTestId('path')).toHaveTextContent(
+      `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
+        '&description=6+hr+deep+clean%3A+oven&amount=150',
+    )
+  })
+
+  it('keeps Edit on a job that is not Done', () => {
+    statusMock.canEdit = true
+    renderList()
+    expect(screen.queryByRole('button', { name: /Create invoice/ })).toBeNull()
+  })
+
+  it('keeps Edit on a Done job for a user who may not create invoices', () => {
+    useCleaningJobs.mockReturnValue({
+      data: { rows: [job({ status_name: 'Done' })], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    expect(screen.queryByRole('button', { name: /Create invoice/ })).toBeNull()
   })
 })
