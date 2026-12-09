@@ -3,6 +3,7 @@ import { Show } from '@refinedev/antd'
 import { App, Button, Col, Descriptions, Row, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { BillToKind } from '@/features/invoices/components/BillToKind'
 import { BillToName } from '@/features/invoices/components/BillToName'
 import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
 import { InvoiceFrame } from '@/features/invoices/components/InvoiceFrame'
@@ -83,10 +84,10 @@ export function InvoiceShow() {
                   <InvoiceStatusTag statusId={invoice.invoice_status_id} />
                 </Descriptions.Item>
                 <Descriptions.Item label="Bill to">
-                  <BillToName
-                    name={invoice.clients?.name ?? invoice.bill_to_company?.name}
-                    kind={invoice.client_id ? 'client' : 'company'}
-                  />
+                  <BillToName name={invoice.clients?.name ?? invoice.bill_to_company?.name} />
+                </Descriptions.Item>
+                <Descriptions.Item label="Client type">
+                  <BillToKind kind={invoice.client_id ? 'client' : 'company'} />
                 </Descriptions.Item>
                 <Descriptions.Item label="Issued by">
                   {invoice.issuer?.name ?? '-'}

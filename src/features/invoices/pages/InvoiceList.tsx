@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { List } from '@refinedev/antd'
 import { Alert, Button, Empty, Flex, Input, Select, Switch, Table, type TableProps } from 'antd'
 import type { InvoiceListRow } from '@/features/invoices/api/fetchInvoices'
+import { BillToKind } from '@/features/invoices/components/BillToKind'
 import { BillToName } from '@/features/invoices/components/BillToName'
 import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
 import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTag'
@@ -185,11 +186,13 @@ export function InvoiceList() {
           title="Client"
           sorter
           sortOrder={sortOrderFor('client')}
+          render={(_, record) => <BillToName name={record.bill_to_name} />}
+        />
+        <Table.Column<InvoiceListRow>
+          key="clientType"
+          title="Client Type"
           render={(_, record) => (
-            <BillToName
-              name={record.bill_to_name}
-              kind={record.bill_to_kind === 'client' ? 'client' : 'company'}
-            />
+            <BillToKind kind={record.bill_to_kind === 'client' ? 'client' : 'company'} />
           )}
         />
         <Table.Column<InvoiceListRow>
