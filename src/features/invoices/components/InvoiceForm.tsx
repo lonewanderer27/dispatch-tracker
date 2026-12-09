@@ -332,16 +332,6 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
               />
             </Form.Item>
           )}
-          {billToKind === 'client' && billedClientId && clientDetailsMissing ? (
-            <Button
-              type="link"
-              icon={<EditOutlined />}
-              style={{ paddingLeft: 0, marginBottom: 16 }}
-              onClick={() => void navigate(`/clients/edit/${billedClientId}`)}
-            >
-              Update client details here
-            </Button>
-          ) : null}
           {billToKind === 'client' && billedClientId && clientJob.isSuccess ? (
             <Descriptions
               size="small"
@@ -356,16 +346,6 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
                 {clientJobContactNo?.trim() ? clientJobContactNo : 'Not set'}
               </Descriptions.Item>
             </Descriptions>
-          ) : null}
-          {billToKind === 'company' && billToCompanyId && companyDetailsMissing ? (
-            <Button
-              type="link"
-              icon={<EditOutlined />}
-              style={{ paddingLeft: 0, marginBottom: 16 }}
-              onClick={() => void navigate(`/companies/edit/${billToCompanyId}`)}
-            >
-              Update company details here
-            </Button>
           ) : null}
           {billToKind === 'company' && billToCompanyId ? (
             <Descriptions
@@ -384,6 +364,27 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
                 {billToContactNo?.trim() ? billToContactNo : 'Not set'}
               </Descriptions.Item>
             </Descriptions>
+          ) : null}
+
+          {billToKind === 'client' && billedClientId && clientDetailsMissing ? (
+            <Button
+              type="link"
+              icon={<EditOutlined />}
+              style={{ paddingLeft: 0, marginBottom: 16 }}
+              onClick={() => void navigate(`/clients/edit/${billedClientId}`)}
+            >
+              Update client details here
+            </Button>
+          ) : null}
+          {billToKind === 'company' && billToCompanyId && companyDetailsMissing ? (
+            <Button
+              type="link"
+              icon={<EditOutlined />}
+              style={{ paddingLeft: 0, marginBottom: 16 }}
+              onClick={() => void navigate(`/companies/edit/${billToCompanyId}`)}
+            >
+              Update company details here
+            </Button>
           ) : null}
 
           <Form.Item
