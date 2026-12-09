@@ -37,17 +37,21 @@ The template is [Mustache](https://mustache.github.io/mustache.5.html) text, fil
 | `{{date_today}}`                                                     | the invoice date                                                                                       |
 | `{{due_date}}`                                                       | the due date, empty when there is none                                                                 |
 | `{{client_full_name}}`                                               | who is billed: the client's name or the company's name                                                 |
-| `{{bill_to_address}}`                                                | the billed company's address on one line; empty for a client                                           |
+| `{{bill_to_address}}`                                                | older name of `billing_address`                                                                        |
 | `{{subtotal}}`, `{{gst_percent}}`, `{{gst_amount}}`, `{{total_due}}` | the amounts the database computed (`price_invoice_lines`); `gst_percent` is for example `5`            |
 | `{{invoice_email}}`                                                  | `company_billing_details.invoice_email`, where payment is sent                                         |
 | `{{company_contact_no}}`                                             | the issuing company's contact number (`companies.contact_no`), empty when not set                      |
-| `{{bill_to_email}}`                                                  | the billed company's invoice email (`company_billing_details.invoice_email`); empty for a client       |
-| `{{bill_to_contact_no}}`                                             | the billed company's contact number (`companies.contact_no`); empty for a client                       |
+| `{{billing_name}}`                                                   | the billed party's name (same as `client_full_name`): the client's or the company's                    |
+| `{{billing_address}}`                                                | the billed party's address on one line (same as `bill_to_address`); see below                          |
+| `{{billing_email}}`                                                  | a billed company's invoice email (`company_billing_details.invoice_email`); empty for a client         |
+| `{{billing_contact_no}}`                                             | the billed contact number; see below, empty when none                                                  |
 | `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                      |
 | `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}`  |
 | `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                         |
 | `{{#paid}} … {{/paid}}`                                              | shown only when the invoice is paid, with `{{paid_on}}`, `{{payment_method}}`, `{{payment_reference}}` |
 | `{{#voided}} … {{/voided}}`                                          | shown only when the invoice is void                                                                    |
+
+The `billing_*` placeholders are the same for a company or a client, so one template bills either. A billed company gives its billing address, invoice email and `companies.contact_no`. A billed client gives the property address and the contact's number (`contacts.contact_no`) of a cleaning job: the invoice's own job when it has one, else the client's most recent job (latest `schedule`). A client has no email, so `billing_email` is empty. With no job, the address and contact number are empty. Wrap every optional line in a section (`{{#billing_email}}<p>{{billing_email}}</p>{{/billing_email}}`) so an empty value leaves no gap. The older `client_full_name`, `bill_to_address` and `invoice_email` (the issuer's payment email) keep working.
 
 Older pages (the other companies' seeded templates) also use `{{line_items}}` (the lines as multi-line text, one `description: amount` per line), `{{property_address}}` and `{{service_date}}`. The function still fills `line_items`; the other two are empty, because an invoice is no longer tied to one cleaning job.
 
