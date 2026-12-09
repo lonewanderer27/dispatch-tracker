@@ -102,7 +102,7 @@ Deno.test('a draft renders with the database prices and the variant template', a
         postal_code: 'T2P',
         country_code: 'CA',
       },
-      companies: { name: 'The Tidy Team' },
+      companies: { name: 'The Tidy Team', contact_no: '403-555-0100' },
       clients: { name: 'Ellen Park' },
     },
     {
@@ -202,4 +202,66 @@ Deno.test('a draft with no template for the variant gives 404', async () => {
     fakeDb({}, { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] }),
   )
   assertEquals(res.status, 404)
+})
+
+Deno.test('a draft billed to a company fills its email and contact number', async () => {
+  const db = fakeDb(
+    {
+      invoice_templates: {
+        template:
+          '{{company_contact_no}}|{{bill_to_email}}|{{bill_to_contact_no}}|{{client_full_name}}',
+      },
+      company_billing_details: {
+        invoice_email: 'ap@thc.test',
+        address_line_1: null,
+        address_line_2: null,
+        city: null,
+        province_state: null,
+        postal_code: null,
+        country_code: null,
+      },
+      companies: { name: 'Total Home Care', contact_no: '780-555-0199' },
+    },
+    { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
+  )
+  const res = await handler(
+    post({
+      draft: {
+        issued_by_company_id: ISSUER,
+        client_id: null,
+        bill_to_company_id: '00000000-0000-0000-0000-0000000000b1',
+        variant: 'classic',
+        invoice_date: '2026-12-01',
+        lines: [],
+      },
+    }),
+    db,
+  )
+  assertEquals(res.status, 200)
+  assertEquals((await res.json()).html, '780-555-0199|ap@thc.test|780-555-0199|Total Home Care')
+})
+
+Deno.test('a draft billed to a client leaves the bill-to contact placeholders empty', async () => {
+  const db = fakeDb(
+    {
+      invoice_templates: { template: '[{{bill_to_email}}][{{bill_to_contact_no}}]' },
+      company_billing_details: { invoice_email: 'b@t.test' },
+      companies: { name: 'The Tidy Team', contact_no: '403-555-0100' },
+      clients: { name: 'Ellen Park' },
+    },
+    { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
+  )
+  const res = await handler(
+    post({
+      draft: {
+        issued_by_company_id: ISSUER,
+        client_id: CLIENT,
+        variant: 'classic',
+        invoice_date: '2026-12-01',
+        lines: [],
+      },
+    }),
+    db,
+  )
+  assertEquals((await res.json()).html, '[][]')
 })

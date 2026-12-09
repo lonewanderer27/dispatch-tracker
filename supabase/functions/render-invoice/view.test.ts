@@ -21,6 +21,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
     issuer: {
       name: 'The Tidy Team',
       invoiceEmail: 'billing@tidyteam.test',
+      contactNo: '403-555-0100',
       address: {
         address_line_1: '1 Main St',
         address_line_2: null,
@@ -30,7 +31,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
         country_code: 'CA',
       },
     },
-    billTo: { name: 'Ellen Park', address: null },
+    billTo: { name: 'Ellen Park', address: null, email: null, contactNo: null },
     gstPercent: 5,
     subtotal: 250.5,
     gstAmount: 12.53,
@@ -74,6 +75,41 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals(view.paid, false)
   assertEquals(view.voided, false)
   assertEquals((view.lines as unknown[]).length, 2)
+})
+
+Deno.test('buildView fills the contact placeholders and leaves them empty when not set', () => {
+  const company = buildView(
+    input({
+      billTo: {
+        name: 'Total Home Care',
+        address: null,
+        email: 'ap@thc.test',
+        contactNo: '780-555-0199',
+      },
+    }),
+  )
+  assertEquals(company.company_contact_no, '403-555-0100')
+  assertEquals(company.bill_to_email, 'ap@thc.test')
+  assertEquals(company.bill_to_contact_no, '780-555-0199')
+  const client = buildView(input({ issuer: { ...input().issuer, contactNo: null } }))
+  assertEquals(client.company_contact_no, '')
+  assertEquals(client.bill_to_email, '')
+  assertEquals(client.bill_to_contact_no, '')
+})
+
+Deno.test('renderInvoice shows the contact sections only when set', () => {
+  const template =
+    '{{#company_contact_no}}[C:{{company_contact_no}}]{{/company_contact_no}}{{#bill_to_email}}[E:{{bill_to_email}}]{{/bill_to_email}}{{#bill_to_contact_no}}[T:{{bill_to_contact_no}}]{{/bill_to_contact_no}}'
+  assertEquals(renderInvoice(template, input()), '[C:403-555-0100]')
+  assertEquals(
+    renderInvoice(
+      template,
+      input({
+        billTo: { name: 'THC', address: null, email: 'ap@thc.test', contactNo: '780-555-0199' },
+      }),
+    ),
+    '[C:403-555-0100][E:ap@thc.test][T:780-555-0199]',
+  )
 })
 
 Deno.test('buildView shows a placeholder number for an unsaved draft', () => {

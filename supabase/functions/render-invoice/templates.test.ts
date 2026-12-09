@@ -32,6 +32,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
     issuer: {
       name: 'The Tidy Team',
       invoiceEmail: 'billing@tidyteam.example',
+      contactNo: null,
       address: {
         address_line_1: '1 Main St',
         address_line_2: null,
@@ -41,7 +42,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
         country_code: 'CA',
       },
     },
-    billTo: { name: 'Alex Client', address: null },
+    billTo: { name: 'Alex Client', address: null, email: null, contactNo: null },
     gstPercent: 5,
     subtotal: 120,
     gstAmount: 6,
@@ -66,6 +67,8 @@ const FULL: Partial<RenderInput> = {
       postal_code: 'T5J 0K1',
       country_code: 'CA',
     },
+    email: 'accounts@thc.example',
+    contactNo: '780-555-0199',
   },
   lines: makeLines(8),
   paid: { paidOn: '2026-12-02', method: 'Bank transfer', reference: 'EFT-0001' },
@@ -95,6 +98,8 @@ for (const variant of VARIANTS) {
     }
     assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
     assertStringIncludes(shown, 'Please send your payment to billing@tidyteam.example .')
+    assert(!shown.includes('780-555'), 'a client bill-to shows a contact number')
+    assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
   })
 
   Deno.test(`${variant}: a paid invoice with notes, a due date and a company bill-to`, async () => {
@@ -102,6 +107,8 @@ for (const variant of VARIANTS) {
     assert(!html.includes('{{') && !html.includes('}}'), 'a placeholder is left')
     assertEquals(rowCount(html), 8)
     const shown = text(html)
+    assertStringIncludes(shown, 'accounts@thc.example')
+    assertStringIncludes(shown, '780-555-0199')
     assertStringIncludes(shown, 'Gate code 1234.')
     assertStringIncludes(shown, 'Due date: December 15, 2026')
     assertStringIncludes(shown, '200 Second Ave, Unit 4, Edmonton, AB, T5J 0K1, CA')
@@ -157,6 +164,16 @@ for (const variant of VARIANTS) {
       assert(!url.includes(':') && !url.startsWith('/'), `${url} is not a file of the folder`)
     }
     assertStringIncludes(page, '<base href="{{assets_url}}/" />')
+  })
+}
+
+for (const variant of VARIANTS) {
+  Deno.test(`${variant}: the issuer contact number shows only when set`, async () => {
+    const page = await readPage(variant)
+    const base = input()
+    assert(!text(renderInvoice(page, base)).includes('403-555-0100'))
+    const withNo = input({ issuer: { ...base.issuer, contactNo: '403-555-0100' } })
+    assertStringIncludes(text(renderInvoice(page, withNo)), '403-555-0100')
   })
 }
 
