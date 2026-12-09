@@ -1,5 +1,6 @@
--- 0078_invoices_billing: invoices billed to a client or a company, with lines, totals, payment and a
--- number (T3C-B73). Also adds the style (variant) of an invoice template.
+-- 0078_invoices_billing: invoices billed to a client or a company, with lines, totals, payment, a
+-- number, notes and terms and conditions (T3C-B73). Also adds the style (variant) of an invoice
+-- template.
 --
 -- Status ids are the fixed ids from 20_invoice_statuses.sql:
 --   ...0001 Draft, ...0002 Sent, ...0003 Paid, ...0004 Void.
@@ -24,6 +25,7 @@ alter table public.invoices
   add column invoice_date        date not null default current_date,
   add column due_date            date,
   add column notes               text,
+  add column terms_and_conditions text,
   add column void_reason         text,
   add column gst_percent         numeric(5, 2)  not null default 0 check (gst_percent between 0 and 100),
   add column subtotal            numeric(12, 2) not null default 0 check (subtotal >= 0),
@@ -349,7 +351,8 @@ begin
 end;
 $$;
 
--- Creates a draft invoice (p_invoice_id null) or replaces a draft's fields and lines. The number is made
+-- Creates a draft invoice (p_invoice_id null) or replaces a draft's fields (dates, notes, terms and
+-- conditions) and lines. The number is made
 -- on the first save: PREFIX-YYYYMMDD-NN. An update changes the draft only while its updated_at is still
 -- p_expected_updated_at, so a stale screen cannot overwrite a newer save (0019): that raises 40001.
 -- Exactly one of p_client_id and p_bill_to_company_id is set. Returns the invoice id.
@@ -363,7 +366,8 @@ create function public.save_invoice(
   p_invoice_date        date,
   p_due_date            date,
   p_notes               text,
-  p_lines               jsonb
+  p_lines               jsonb,
+  p_terms_and_conditions text default null
 )
 returns uuid
 language plpgsql
@@ -397,10 +401,11 @@ begin
 
     insert into public.invoices (
       issued_by_company_id, client_id, bill_to_company_id, invoice_template_id, invoice_number,
-      invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total
+      invoice_date, due_date, notes, terms_and_conditions, gst_percent, subtotal, gst_amount, total
     ) values (
       p_issued_by_company_id, p_client_id, p_bill_to_company_id, p_invoice_template_id, v_number,
       p_invoice_date, p_due_date, nullif(trim(p_notes), ''),
+      nullif(trim(p_terms_and_conditions), ''),
       (v_priced ->> 'gst_percent')::numeric, (v_priced ->> 'subtotal')::numeric,
       (v_priced ->> 'gst_amount')::numeric, (v_priced ->> 'total')::numeric
     )
@@ -414,6 +419,7 @@ begin
            invoice_date = p_invoice_date,
            due_date = p_due_date,
            notes = nullif(trim(p_notes), ''),
+           terms_and_conditions = nullif(trim(p_terms_and_conditions), ''),
            gst_percent = (v_priced ->> 'gst_percent')::numeric,
            subtotal = (v_priced ->> 'subtotal')::numeric,
            gst_amount = (v_priced ->> 'gst_amount')::numeric,
@@ -677,8 +683,8 @@ grant  execute on function public.invoice_number_prefix(uuid) to authenticated;
 revoke execute on function public.price_invoice_lines(jsonb, uuid) from public, anon;
 grant  execute on function public.price_invoice_lines(jsonb, uuid) to authenticated;
 
-revoke execute on function public.save_invoice(uuid, timestamptz, uuid, uuid, uuid, uuid, date, date, text, jsonb) from public, anon;
-grant  execute on function public.save_invoice(uuid, timestamptz, uuid, uuid, uuid, uuid, date, date, text, jsonb) to authenticated;
+revoke execute on function public.save_invoice(uuid, timestamptz, uuid, uuid, uuid, uuid, date, date, text, jsonb, text) from public, anon;
+grant  execute on function public.save_invoice(uuid, timestamptz, uuid, uuid, uuid, uuid, date, date, text, jsonb, text) to authenticated;
 
 revoke execute on function public.issue_invoice(uuid) from public, anon;
 grant  execute on function public.issue_invoice(uuid) to authenticated;

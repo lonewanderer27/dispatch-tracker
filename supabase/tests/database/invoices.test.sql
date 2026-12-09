@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(89);
+select plan(90);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -145,8 +145,13 @@ select is(
 -- save_invoice creates a draft invoice with its lines, number and totals.
 select lives_ok(
   $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'c8000000-0000-0000-0000-000000000001', '2026-12-01', '2026-12-15', ' First note ',
-      '[{"description": "Clean", "quantity": 2, "unit_price": 100}, {"description": "Extra", "quantity": 1, "unit_price": 50.5}]'::jsonb)$$,
+      '[{"description": "Clean", "quantity": 2, "unit_price": 100}, {"description": "Extra", "quantity": 1, "unit_price": 50.5}]'::jsonb, ' First terms ')$$,
   'an Admin can create an invoice with save_invoice'
+);
+select is(
+  (select terms_and_conditions from public.invoices where invoice_number = 'TC-20261201-01'),
+  'First terms',
+  'save_invoice stores the trimmed terms and conditions'
 );
 select is(
   (select invoice_number from public.invoices where notes = 'First note'),
