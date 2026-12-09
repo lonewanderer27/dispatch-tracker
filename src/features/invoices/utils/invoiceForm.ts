@@ -64,7 +64,10 @@ function trimmedOrNull(text: string | undefined): string | null {
  * yet (no issuer, no bill-to, no style, no date or no complete line). Incomplete lines are left out
  * of the preview; Save checks every line.
  */
-export function toDraft(values: InvoiceFormValues | undefined): RenderDraft | null {
+export function toDraft(
+  values: InvoiceFormValues | undefined,
+  invoiceNumber?: string,
+): RenderDraft | null {
   if (!values?.issued_by_company_id || !values.variant || !values.invoice_date) return null
   const who = billTo(values)
   if (!who.client_id && !who.bill_to_company_id) return null
@@ -80,6 +83,7 @@ export function toDraft(values: InvoiceFormValues | undefined): RenderDraft | nu
     invoice_date: toIsoDate(values.invoice_date),
     due_date: values.due_date ? toIsoDate(values.due_date) : null,
     notes: trimmedOrNull(values.notes),
+    ...(invoiceNumber ? { invoice_number: invoiceNumber } : {}),
     lines,
   }
 }

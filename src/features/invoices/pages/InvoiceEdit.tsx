@@ -39,6 +39,7 @@ export function InvoiceEdit() {
         <InvoiceForm
           key={invoice.id}
           invoiceId={invoice.id}
+          invoiceNumber={invoice.invoice_number}
           expectedUpdatedAt={invoice.updated_at}
           initialValues={initialValues}
         />

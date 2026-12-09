@@ -88,10 +88,12 @@ describe('InvoiceEdit', () => {
     expect(screen.getByRole('heading', { name: 'Edit invoice TT-20261209-01' })).toBeInTheDocument()
     const props = formProps.mock.lastCall?.[0] as {
       invoiceId: string
+      invoiceNumber: string
       expectedUpdatedAt: string
       initialValues: { client_id?: string; notes?: string; variant?: string }
     }
     expect(props.invoiceId).toBe('i1')
+    expect(props.invoiceNumber).toBe('TT-20261209-01')
     expect(props.expectedUpdatedAt).toBe('2026-12-09T10:00:00.123456+00:00')
     expect(props.initialValues).toMatchObject({
       client_id: 'c1',

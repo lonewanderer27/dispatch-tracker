@@ -45,6 +45,11 @@ describe('toDraft', () => {
     })
   })
 
+  it('carries the number of an invoice being edited', () => {
+    expect(toDraft(filled, 'TT-20261209-01')).toMatchObject({ invoice_number: 'TT-20261209-01' })
+    expect(toDraft(filled)).not.toHaveProperty('invoice_number')
+  })
+
   it('bills the company when the kind is company', () => {
     expect(toDraft({ ...filled, bill_to_kind: 'company' })).toMatchObject({
       client_id: null,

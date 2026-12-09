@@ -58,6 +58,8 @@ type SaveMode = 'draft' | 'issue'
 interface Props {
   /** null for a new invoice. */
   invoiceId: string | null
+  /** The saved invoice's number when editing, so the preview shows it; omitted for a new one. */
+  invoiceNumber?: string
   /** The draft's updated_at exactly as loaded (compare-and-set, 0019); null for a new invoice. */
   expectedUpdatedAt: string | null
   initialValues: InvoiceFormValues
@@ -87,7 +89,7 @@ function atLeastOneLine(_rule: unknown, lines: InvoiceLineValues[] | undefined) 
  * browser computes no money). "Save as draft" saves; "Save" saves, sends (Draft to Sent) and
  * opens the print dialog. Leaving with unsaved changes asks first.
  */
-export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Props) {
+export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initialValues }: Props) {
   const [form] = Form.useForm<InvoiceFormValues>()
   const { message } = App.useApp()
   const navigate = useNavigate()
@@ -152,7 +154,7 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
   }, [form, templates.data])
 
   // The preview follows the form, once typing pauses.
-  const draftKey = JSON.stringify(toDraft(values))
+  const draftKey = JSON.stringify(toDraft(values, invoiceNumber))
   const debouncedKey = useDebouncedValue(draftKey, PREVIEW_DELAY_MS)
   const previewBody = useMemo(() => {
     const draft = JSON.parse(debouncedKey) as RenderDraft | null
