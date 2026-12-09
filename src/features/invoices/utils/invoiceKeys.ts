@@ -14,4 +14,5 @@ export const invoiceKeys = {
   render: (body: unknown) => [...invoiceKeys.all, 'render', body] as const,
   templates: (companyId: string) => [...invoiceKeys.all, 'templates', companyId] as const,
   billing: (companyId: string) => [...invoiceKeys.all, 'billing', companyId] as const,
+  clientJob: (clientId: string) => [...invoiceKeys.all, 'client-job', clientId] as const,
 }

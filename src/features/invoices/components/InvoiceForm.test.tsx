@@ -35,7 +35,13 @@ const {
 
 // What the issuer's billing details and templates hooks return, set per test.
 const loaded = vi.hoisted(() => {
-  const state: { billing: unknown; homeCareBilling: unknown; templates: unknown } = {
+  const state: {
+    billing: unknown
+    homeCareBilling: unknown
+    templates: unknown
+    clientJob: unknown
+  } = {
+    clientJob: undefined,
     billing: undefined,
     homeCareBilling: undefined,
     templates: undefined,
@@ -63,6 +69,12 @@ vi.mock('@/features/invoices/hooks/useBillingDetails', () => ({
     const data = companyId === HOME_CARE ? loaded.homeCareBilling : loaded.billing
     return { data, isSuccess: data !== undefined }
   },
+}))
+vi.mock('@/features/invoices/hooks/useClientJobContact', () => ({
+  useClientJobContact: (clientId: string | undefined) => ({
+    data: clientId ? loaded.clientJob : undefined,
+    isSuccess: clientId !== undefined && loaded.clientJob !== undefined,
+  }),
 }))
 vi.mock('@/features/invoices/hooks/useIssuerTemplates', () => ({
   useIssuerTemplates: () => ({ data: loaded.templates, isLoading: false }),
@@ -157,6 +169,10 @@ beforeEach(() => {
   loaded.billing = TIDY_BILLING
   loaded.homeCareBilling = HOME_CARE_BILLING
   loaded.templates = TEMPLATES
+  loaded.clientJob = {
+    contactNo: '403-555-0111',
+    address: { ...TIDY_BILLING, address_line_1: '9 Elm St', city: 'Calgary' },
+  }
   useRenderedInvoice.mockReturnValue({ data: undefined, isFetching: false, error: null })
   saveInvoice.mockResolvedValue('i-new')
   issueInvoice.mockResolvedValue(undefined)
@@ -192,6 +208,25 @@ describe('InvoiceForm', () => {
     expect(screen.getByText('200 Second Ave, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
     expect(screen.getByText('accounts@homecare.example')).toBeInTheDocument()
     expect(screen.getByText('780-555-0199')).toBeInTheDocument()
+  })
+
+  it("shows the billed client's job address and contact number, or Not set", async () => {
+    renderForm()
+    expect(screen.queryByText('Billed contact number')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
+    await userEvent.click(await screen.findByTitle('Ellen Park'))
+    expect(screen.getByText('9 Elm St, Calgary, AB T5J 0A1, CA')).toBeInTheDocument()
+    expect(screen.getByText('403-555-0111')).toBeInTheDocument()
+    expect(screen.queryByText('Billed invoice email')).not.toBeInTheDocument()
+  })
+
+  it('shows Not set for a billed client without a job and still saves', async () => {
+    loaded.clientJob = { contactNo: null, address: null }
+    renderForm()
+    await fillMinimum()
+    expect(screen.getByText('Billed address').nextSibling).toHaveTextContent('Not set')
+    expect(screen.getByText('Billed contact number').nextSibling).toHaveTextContent('Not set')
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
   })
 
   it('shows Not set for a billed company without them and still saves', async () => {

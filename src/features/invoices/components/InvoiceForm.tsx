@@ -27,6 +27,7 @@ import { renderInvoice, type RenderDraft } from '@/features/invoices/api/renderI
 import { saveInvoice } from '@/features/invoices/api/saveInvoice'
 import { InvoiceFrame } from '@/features/invoices/components/InvoiceFrame'
 import { useBillingDetails } from '@/features/invoices/hooks/useBillingDetails'
+import { useClientJobContact } from '@/features/invoices/hooks/useClientJobContact'
 import { useDebouncedValue } from '@/features/invoices/hooks/useDebouncedValue'
 import { useIssuerTemplates } from '@/features/invoices/hooks/useIssuerTemplates'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
@@ -128,6 +129,9 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
       ? (values?.bill_to_company_id ?? initialValues.bill_to_company_id)
       : undefined
   const billToBilling = useBillingDetails(billToCompanyId)
+  const billedClientId =
+    billToKind === 'client' ? (values?.client_id ?? initialValues.client_id) : undefined
+  const clientJob = useClientJobContact(billedClientId)
 
   // A new invoice is issued by The Tidy Team unless the user picks another company.
   const defaultIssuerId = companies.find((company) => company.name === DEFAULT_ISSUER_NAME)?.id
@@ -169,6 +173,7 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
   const issuerContactNo = companies.find((company) => company.id === issuerId)?.contact_no
   const billToDetails = billToBilling.data
   const billToContactNo = companies.find((company) => company.id === billToCompanyId)?.contact_no
+  const clientJobContactNo = clientJob.data?.contactNo
   const missing = [
     details?.gst_percent == null ? 'a GST rate' : null,
     details?.invoice_email?.trim() ? null : 'an invoice email',
@@ -318,6 +323,21 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
               />
             </Form.Item>
           )}
+          {billToKind === 'client' && billedClientId && clientJob.isSuccess ? (
+            <Descriptions
+              size="small"
+              column={1}
+              style={{ marginBottom: 16 }}
+              aria-label="Billed client details"
+            >
+              <Descriptions.Item label="Billed address">
+                {billingAddressSummary(clientJob.data.address) ?? 'Not set'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Billed contact number">
+                {clientJobContactNo?.trim() ? clientJobContactNo : 'Not set'}
+              </Descriptions.Item>
+            </Descriptions>
+          ) : null}
           {billToKind === 'company' && billToCompanyId ? (
             <Descriptions
               size="small"
