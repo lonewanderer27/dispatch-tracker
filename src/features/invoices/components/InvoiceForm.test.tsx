@@ -35,8 +35,9 @@ const {
 
 // What the issuer's billing details and templates hooks return, set per test.
 const loaded = vi.hoisted(() => {
-  const state: { billing: unknown; templates: unknown } = {
+  const state: { billing: unknown; homeCareBilling: unknown; templates: unknown } = {
     billing: undefined,
+    homeCareBilling: undefined,
     templates: undefined,
   }
   return state
@@ -58,7 +59,10 @@ vi.mock('@/features/invoices/hooks/useRenderedInvoice', () => ({
   useRenderedInvoice: (body: unknown) => useRenderedInvoice(body) as unknown,
 }))
 vi.mock('@/features/invoices/hooks/useBillingDetails', () => ({
-  useBillingDetails: () => ({ data: loaded.billing, isSuccess: loaded.billing !== undefined }),
+  useBillingDetails: (companyId: string | undefined) => {
+    const data = companyId === HOME_CARE ? loaded.homeCareBilling : loaded.billing
+    return { data, isSuccess: data !== undefined }
+  },
 }))
 vi.mock('@/features/invoices/hooks/useIssuerTemplates', () => ({
   useIssuerTemplates: () => ({ data: loaded.templates, isLoading: false }),
@@ -67,8 +71,8 @@ vi.mock('@refinedev/core', () => ({
   useList: () => ({
     result: {
       data: [
-        { id: HOME_CARE, name: 'Total Home Care' },
-        { id: TIDY, name: 'The Tidy Team' },
+        { id: HOME_CARE, name: 'Total Home Care', contact_no: '780-555-0199' },
+        { id: TIDY, name: 'The Tidy Team', contact_no: '403-555-0100' },
       ],
     },
   }),
@@ -112,6 +116,14 @@ const TIDY_BILLING = {
   invoice_email: 'billing@tidyteam.example',
 }
 
+const HOME_CARE_BILLING = {
+  ...TIDY_BILLING,
+  company_id: HOME_CARE,
+  address_line_1: '200 Second Ave',
+  city: 'Edmonton',
+  invoice_email: 'accounts@homecare.example',
+}
+
 const TEMPLATES = [
   { id: 't-classic', variant: 'classic', version: 1 },
   { id: 't-modern', variant: 'modern', version: 2 },
@@ -143,6 +155,7 @@ async function fillMinimum() {
 
 beforeEach(() => {
   loaded.billing = TIDY_BILLING
+  loaded.homeCareBilling = HOME_CARE_BILLING
   loaded.templates = TEMPLATES
   useRenderedInvoice.mockReturnValue({ data: undefined, isFetching: false, error: null })
   saveInvoice.mockResolvedValue('i-new')
@@ -159,6 +172,36 @@ describe('InvoiceForm', () => {
     expect(screen.getByText('billing@tidyteam.example')).toBeInTheDocument()
     expect(screen.getByText('5%')).toBeInTheDocument()
     expect(await screen.findByText('Classic')).toBeInTheDocument()
+  })
+
+  it("shows the issuing company's contact number, or Not set", () => {
+    const { unmount } = renderForm()
+    expect(screen.getByText('403-555-0100')).toBeInTheDocument()
+    unmount()
+    loaded.billing = undefined
+    renderForm()
+    expect(screen.queryByText('Contact number')).not.toBeInTheDocument()
+  })
+
+  it("shows the billed company's address, invoice email and contact number", async () => {
+    renderForm()
+    await userEvent.click(screen.getByText('Company'))
+    expect(screen.queryByText('Billed invoice email')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
+    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    expect(screen.getByText('200 Second Ave, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
+    expect(screen.getByText('accounts@homecare.example')).toBeInTheDocument()
+    expect(screen.getByText('780-555-0199')).toBeInTheDocument()
+  })
+
+  it('shows Not set for a billed company without them and still saves', async () => {
+    loaded.homeCareBilling = null
+    renderForm()
+    await userEvent.click(screen.getByText('Company'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
+    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    expect(screen.getByText('Billed invoice email').nextSibling).toHaveTextContent('Not set')
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
   })
 
   it('warns and blocks saving when the issuer has no GST rate or invoice email', () => {
