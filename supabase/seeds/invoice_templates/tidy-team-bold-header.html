@@ -444,6 +444,9 @@
         <div>
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           <p class="sender">{{company_name}}</p>
+          {{#company_contact_no}}
+          <p>{{company_contact_no}}</p>
+          {{/company_contact_no}}
         </div>
         <div class="right">
           <p class="word">Invoice</p>
@@ -458,7 +461,11 @@
             <p class="name">{{client_full_name}}</p>
             {{#bill_to_address}}
             <p>{{bill_to_address}}</p>
-            {{/bill_to_address}}
+            {{/bill_to_address}} {{#bill_to_email}}
+            <p>{{bill_to_email}}</p>
+            {{/bill_to_email}} {{#bill_to_contact_no}}
+            <p>{{bill_to_contact_no}}</p>
+            {{/bill_to_contact_no}}
           </div>
           <div class="meta">
             <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>

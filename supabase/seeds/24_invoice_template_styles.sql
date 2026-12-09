@@ -439,14 +439,20 @@ from (values
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
           <p>{{invoice_email}}</p>
-          {{/invoice_email}}
+          {{/invoice_email}} {{#company_contact_no}}
+          <p>{{company_contact_no}}</p>
+          {{/company_contact_no}}
         </div>
         <div class="party party-right">
           <p class="label">Bill to</p>
           <p class="name">{{client_full_name}}</p>
           {{#bill_to_address}}
           <p>{{bill_to_address}}</p>
-          {{/bill_to_address}}
+          {{/bill_to_address}} {{#bill_to_email}}
+          <p>{{bill_to_email}}</p>
+          {{/bill_to_email}} {{#bill_to_contact_no}}
+          <p>{{bill_to_contact_no}}</p>
+          {{/bill_to_contact_no}}
         </div>
       </section>
 
@@ -969,14 +975,20 @@ $html$),
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
           <p>{{invoice_email}}</p>
-          {{/invoice_email}}
+          {{/invoice_email}} {{#company_contact_no}}
+          <p>{{company_contact_no}}</p>
+          {{/company_contact_no}}
         </div>
         <div class="party party-right">
           <p class="label">Bill to</p>
           <p class="name">{{client_full_name}}</p>
           {{#bill_to_address}}
           <p>{{bill_to_address}}</p>
-          {{/bill_to_address}}
+          {{/bill_to_address}} {{#bill_to_email}}
+          <p>{{bill_to_email}}</p>
+          {{/bill_to_email}} {{#bill_to_contact_no}}
+          <p>{{bill_to_contact_no}}</p>
+          {{/bill_to_contact_no}}
         </div>
       </section>
 
@@ -1483,7 +1495,9 @@ $html$),
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
           <p>{{invoice_email}}</p>
-          {{/invoice_email}}
+          {{/invoice_email}} {{#company_contact_no}}
+          <p>{{company_contact_no}}</p>
+          {{/company_contact_no}}
         </div>
         <div class="right">
           <h1>Invoice</h1>
@@ -1504,7 +1518,11 @@ $html$),
             <p class="name">{{client_full_name}}</p>
             {{#bill_to_address}}
             <p>{{bill_to_address}}</p>
-            {{/bill_to_address}}
+            {{/bill_to_address}} {{#bill_to_email}}
+            <p>{{bill_to_email}}</p>
+            {{/bill_to_email}} {{#bill_to_contact_no}}
+            <p>{{bill_to_contact_no}}</p>
+            {{/bill_to_contact_no}}
           </div>
         </section>
 
@@ -2036,6 +2054,9 @@ $html$),
         <div>
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           <p class="sender">{{company_name}}</p>
+          {{#company_contact_no}}
+          <p>{{company_contact_no}}</p>
+          {{/company_contact_no}}
         </div>
         <div class="right">
           <p class="word">Invoice</p>
@@ -2050,7 +2071,11 @@ $html$),
             <p class="name">{{client_full_name}}</p>
             {{#bill_to_address}}
             <p>{{bill_to_address}}</p>
-            {{/bill_to_address}}
+            {{/bill_to_address}} {{#bill_to_email}}
+            <p>{{bill_to_email}}</p>
+            {{/bill_to_email}} {{#bill_to_contact_no}}
+            <p>{{bill_to_contact_no}}</p>
+            {{/bill_to_contact_no}}
           </div>
           <div class="meta">
             <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>
