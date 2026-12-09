@@ -1,4 +1,4 @@
-import { MinusCircleOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import { EditOutlined, MinusCircleOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useSelect } from '@refinedev/antd'
 import { useList, useWarnAboutChange } from '@refinedev/core'
 import { useQueryClient } from '@tanstack/react-query'
@@ -174,6 +174,15 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
   const billToDetails = billToBilling.data
   const billToContactNo = companies.find((company) => company.id === billToCompanyId)?.contact_no
   const clientJobContactNo = clientJob.data?.contactNo
+  // Billed details still empty: the button under the picker opens the record to fill them in.
+  const clientDetailsMissing =
+    clientJob.isSuccess &&
+    (!billingAddressSummary(clientJob.data.address) || !clientJobContactNo?.trim())
+  const companyDetailsMissing =
+    billToBilling.isSuccess &&
+    (!billingAddressSummary(billToDetails) ||
+      !billToDetails?.invoice_email?.trim() ||
+      !billToContactNo?.trim())
   const missing = [
     details?.gst_percent == null ? 'a GST rate' : null,
     details?.invoice_email?.trim() ? null : 'an invoice email',
@@ -323,6 +332,16 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
               />
             </Form.Item>
           )}
+          {billToKind === 'client' && billedClientId && clientDetailsMissing ? (
+            <Button
+              type="link"
+              icon={<EditOutlined />}
+              style={{ paddingLeft: 0, marginBottom: 16 }}
+              onClick={() => void navigate(`/clients/edit/${billedClientId}`)}
+            >
+              Update client details here
+            </Button>
+          ) : null}
           {billToKind === 'client' && billedClientId && clientJob.isSuccess ? (
             <Descriptions
               size="small"
@@ -337,6 +356,16 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
                 {clientJobContactNo?.trim() ? clientJobContactNo : 'Not set'}
               </Descriptions.Item>
             </Descriptions>
+          ) : null}
+          {billToKind === 'company' && billToCompanyId && companyDetailsMissing ? (
+            <Button
+              type="link"
+              icon={<EditOutlined />}
+              style={{ paddingLeft: 0, marginBottom: 16 }}
+              onClick={() => void navigate(`/companies/edit/${billToCompanyId}`)}
+            >
+              Update company details here
+            </Button>
           ) : null}
           {billToKind === 'company' && billToCompanyId ? (
             <Descriptions

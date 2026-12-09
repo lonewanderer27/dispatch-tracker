@@ -208,6 +208,7 @@ describe('InvoiceForm', () => {
     expect(screen.getByText('200 Second Ave, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
     expect(screen.getByText('accounts@homecare.example')).toBeInTheDocument()
     expect(screen.getByText('780-555-0199')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Update company details here/ })).toBeNull()
   })
 
   it("shows the billed client's job address and contact number, or Not set", async () => {
@@ -227,6 +228,15 @@ describe('InvoiceForm', () => {
     expect(screen.getByText('Billed address').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByText('Billed contact number').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: /Update client details here/ }))
+    expect(navigate).toHaveBeenCalledWith('/clients/edit/c1')
+  })
+
+  it('offers no update button once the billed client has an address and contact', async () => {
+    renderForm()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
+    await userEvent.click(await screen.findByTitle('Ellen Park'))
+    expect(screen.queryByRole('button', { name: /Update client details here/ })).toBeNull()
   })
 
   it('shows Not set for a billed company without them and still saves', async () => {
@@ -237,6 +247,8 @@ describe('InvoiceForm', () => {
     await userEvent.click(await screen.findByTitle('Total Home Care'))
     expect(screen.getByText('Billed invoice email').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: /Update company details here/ }))
+    expect(navigate).toHaveBeenCalledWith(`/companies/edit/${HOME_CARE}`)
   })
 
   it('warns and blocks saving when the issuer has no GST rate or invoice email', () => {
