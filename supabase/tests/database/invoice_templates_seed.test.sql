@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 select is(
   (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP')),
@@ -65,17 +65,29 @@ select is(
 
 select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
-     and template like '%<title>{{invoice_number}}</title>%'
+     and template like '%<title>{{invoice_title}}</title>%'
      and template like '%{{#lines}}%{{description}}%{{quantity}}%{{unit_price}}%{{amount}}%{{/lines}}%'),
   4::bigint,
-  'every Tidy Team template is titled by the invoice number and has a table of its lines'
+  'every Tidy Team template is titled by the invoice number (or "Invoice #") and has a table of its lines'
 );
 
 select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
-     and template like '%{{#notes}}%' and template like '%{{#voided}}%' and template not ilike '%paid%'),
+     and template like '%{{#notes}}%' and template like '%{{#voided}}%' and template not ilike '%paid%'
+     and template like '%{{^notes}}%It was great doing business with you!%'
+     and template like '%Business No.: 750172363%' and template like '%License No.: 750172363-RT0001%'),
   4::bigint,
-  'every Tidy Team template has the notes and void sections and no paid section'
+  'every Tidy Team template has the notes and void sections, the default note and no paid section'
+);
+
+select is(
+  (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
+     and template like '%{{#terms_and_conditions}}%'
+     and template like '%class="terms_and_conditions"%'
+     and template like '%Terms and Conditions%'
+     and template like '%Please make the payment by the due date.%'),
+  4::bigint,
+  'every Tidy Team template has the Terms and Conditions block with its default text'
 );
 
 select is(

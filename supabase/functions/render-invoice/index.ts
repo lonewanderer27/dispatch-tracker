@@ -4,8 +4,8 @@
 // - POST { invoice_id } renders a saved invoice as it was issued (its stored template, lines and totals).
 // - POST { draft } renders an unsaved invoice for the live preview. The draft is
 //   { issued_by_company_id, client_id | null, bill_to_company_id | null, variant, invoice_date, due_date,
-//     notes, lines: [{ description, quantity, unit_price }] }. Totals come from the database function
-//   price_invoice_lines, the same one a save uses.
+//     notes, terms_and_conditions, lines: [{ description, quantity, unit_price }] }. Totals come from the
+//   database function price_invoice_lines, the same one a save uses.
 // - Returns { html }: the template with every placeholder filled.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { renderInvoice, UnsafeTemplateError } from './render.ts'
@@ -172,6 +172,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       invoiceDate: inv.invoice_date,
       dueDate: inv.due_date,
       notes: inv.notes,
+      termsAndConditions: inv.terms_and_conditions,
       voided: inv.invoice_status_id === VOID_STATUS_ID,
       issuer: {
         name: issuer.name,
@@ -250,6 +251,8 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
       invoiceDate: draft.invoice_date,
       dueDate: (draft.due_date as string | null | undefined) ?? null,
       notes: typeof draft.notes === 'string' ? draft.notes : null,
+      termsAndConditions:
+        typeof draft.terms_and_conditions === 'string' ? draft.terms_and_conditions : null,
       voided: false,
       issuer: {
         name: issuer.name,

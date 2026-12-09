@@ -24,6 +24,7 @@ export interface RenderInput {
   invoiceDate: string
   dueDate: string | null
   notes: string | null
+  termsAndConditions: string | null
   voided: boolean
   issuer: {
     name: string
@@ -51,7 +52,7 @@ export interface RenderInput {
 const LOCALE = 'en-CA'
 const CURRENCY = 'CAD'
 
-export const NUMBER_PLACEHOLDER = 'Assigned on save'
+export const NUMBER_PLACEHOLDER = 'Invoice #'
 
 export function formatMoney(value: number): string {
   return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY }).format(value)
@@ -101,7 +102,9 @@ export function buildView(input: RenderInput): Record<string, unknown> {
   return {
     company_name: input.issuer.name,
     company_address: formatAddress(input.issuer.address),
-    invoice_number: input.invoiceNumber ?? NUMBER_PLACEHOLDER,
+    invoice_number: input.invoiceNumber ?? '',
+    // For <title>: a draft with no number names its PDF "Invoice #" (no "Assigned on save").
+    invoice_title: input.invoiceNumber ?? NUMBER_PLACEHOLDER,
     date_today: formatDate(input.invoiceDate),
     due_date: input.dueDate ? formatDate(input.dueDate) : '',
     client_full_name: input.billTo.name,
@@ -119,6 +122,11 @@ export function buildView(input: RenderInput): Record<string, unknown> {
     lines,
     line_items: lines.map((line) => `${line.description}: ${line.amount}`).join('\n'),
     notes: input.notes && input.notes.trim().length > 0 ? input.notes : false,
+    // The Tidy Team pages print a default sentence when the invoice has no terms and conditions.
+    terms_and_conditions:
+      input.termsAndConditions && input.termsAndConditions.trim().length > 0
+        ? input.termsAndConditions
+        : false,
     voided: input.voided,
     assets_url: input.assetsUrl,
     property_address: '',

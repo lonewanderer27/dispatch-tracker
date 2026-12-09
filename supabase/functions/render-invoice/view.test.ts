@@ -17,6 +17,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
     invoiceDate: '2026-12-01',
     dueDate: '2026-12-15',
     notes: null,
+    termsAndConditions: null,
     voided: false,
     issuer: {
       name: 'The Tidy Team',
@@ -71,6 +72,7 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals(view.total_due, '$263.03')
   assertEquals(view.gst_percent, '5')
   assertEquals(view.notes, false)
+  assertEquals(view.terms_and_conditions, false)
   assertEquals('paid' in view, false)
   assertEquals(view.voided, false)
   assertEquals((view.lines as unknown[]).length, 2)
@@ -138,8 +140,10 @@ Deno.test('renderInvoice shows the contact sections only when set', () => {
   )
 })
 
-Deno.test('buildView shows a placeholder number for an unsaved draft', () => {
-  assertEquals(buildView(input({ invoiceNumber: null })).invoice_number, 'Assigned on save')
+Deno.test('buildView leaves a draft number empty and titles the page "Invoice #"', () => {
+  const view = buildView(input({ invoiceNumber: null }))
+  assertEquals(view.invoice_number, '')
+  assertEquals(view.invoice_title, 'Invoice #')
 })
 
 Deno.test('hasUnescapedPlaceholder finds triple braces and ampersand tags', () => {

@@ -1,6 +1,7 @@
 // Run with: deno test --allow-env --allow-net --allow-read supabase/functions/render-invoice/
-// The Tidy Team's seeded invoice styles (T3C-F79): every page renders with 1, 8 and 40 lines, shows an optional
-// block only when it is set, stays inside its asset folder, and is copied unchanged into its seed.
+// The Tidy Team's seeded invoice styles (T3C-F79): every page renders with 1, 8 and 40 lines, shows an
+// optional block only when it is set, a default note and a default terms and conditions sentence when
+// the invoice has none, stays inside its asset folder, and is copied unchanged into its seed.
 import { assert, assertEquals, assertMatch, assertStringIncludes } from 'jsr:@std/assert@1'
 import { renderInvoice } from './render.ts'
 import type { RenderInput, RenderLine } from './view.ts'
@@ -28,6 +29,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
     invoiceDate: '2026-12-01',
     dueDate: null,
     notes: null,
+    termsAndConditions: null,
     voided: false,
     issuer: {
       name: 'The Tidy Team',
@@ -56,6 +58,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
 const FULL: Partial<RenderInput> = {
   dueDate: '2026-12-15',
   notes: 'Gate code 1234.\nKeys under the mat.',
+  termsAndConditions: 'Payment within 14 days.',
   billTo: {
     name: 'Total Home Care',
     address: {
@@ -85,20 +88,28 @@ function rowCount(html: string): number {
 }
 
 for (const variant of VARIANTS) {
-  Deno.test(`${variant}: a short invoice shows no optional block`, async () => {
-    const html = renderInvoice(await readPage(variant), input())
-    assert(!html.includes('{{') && !html.includes('}}'), 'a placeholder is left')
-    assertStringIncludes(html, '<title>TT-20261201-01</title>')
-    assertEquals(rowCount(html), 1)
-    const shown = text(html)
-    for (const absent of ['Notes', 'Due date', 'Paid', 'Void']) {
-      assert(!shown.includes(absent), `"${absent}" is shown`)
-    }
-    assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
-    assertStringIncludes(shown, 'Please send your payment to billing@tidyteam.example .')
-    assert(!shown.includes('780-555'), 'a client bill-to shows a contact number')
-    assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
-  })
+  Deno.test(
+    `${variant}: a short invoice shows the default note and no other optional block`,
+    async () => {
+      const html = renderInvoice(await readPage(variant), input())
+      assert(!html.includes('{{') && !html.includes('}}'), 'a placeholder is left')
+      assertStringIncludes(html, '<title>TT-20261201-01</title>')
+      assertEquals(rowCount(html), 1)
+      const shown = text(html)
+      for (const absent of ['Due date', 'Paid', 'Void']) {
+        assert(!shown.includes(absent), `"${absent}" is shown`)
+      }
+      assertStringIncludes(shown, 'It was great doing business with you!')
+      assertStringIncludes(shown, 'Business No.: 750172363')
+      assertStringIncludes(shown, 'License No.: 750172363-RT0001')
+      assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
+      assertStringIncludes(shown, 'Terms and Conditions')
+      assertStringIncludes(shown, 'Please make the payment by the due date.')
+      assert(!shown.includes('Please send your payment'), 'the old payment sentence is shown')
+      assert(!shown.includes('780-555'), 'a client bill-to shows a contact number')
+      assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
+    },
+  )
 
   Deno.test(`${variant}: an invoice with notes, a due date and a company bill-to`, async () => {
     const html = renderInvoice(await readPage(variant), input(FULL))
@@ -108,12 +119,18 @@ for (const variant of VARIANTS) {
     assertStringIncludes(shown, 'accounts@thc.example')
     assertStringIncludes(shown, '780-555-0199')
     assertStringIncludes(shown, 'Gate code 1234.')
+    assert(
+      !shown.includes('It was great doing business with you!'),
+      'the default note is shown beside the invoice notes',
+    )
     assertStringIncludes(shown, 'Due date: December 15, 2026')
     assertStringIncludes(shown, '200 Second Ave, Unit 4, Edmonton, AB, T5J 0K1, CA')
-    assertStringIncludes(
-      shown,
-      'Please send your payment to billing@tidyteam.example by December 15, 2026.',
+    assertStringIncludes(shown, 'Payment within 14 days.')
+    assert(
+      !shown.includes('Please make the payment by the due date.'),
+      'the default terms are shown beside the invoice terms',
     )
+    assert(!shown.includes('Please send your payment'), 'the old payment sentence is shown')
     assert(!/paid/i.test(shown), 'the invoice mentions paid')
     assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
   })
@@ -148,9 +165,11 @@ for (const variant of VARIANTS) {
   Deno.test(`${variant}: has no paid stamp or paid placeholder`, async () => {
     const page = await readPage(variant)
     assert(!/paid|stamp/i.test(page), 'the template still has a paid section')
+    assertStringIncludes(page, '{{#terms_and_conditions}}')
+    assertStringIncludes(page, 'class="terms_and_conditions"')
     const shown = text(renderInvoice(page, input(FULL)))
     assert(!/paid/i.test(shown), 'the invoice mentions paid')
-    assertStringIncludes(shown, 'Please send your payment to billing@tidyteam.example')
+    assertStringIncludes(shown, 'Payment within 14 days.')
   })
 
   Deno.test(`${variant}: a void invoice with 40 lines`, async () => {
@@ -162,14 +181,14 @@ for (const variant of VARIANTS) {
     assertEquals(rowCount(html), 40)
     assertMatch(html, /<p class="void">Void<\/p>/)
     assert(
-      !text(html).includes('Please send your payment'),
-      'a void invoice still asks for payment',
+      !text(html).includes('Please make the payment'),
+      'a void invoice still shows the terms and conditions',
     )
   })
 
-  Deno.test(`${variant}: an unsaved draft is titled "Assigned on save"`, async () => {
+  Deno.test(`${variant}: an unsaved draft is titled "Invoice #"`, async () => {
     const html = renderInvoice(await readPage(variant), input({ invoiceNumber: null }))
-    assertStringIncludes(html, '<title>Assigned on save</title>')
+    assertStringIncludes(html, '<title>Invoice #</title>')
   })
 
   Deno.test(`${variant}: values are escaped`, async () => {

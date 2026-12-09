@@ -91,7 +91,7 @@ Deno.test('a draft renders with the database prices and the variant template', a
     {
       invoice_templates: {
         template:
-          '<title>{{invoice_number}}</title>{{#lines}}[{{description}}|{{amount}}]{{/lines}}{{total_due}} {{company_name}} {{client_full_name}}',
+          '<title>{{invoice_title}}</title>{{#lines}}[{{description}}|{{amount}}]{{/lines}}{{total_due}} {{company_name}} {{client_full_name}}{{#terms_and_conditions}}[{{terms_and_conditions}}]{{/terms_and_conditions}}',
       },
       company_billing_details: {
         invoice_email: 'b@t.test',
@@ -123,6 +123,7 @@ Deno.test('a draft renders with the database prices and the variant template', a
         invoice_date: '2026-12-01',
         due_date: null,
         notes: null,
+        terms_and_conditions: 'Net 14',
         lines: [{ description: 'Clean', quantity: 2, unit_price: 100 }],
       },
     }),
@@ -131,7 +132,7 @@ Deno.test('a draft renders with the database prices and the variant template', a
   assertEquals(res.status, 200)
   assertEquals(
     (await res.json()).html,
-    '<title>Assigned on save</title>[Clean|$200.00]$210.00 The Tidy Team Ellen Park',
+    '<title>Invoice #</title>[Clean|$200.00]$210.00 The Tidy Team Ellen Park[Net 14]',
   )
 })
 
@@ -140,7 +141,7 @@ Deno.test(
   async () => {
     const db = fakeDb(
       {
-        invoice_templates: { template: '<title>{{invoice_number}}</title>{{client_full_name}}' },
+        invoice_templates: { template: '<title>{{invoice_title}}</title>{{client_full_name}}' },
         company_billing_details: {
           invoice_email: 'b@t.test',
           address_line_1: '1 Main',
@@ -190,6 +191,7 @@ function savedDb(statusId: string) {
       invoice_date: '2026-12-01',
       due_date: null,
       notes: 'Thanks',
+      terms_and_conditions: 'Net 14',
       invoice_status_id: statusId,
       paid_on: '2026-12-05',
       payment_method: 'Cash',
@@ -207,7 +209,7 @@ function savedDb(statusId: string) {
       ],
       invoice_templates: {
         template:
-          '{{invoice_number}}:{{#lines}}[{{description}}|{{amount}}]{{/lines}}{{#notes}}N{{notes}}{{/notes}}',
+          '{{invoice_number}}:{{#lines}}[{{description}}|{{amount}}]{{/lines}}{{#notes}}N{{notes}}{{/notes}}{{#terms_and_conditions}}T{{terms_and_conditions}}{{/terms_and_conditions}}',
       },
     },
     company_billing_details: {
@@ -230,7 +232,7 @@ const PAID = '20000000-0000-0000-0000-000000000003'
 Deno.test('a saved invoice renders from its stored template, lines and totals', async () => {
   const res = await handler(post({ invoice_id: INVOICE }), savedDb(SENT))
   assertEquals(res.status, 200)
-  assertEquals((await res.json()).html, 'TT-20261201-01:[A|$150.00][B|$50.00]NThanks')
+  assertEquals((await res.json()).html, 'TT-20261201-01:[A|$150.00][B|$50.00]NThanksTNet 14')
 })
 
 Deno.test('a paid saved invoice renders exactly like a sent one', async () => {

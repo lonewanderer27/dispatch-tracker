@@ -4,6 +4,8 @@
 -- approved (draft = false) and not locked. Each page is a verbatim copy of
 -- supabase/seeds/invoice_templates/tidy-team-<variant>.html, which is the file to edit; the Deno test
 -- supabase/functions/render-invoice/templates.test.ts fails when a copy here differs from its file.
+-- Each page prints a default note and a default Terms and Conditions sentence when the invoice has none,
+-- and uses {{invoice_title}} in <title> (the number, or "Invoice #" for a draft).
 -- Runs after 21_invoice_templates.sql (which made the classic row with the older page) and 23_invoices.sql
 -- (whose demo invoices use that row): the classic row gets the new page, the other three are inserted.
 -- A locked row is left as it is. Safe to run more than once.
@@ -16,7 +18,7 @@ from (values
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="{{assets_url}}/" />
-    <title>{{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* The Tidy Team invoice, Classic style (T3C-F79). One standalone page: Mustache placeholders,
          no scripts, no external files except the company asset folder (the base element below points at
@@ -226,7 +228,7 @@ from (values
         font-weight: 700;
       }
 
-      /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
+      /* Notes and terms and conditions. Each block brings its own top margin, so none leaves a gap. */
       .extras {
         display: flex;
         gap: var(--gap);
@@ -401,7 +403,6 @@ from (values
         </div>
         <div class="title">
           <h1>Invoice</h1>
-          <p>{{invoice_number}}</p>
         </div>
       </header>
 
@@ -431,7 +432,7 @@ from (values
       </section>
 
       <section class="meta">
-        <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>
+        <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
         <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
         {{#due_date}}
         <p><span>Due date:</span> <span>{{due_date}}</span></p>
@@ -481,21 +482,25 @@ from (values
       </section>
 
       <section class="extras">
-        {{#notes}}
         <div>
           <p class="label">Notes</p>
+          {{#notes}}
           <p class="text">{{notes}}</p>
+          {{/notes}} {{^notes}}
+          <p class="text">It was great doing business with you!</p>
+          <p class="text">Business No.: 750172363<br />License No.: 750172363-RT0001</p>
+          {{/notes}}
         </div>
-        {{/notes}} {{^voided}}{{#invoice_email}}
-        <div>
-          <p class="label">Payment</p>
-          <p>
-            Please send your payment to
-            <a href="mailto:{{invoice_email}}">{{invoice_email}}</a>{{#due_date}} by
-            {{due_date}}{{/due_date}}.
-          </p>
+        {{^voided}}
+        <div class="terms_and_conditions">
+          <p class="label">Terms and Conditions</p>
+          {{#terms_and_conditions}}
+          <p class="text">{{terms_and_conditions}}</p>
+          {{/terms_and_conditions}} {{^terms_and_conditions}}
+          <p class="text">Please make the payment by the due date.</p>
+          {{/terms_and_conditions}}
         </div>
-        {{/invoice_email}}{{/voided}}
+        {{/voided}}
       </section>
 
       <footer class="foot">
@@ -515,7 +520,7 @@ $html$),
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="{{assets_url}}/" />
-    <title>{{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* The Tidy Team invoice, Modern style (T3C-F79). One standalone page: Mustache placeholders,
          no scripts, no external files except the company asset folder (the base element below points at
@@ -725,7 +730,7 @@ $html$),
         font-weight: 700;
       }
 
-      /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
+      /* Notes and terms and conditions. Each block brings its own top margin, so none leaves a gap. */
       .extras {
         display: flex;
         gap: var(--gap);
@@ -931,7 +936,7 @@ $html$),
       </section>
 
       <section class="meta">
-        <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>
+        <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
         <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
         {{#due_date}}
         <p><span>Due date:</span> <span>{{due_date}}</span></p>
@@ -981,21 +986,25 @@ $html$),
       </section>
 
       <section class="extras">
-        {{#notes}}
         <div>
           <p class="label">Notes</p>
+          {{#notes}}
           <p class="text">{{notes}}</p>
+          {{/notes}} {{^notes}}
+          <p class="text">It was great doing business with you!</p>
+          <p class="text">Business No.: 750172363<br />License No.: 750172363-RT0001</p>
+          {{/notes}}
         </div>
-        {{/notes}} {{^voided}}{{#invoice_email}}
-        <div>
-          <p class="label">Payment</p>
-          <p>
-            Please send your payment to
-            <a href="mailto:{{invoice_email}}">{{invoice_email}}</a>{{#due_date}} by
-            {{due_date}}{{/due_date}}.
-          </p>
+        {{^voided}}
+        <div class="terms_and_conditions">
+          <p class="label">Terms and Conditions</p>
+          {{#terms_and_conditions}}
+          <p class="text">{{terms_and_conditions}}</p>
+          {{/terms_and_conditions}} {{^terms_and_conditions}}
+          <p class="text">Please make the payment by the due date.</p>
+          {{/terms_and_conditions}}
         </div>
-        {{/invoice_email}}{{/voided}}
+        {{/voided}}
       </section>
 
       <footer class="foot">
@@ -1015,7 +1024,7 @@ $html$),
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="{{assets_url}}/" />
-    <title>{{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* The Tidy Team invoice, Two-Tone style (T3C-F79). One standalone page: Mustache placeholders,
          no scripts, no external files except the company asset folder (the base element below points at
@@ -1225,7 +1234,7 @@ $html$),
         font-weight: 700;
       }
 
-      /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
+      /* Notes and terms and conditions. Each block brings its own top margin, so none leaves a gap. */
       .extras {
         display: flex;
         gap: var(--gap);
@@ -1404,7 +1413,7 @@ $html$),
         <div class="right">
           <h1>Invoice</h1>
           <div class="meta">
-            <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>
+            <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
             <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
             {{#due_date}}
             <p><span>Due date:</span> <span>{{due_date}}</span></p>
@@ -1471,21 +1480,25 @@ $html$),
         </section>
 
         <section class="extras">
-          {{#notes}}
           <div>
             <p class="label">Notes</p>
+            {{#notes}}
             <p class="text">{{notes}}</p>
+            {{/notes}} {{^notes}}
+            <p class="text">It was great doing business with you!</p>
+            <p class="text">Business No.: 750172363<br />License No.: 750172363-RT0001</p>
+            {{/notes}}
           </div>
-          {{/notes}} {{^voided}}{{#invoice_email}}
-          <div>
-            <p class="label">Payment</p>
-            <p>
-              Please send your payment to
-              <a href="mailto:{{invoice_email}}">{{invoice_email}}</a>{{#due_date}} by
-              {{due_date}}{{/due_date}}.
-            </p>
+          {{^voided}}
+          <div class="terms_and_conditions">
+            <p class="label">Terms and Conditions</p>
+            {{#terms_and_conditions}}
+            <p class="text">{{terms_and_conditions}}</p>
+            {{/terms_and_conditions}} {{^terms_and_conditions}}
+            <p class="text">Please make the payment by the due date.</p>
+            {{/terms_and_conditions}}
           </div>
-          {{/invoice_email}}{{/voided}}
+          {{/voided}}
         </section>
 
         <footer class="foot">
@@ -1506,7 +1519,7 @@ $html$),
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="{{assets_url}}/" />
-    <title>{{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* The Tidy Team invoice, Bold Header style (T3C-F79). One standalone page: Mustache placeholders,
          no scripts, no external files except the company asset folder (the base element below points at
@@ -1716,7 +1729,7 @@ $html$),
         font-weight: 700;
       }
 
-      /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
+      /* Notes and terms and conditions. Each block brings its own top margin, so none leaves a gap. */
       .extras {
         display: flex;
         gap: var(--gap);
@@ -1926,7 +1939,6 @@ $html$),
         </div>
         <div class="right">
           <p class="word">Invoice</p>
-          <p>{{invoice_number}}</p>
         </div>
       </header>
 
@@ -1944,7 +1956,7 @@ $html$),
             {{/billing_contact_no}}
           </div>
           <div class="meta">
-            <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>
+            <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
             <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
             {{#due_date}}
             <p><span>Due date:</span> <span>{{due_date}}</span></p>
@@ -1995,21 +2007,25 @@ $html$),
         </section>
 
         <section class="extras">
-          {{#notes}}
           <div>
             <p class="label">Notes</p>
+            {{#notes}}
             <p class="text">{{notes}}</p>
+            {{/notes}} {{^notes}}
+            <p class="text">It was great doing business with you!</p>
+            <p class="text">Business No.: 750172363<br />License No.: 750172363-RT0001</p>
+            {{/notes}}
           </div>
-          {{/notes}} {{^voided}}{{#invoice_email}}
-          <div>
-            <p class="label">Payment</p>
-            <p>
-              Please send your payment to
-              <a href="mailto:{{invoice_email}}">{{invoice_email}}</a>{{#due_date}} by
-              {{due_date}}{{/due_date}}.
-            </p>
+          {{^voided}}
+          <div class="terms_and_conditions">
+            <p class="label">Terms and Conditions</p>
+            {{#terms_and_conditions}}
+            <p class="text">{{terms_and_conditions}}</p>
+            {{/terms_and_conditions}} {{^terms_and_conditions}}
+            <p class="text">Please make the payment by the due date.</p>
+            {{/terms_and_conditions}}
           </div>
-          {{/invoice_email}}{{/voided}}
+          {{/voided}}
         </section>
 
         <footer class="foot">

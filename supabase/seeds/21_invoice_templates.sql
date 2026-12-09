@@ -291,7 +291,7 @@ $html$),
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Invoice {{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* Total Home Care invoice (invented for local development, not Finance-approved).
          Design: a cyan side rail and card blocks, system sans type, no assets. Motif colour: cyan. */
@@ -483,7 +483,7 @@ $html$),
       <header class="top">
         <p class="company">{{company_name}}</p>
         <div class="title">
-          <h1>Invoice {{invoice_number}}</h1>
+          <h1>Invoice # {{invoice_number}}</h1>
           <p>Date: {{date_today}}</p>
         </div>
       </header>
@@ -525,7 +525,7 @@ $html$),
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Invoice {{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* Maids in Pink invoice (invented for local development, not Finance-approved).
          Design: centred letterhead, serif type, dotted rules, a soft pink ground and a boxed total.
@@ -715,7 +715,7 @@ $html$),
 
       <section class="meta">
         <div>
-          <p class="label">Invoice no.</p>
+          <p class="label">Invoice #</p>
           <p class="value">{{invoice_number}}</p>
         </div>
         <div>
@@ -758,7 +758,7 @@ $html$),
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Invoice {{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* Diamond MIP invoice (invented for local development, not Finance-approved).
          Design: full-width navy header band with a diamond mark, two-column details, a navy total strip,
@@ -970,7 +970,7 @@ $html$),
     <main class="invoice">
       <header class="band">
         <p class="mark"><span class="diamond" aria-hidden="true">&#9670;</span> {{company_name}}</p>
-        <p class="doc">Invoice<strong>{{invoice_number}}</strong></p>
+        <p class="doc">Invoice # <strong>{{invoice_number}}</strong></p>
       </header>
 
       <section class="details">
