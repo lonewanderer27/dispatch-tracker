@@ -72,6 +72,7 @@ const SENT: InvoiceDetail = {
   description: null,
   data: {},
   notes: null,
+  terms_and_conditions: null,
   void_reason: null,
   gst_percent: 5,
   subtotal: 200,
@@ -120,7 +121,20 @@ describe('InvoiceShow', () => {
     expect(screen.getByText('Dec 1, 2026')).toBeInTheDocument()
     expect(screen.getByText('Dec 15, 2026')).toBeInTheDocument()
     expect(screen.getByText('$210.00')).toBeInTheDocument()
+    expect(screen.getByText('Terms and conditions')).toBeInTheDocument()
+    expect(screen.getByText('Please make the payment by the due date.')).toBeInTheDocument()
     expect(screen.queryByText('Payment')).toBeNull()
+  })
+
+  it('shows the terms and conditions stored on the invoice', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, terms_and_conditions: 'Payment within 14 days.' },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText('Payment within 14 days.')).toBeInTheDocument()
+    expect(screen.queryByText('Please make the payment by the due date.')).toBeNull()
   })
 
   it('renders the saved invoice in the sandboxed frame', () => {

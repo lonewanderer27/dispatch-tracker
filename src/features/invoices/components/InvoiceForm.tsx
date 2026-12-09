@@ -85,9 +85,9 @@ function atLeastOneLine(_rule: unknown, lines: InvoiceLineValues[] | undefined) 
 /**
  * The invoice form of the Create and Edit pages. Left: who issues it (The Tidy Team by default)
  * and their billing details, who is billed (a client or a company), the style, the dates, the
- * lines and the notes. Right: the live preview, rendered by render-invoice from the form (the
- * browser computes no money). "Save as draft" saves; "Save" saves, sends (Draft to Sent) and
- * opens the print dialog. Leaving with unsaved changes asks first.
+ * lines, the notes and the terms and conditions. Right: the live preview, rendered by render-invoice
+ * from the form (the browser computes no money). "Save as draft" saves; "Save" saves, sends (Draft
+ * to Sent) and opens the print dialog. Leaving with unsaved changes asks first.
  */
 export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initialValues }: Props) {
   const [form] = Form.useForm<InvoiceFormValues>()
@@ -514,9 +514,18 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
             )}
           </Form.List>
 
-          <Form.Item name="notes" label="Notes">
-            <Input.TextArea rows={3} maxLength={2000} placeholder="Shown on the invoice" />
-          </Form.Item>
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item name="notes" label="Notes">
+                <Input.TextArea rows={3} maxLength={2000} placeholder="Shown on the invoice" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="terms_and_conditions" label="Terms and conditions">
+                <Input.TextArea rows={3} maxLength={2000} placeholder="Shown on the invoice" />
+              </Form.Item>
+            </Col>
+          </Row>
 
           {saveError ? (
             <Alert type="error" showIcon message={saveError} style={{ marginBottom: 16 }} />

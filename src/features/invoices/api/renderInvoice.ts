@@ -18,7 +18,8 @@ export interface RenderDraft {
   invoice_date: string
   due_date: string | null
   notes: string | null
-  /** An edited draft's number, shown in place of "Assigned on save"; display only. */
+  terms_and_conditions: string | null
+  /** An edited draft's number, shown in place of the draft's empty number; display only. */
   invoice_number?: string
   lines: InvoiceLineInput[]
 }

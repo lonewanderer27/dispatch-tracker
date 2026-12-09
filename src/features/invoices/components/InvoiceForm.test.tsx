@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import dayjs from 'dayjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { InvoiceForm, SAVED_AND_PRINTED } from '@/features/invoices/components/InvoiceForm'
-import { newInvoiceValues, type InvoiceFormValues } from '@/features/invoices/utils/invoiceForm'
+import {
+  DEFAULT_INVOICE_NOTES,
+  DEFAULT_INVOICE_TERMS,
+  newInvoiceValues,
+  type InvoiceFormValues,
+} from '@/features/invoices/utils/invoiceForm'
 import { RpcError } from '@/features/invoices/utils/rpcError'
 
 // These tests type through a whole form, which takes longer than the 5s default under load.
@@ -284,7 +289,8 @@ describe('InvoiceForm', () => {
           variant: 'classic',
           invoice_date: dayjs().format('YYYY-MM-DD'),
           due_date: null,
-          notes: null,
+          notes: DEFAULT_INVOICE_NOTES,
+          terms_and_conditions: DEFAULT_INVOICE_TERMS,
           lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
         },
       })
@@ -346,7 +352,8 @@ describe('InvoiceForm', () => {
         templateId: 't-classic',
         invoiceDate: dayjs().format('YYYY-MM-DD'),
         dueDate: null,
-        notes: null,
+        notes: DEFAULT_INVOICE_NOTES,
+        termsAndConditions: DEFAULT_INVOICE_TERMS,
         lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
       },
     )

@@ -17,6 +17,7 @@ const DRAFT: InvoiceDetail = {
   description: null,
   data: {},
   notes: null,
+  terms_and_conditions: null,
   void_reason: null,
   gst_percent: 5,
   subtotal: 240,
@@ -46,6 +47,7 @@ describe('invoiceToFormValues', () => {
       bill_to_company_id: undefined,
       variant: 'modern',
       notes: '',
+      terms_and_conditions: '',
       lines: [
         { description: 'Deep clean', quantity: 2, unit_price: 100 },
         { description: 'Windows', quantity: 1, unit_price: 40 },

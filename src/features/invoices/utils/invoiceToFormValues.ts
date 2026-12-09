@@ -13,6 +13,7 @@ export function invoiceToFormValues(invoice: InvoiceDetail): InvoiceFormValues {
     invoice_date: dayjs(invoice.invoice_date),
     due_date: invoice.due_date ? dayjs(invoice.due_date) : null,
     notes: invoice.notes ?? '',
+    terms_and_conditions: invoice.terms_and_conditions ?? '',
     lines: [...invoice.invoice_lines]
       .sort((a, b) => a.position - b.position)
       .map((line) => ({

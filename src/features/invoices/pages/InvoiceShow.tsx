@@ -12,6 +12,7 @@ import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTa
 import { useInvoice } from '@/features/invoices/hooks/useInvoice'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
 import { formatCad, formatInvoiceDate } from '@/features/invoices/utils/invoiceFormat'
+import { DEFAULT_INVOICE_TERMS } from '@/features/invoices/utils/invoiceForm'
 import {
   DRAFT_STATUS_ID,
   PAID_STATUS_ID,
@@ -103,6 +104,13 @@ export function InvoiceShow() {
                   {formatInvoiceDate(invoice.due_date)}
                 </Descriptions.Item>
                 <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
+                <Descriptions.Item label="Terms and conditions">
+                  <span style={{ whiteSpace: 'pre-line' }}>
+                    {invoice.terms_and_conditions?.trim()
+                      ? invoice.terms_and_conditions
+                      : DEFAULT_INVOICE_TERMS}
+                  </span>
+                </Descriptions.Item>
               </Descriptions>
               {invoice.invoice_status_id === PAID_STATUS_ID ? (
                 <>

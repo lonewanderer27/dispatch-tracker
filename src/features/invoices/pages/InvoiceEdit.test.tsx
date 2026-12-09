@@ -50,6 +50,7 @@ const DRAFT: InvoiceDetail = {
   description: null,
   data: {},
   notes: 'Gate code 1234',
+  terms_and_conditions: 'Net 14',
   void_reason: null,
   gst_percent: 5,
   subtotal: 200,

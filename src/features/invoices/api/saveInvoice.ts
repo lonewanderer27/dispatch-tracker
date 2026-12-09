@@ -19,12 +19,14 @@ export interface SaveInvoiceInput {
   invoiceDate: string
   dueDate: string | null
   notes: string | null
+  termsAndConditions: string | null
   lines: InvoiceLineInput[]
 }
 
 /**
- * Calls save_invoice: creates a draft (the database gives it its number) or replaces a draft's
- * fields and lines, compare-and-set on updated_at (40001 when it changed). Returns the invoice id.
+ * Calls save_invoice: creates a draft (the database gives it its number) or replaces a draft's dates,
+ * notes, terms and conditions and lines, compare-and-set on updated_at (40001 when it changed).
+ * Returns the invoice id.
  */
 export async function saveInvoice(
   client: AppSupabaseClient,
@@ -41,6 +43,7 @@ export async function saveInvoice(
     p_due_date: input.dueDate,
     p_notes: input.notes,
     p_lines: input.lines,
+    p_terms_and_conditions: input.termsAndConditions,
   }
   // Every argument of save_invoice is sent, null included: PostgREST finds the function by its
   // argument names. The generated type has no `| null` for arguments without a default.

@@ -13,6 +13,7 @@ const input = {
   invoiceDate: '2026-12-09',
   dueDate: null,
   notes: null,
+  termsAndConditions: null,
   lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
 }
 
@@ -31,6 +32,7 @@ describe('saveInvoice', () => {
       p_due_date: null,
       p_notes: null,
       p_lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
+      p_terms_and_conditions: null,
     })
   })
 

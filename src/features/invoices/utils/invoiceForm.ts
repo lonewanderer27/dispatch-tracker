@@ -8,6 +8,19 @@ import { toIsoDate } from '@/features/invoices/utils/invoiceFormat'
 /** The company that issues invoices unless the user picks another one (found by name). */
 export const DEFAULT_ISSUER_NAME = 'The Tidy Team'
 
+/**
+ * The notes a new invoice starts with, editable before Save. The Tidy Team templates print the
+ * same wording when an invoice has no notes (see supabase/seeds/invoice_templates/).
+ */
+export const DEFAULT_INVOICE_NOTES =
+  'It was great doing business with you!\n\nBusiness No.: 750172363\nLicense No.: 750172363-RT0001'
+
+/**
+ * The terms and conditions a new invoice starts with, editable before Save. The Tidy Team
+ * templates print the same sentence when an invoice has none.
+ */
+export const DEFAULT_INVOICE_TERMS = 'Please make the payment by the due date.'
+
 export interface InvoiceLineValues {
   description?: string
   quantity?: number | null
@@ -25,15 +38,21 @@ export interface InvoiceFormValues {
   invoice_date?: Dayjs
   due_date?: Dayjs | null
   notes?: string
+  terms_and_conditions?: string
   lines?: InvoiceLineValues[]
 }
 
-/** A new invoice: billed to a client, dated today, with one empty line of quantity 1. */
+/**
+ * A new invoice: billed to a client, dated today, with the default notes and terms and one empty
+ * line of quantity 1.
+ */
 export function newInvoiceValues(): InvoiceFormValues {
   return {
     bill_to_kind: 'client',
     invoice_date: dayjs(),
     due_date: null,
+    notes: DEFAULT_INVOICE_NOTES,
+    terms_and_conditions: DEFAULT_INVOICE_TERMS,
     lines: [{ description: '', quantity: 1, unit_price: null }],
   }
 }
@@ -83,6 +102,7 @@ export function toDraft(
     invoice_date: toIsoDate(values.invoice_date),
     due_date: values.due_date ? toIsoDate(values.due_date) : null,
     notes: trimmedOrNull(values.notes),
+    terms_and_conditions: trimmedOrNull(values.terms_and_conditions),
     ...(invoiceNumber ? { invoice_number: invoiceNumber } : {}),
     lines,
   }
@@ -107,6 +127,7 @@ export function toSaveInput(
     invoiceDate: values.invoice_date ? toIsoDate(values.invoice_date) : '',
     dueDate: values.due_date ? toIsoDate(values.due_date) : null,
     notes: trimmedOrNull(values.notes),
+    termsAndConditions: trimmedOrNull(values.terms_and_conditions),
     lines: (values.lines ?? []).map((line) => ({
       description: line.description?.trim() ?? '',
       quantity: line.quantity ?? 0,

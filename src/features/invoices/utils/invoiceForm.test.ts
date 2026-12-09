@@ -1,6 +1,8 @@
 import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_INVOICE_NOTES,
+  DEFAULT_INVOICE_TERMS,
   newInvoiceValues,
   toDraft,
   toSaveInput,
@@ -16,6 +18,7 @@ const filled: InvoiceFormValues = {
   invoice_date: dayjs('2026-12-09'),
   due_date: dayjs('2026-12-23'),
   notes: '  Thanks!  ',
+  terms_and_conditions: '  Net 14  ',
   lines: [
     { description: ' Deep clean ', quantity: 2, unit_price: 100 },
     { description: '', quantity: 1, unit_price: 5 },
@@ -29,6 +32,20 @@ describe('newInvoiceValues', () => {
     expect(values.invoice_date?.isSame(dayjs(), 'day')).toBe(true)
     expect(values.lines).toEqual([{ description: '', quantity: 1, unit_price: null }])
   })
+
+  it('starts the notes with the closing line and the business and licence numbers', () => {
+    expect(DEFAULT_INVOICE_NOTES).toBe(
+      'It was great doing business with you!\n\n' +
+        'Business No.: 750172363\n' +
+        'License No.: 750172363-RT0001',
+    )
+    expect(newInvoiceValues().notes).toBe(DEFAULT_INVOICE_NOTES)
+  })
+
+  it('starts the terms and conditions with the payment sentence', () => {
+    expect(DEFAULT_INVOICE_TERMS).toBe('Please make the payment by the due date.')
+    expect(newInvoiceValues().terms_and_conditions).toBe(DEFAULT_INVOICE_TERMS)
+  })
 })
 
 describe('toDraft', () => {
@@ -41,6 +58,7 @@ describe('toDraft', () => {
       invoice_date: '2026-12-09',
       due_date: '2026-12-23',
       notes: 'Thanks!',
+      terms_and_conditions: 'Net 14',
       lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
     })
   })
@@ -89,6 +107,7 @@ describe('toSaveInput', () => {
       invoiceDate: '2026-12-09',
       dueDate: '2026-12-23',
       notes: 'Thanks!',
+      termsAndConditions: 'Net 14',
       lines: [
         { description: 'Deep clean', quantity: 2, unit_price: 100 },
         { description: '', quantity: 1, unit_price: 5 },
@@ -96,11 +115,16 @@ describe('toSaveInput', () => {
     })
   })
 
-  it('sends no due date and no notes when they are empty', () => {
+  it('sends no due date, notes or terms when they are empty', () => {
     const input = toSaveInput(
-      { ...filled, due_date: null, notes: '   ' },
+      { ...filled, due_date: null, notes: '   ', terms_and_conditions: ' ' },
       { invoiceId: null, expectedUpdatedAt: null, templateId: 't1' },
     )
-    expect(input).toMatchObject({ invoiceId: null, dueDate: null, notes: null })
+    expect(input).toMatchObject({
+      invoiceId: null,
+      dueDate: null,
+      notes: null,
+      termsAndConditions: null,
+    })
   })
 })
