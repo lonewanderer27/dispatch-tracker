@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InvoiceDetail } from '@/features/invoices/api/fetchInvoice'
 import { InvoiceShow } from '@/features/invoices/pages/InvoiceShow'
 import {
+  DRAFT_STATUS_ID,
   PAID_STATUS_ID,
   SENT_STATUS_ID,
   VOID_STATUS_ID,
@@ -145,6 +146,16 @@ describe('InvoiceShow', () => {
 
   it('cannot print before the page has loaded', () => {
     useRenderedInvoice.mockReturnValue({ data: undefined, isFetching: true, error: null })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByRole('button', { name: /Print \/ Save as PDF/ })).toBeDisabled()
+  })
+
+  it('cannot print a draft', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, invoice_status_id: DRAFT_STATUS_ID },
+      isLoading: false,
+      error: null,
+    })
     renderAt('/invoices/show/i1')
     expect(screen.getByRole('button', { name: /Print \/ Save as PDF/ })).toBeDisabled()
   })

@@ -12,14 +12,18 @@ import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTa
 import { useInvoice } from '@/features/invoices/hooks/useInvoice'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
 import { formatCad, formatInvoiceDate } from '@/features/invoices/utils/invoiceFormat'
-import { PAID_STATUS_ID, VOID_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
+import {
+  DRAFT_STATUS_ID,
+  PAID_STATUS_ID,
+  VOID_STATUS_ID,
+} from '@/features/invoices/utils/invoiceStatus'
 import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
 import { errorMessage } from '@/features/invoices/utils/rpcError'
 
 /**
  * One invoice, read-only, for every role: its number, status, who is billed, who issued it and
  * its total, the payment for a Paid one, and the page as issued (render-invoice `{ invoice_id }`).
- * "Print / Save as PDF" works in every status. The status buttons are the list's (hidden for a
+ * "Print / Save as PDF" is off for a Draft (it is not issued yet) and works in every other status. The status buttons are the list's (hidden for a
  * User). Viewing never changes the invoice.
  */
 export function InvoiceShow() {
@@ -55,7 +59,7 @@ export function InvoiceShow() {
           <Space wrap>
             <Button
               icon={<PrinterOutlined />}
-              disabled={html === undefined}
+              disabled={html === undefined || invoice.invoice_status_id === DRAFT_STATUS_ID}
               loading={printing}
               onClick={() => void print()}
             >
