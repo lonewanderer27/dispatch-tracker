@@ -303,37 +303,41 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
             />
           ) : null}
 
-          <Form.Item name="bill_to_kind" label="Bill to">
-            <Radio.Group
-              optionType="button"
-              options={[
-                { value: 'client', label: 'Client' },
-                { value: 'company', label: 'Company' },
-              ]}
-            />
-          </Form.Item>
-          {billToKind === 'client' ? (
-            <Form.Item
-              name="client_id"
-              label="Client"
-              rules={[{ required: true, message: 'Pick who is billed' }]}
-            >
-              <Select {...clientSelectProps} showSearch placeholder="Search clients" />
-            </Form.Item>
-          ) : (
-            <Form.Item
-              name="bill_to_company_id"
-              label="Company"
-              rules={[{ required: true, message: 'Pick who is billed' }]}
-            >
-              <Select
-                showSearch
-                optionFilterProp="label"
-                placeholder="Pick a company"
-                options={billToCompanyOptions}
+          <Flex gap={16} wrap>
+            <Form.Item name="bill_to_kind" label="Bill to">
+              <Radio.Group
+                optionType="button"
+                options={[
+                  { value: 'client', label: 'Client' },
+                  { value: 'company', label: 'Company' },
+                ]}
               />
             </Form.Item>
-          )}
+            {billToKind === 'client' ? (
+              <Form.Item
+                name="client_id"
+                label="Client"
+                style={{ flex: 1, minWidth: 220 }}
+                rules={[{ required: true, message: 'Pick who is billed' }]}
+              >
+                <Select {...clientSelectProps} showSearch placeholder="Search clients" />
+              </Form.Item>
+            ) : (
+              <Form.Item
+                name="bill_to_company_id"
+                label="Company"
+                style={{ flex: 1, minWidth: 220 }}
+                rules={[{ required: true, message: 'Pick who is billed' }]}
+              >
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Pick a company"
+                  options={billToCompanyOptions}
+                />
+              </Form.Item>
+            )}
+          </Flex>
           {billToKind === 'client' && billedClientId && clientJob.isSuccess ? (
             <Descriptions
               size="small"
@@ -389,29 +393,21 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
             </Button>
           ) : null}
 
-          <Form.Item
-            name="variant"
-            label="Style"
-            rules={[{ required: true, message: 'Pick a style' }]}
-          >
-            <Select
-              loading={templates.isLoading}
-              options={(templates.data ?? []).map((template) => ({
-                value: template.variant,
-                label: variantLabel(template.variant),
-              }))}
-            />
-          </Form.Item>
-          {noTemplates ? (
-            <Alert
-              type="warning"
-              showIcon
-              style={{ marginBottom: 16 }}
-              message="The issuing company has no approved invoice template."
-            />
-          ) : null}
-
           <Flex gap={16} wrap>
+            <Form.Item
+              name="variant"
+              label="Style"
+              style={{ flex: 1, minWidth: 180 }}
+              rules={[{ required: true, message: 'Pick a style' }]}
+            >
+              <Select
+                loading={templates.isLoading}
+                options={(templates.data ?? []).map((template) => ({
+                  value: template.variant,
+                  label: variantLabel(template.variant),
+                }))}
+              />
+            </Form.Item>
             <Form.Item
               name="invoice_date"
               label="Invoice date"
@@ -438,6 +434,14 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
               <DatePicker />
             </Form.Item>
           </Flex>
+          {noTemplates ? (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message="The issuing company has no approved invoice template."
+            />
+          ) : null}
 
           <Typography.Text strong>Lines</Typography.Text>
           <Form.List name="lines" rules={[{ validator: atLeastOneLine }]}>
