@@ -40,6 +40,9 @@ The template is [Mustache](https://mustache.github.io/mustache.5.html) text, fil
 | `{{bill_to_address}}`                                                | the billed company's address on one line; empty for a client                                           |
 | `{{subtotal}}`, `{{gst_percent}}`, `{{gst_amount}}`, `{{total_due}}` | the amounts the database computed (`price_invoice_lines`); `gst_percent` is for example `5`            |
 | `{{invoice_email}}`                                                  | `company_billing_details.invoice_email`, where payment is sent                                         |
+| `{{company_contact_no}}`                                             | the issuing company's contact number (`companies.contact_no`), empty when not set                      |
+| `{{bill_to_email}}`                                                  | the billed company's invoice email (`company_billing_details.invoice_email`); empty for a client       |
+| `{{bill_to_contact_no}}`                                             | the billed company's contact number (`companies.contact_no`); empty for a client                       |
 | `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                      |
 | `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}`  |
 | `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                         |
