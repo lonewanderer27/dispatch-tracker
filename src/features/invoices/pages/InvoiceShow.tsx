@@ -1,6 +1,6 @@
 import { PrinterOutlined } from '@ant-design/icons'
 import { Show } from '@refinedev/antd'
-import { App, Button, Descriptions, Space, Typography } from 'antd'
+import { App, Button, Col, Descriptions, Row, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { BillToName } from '@/features/invoices/components/BillToName'
@@ -73,62 +73,68 @@ export function InvoiceShow() {
         ) : null
       }
     >
-      {invoice ? (
-        <>
-          <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
-            <Descriptions.Item label="Number">{invoice.invoice_number}</Descriptions.Item>
-            <Descriptions.Item label="Status">
-              <InvoiceStatusTag statusId={invoice.invoice_status_id} />
-            </Descriptions.Item>
-            <Descriptions.Item label="Bill to">
-              <BillToName
-                name={invoice.clients?.name ?? invoice.bill_to_company?.name}
-                kind={invoice.client_id ? 'client' : 'company'}
-              />
-            </Descriptions.Item>
-            <Descriptions.Item label="Issued by">{invoice.issuer?.name ?? '-'}</Descriptions.Item>
-            <Descriptions.Item label="Invoice date">
-              {formatInvoiceDate(invoice.invoice_date)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Due date">
-              {formatInvoiceDate(invoice.due_date)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
-          </Descriptions>
-          {invoice.invoice_status_id === PAID_STATUS_ID ? (
+      <Row gutter={[24, 24]}>
+        <Col xs={24} xl={11}>
+          {invoice ? (
             <>
-              <Typography.Title level={5} style={{ marginTop: 24 }}>
-                Payment
-              </Typography.Title>
-              <Descriptions bordered size="small" column={{ xs: 1, md: 3 }}>
-                <Descriptions.Item label="Paid on">
-                  {formatInvoiceDate(invoice.paid_on)}
+              <Descriptions bordered size="small" column={1}>
+                <Descriptions.Item label="Number">{invoice.invoice_number}</Descriptions.Item>
+                <Descriptions.Item label="Status">
+                  <InvoiceStatusTag statusId={invoice.invoice_status_id} />
                 </Descriptions.Item>
-                <Descriptions.Item label="Method">
-                  {invoice.payment_method ?? '-'}
+                <Descriptions.Item label="Bill to">
+                  <BillToName
+                    name={invoice.clients?.name ?? invoice.bill_to_company?.name}
+                    kind={invoice.client_id ? 'client' : 'company'}
+                  />
                 </Descriptions.Item>
-                <Descriptions.Item label="Reference">
-                  {invoice.payment_reference ?? '-'}
+                <Descriptions.Item label="Issued by">
+                  {invoice.issuer?.name ?? '-'}
                 </Descriptions.Item>
+                <Descriptions.Item label="Invoice date">
+                  {formatInvoiceDate(invoice.invoice_date)}
+                </Descriptions.Item>
+                <Descriptions.Item label="Due date">
+                  {formatInvoiceDate(invoice.due_date)}
+                </Descriptions.Item>
+                <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
               </Descriptions>
+              {invoice.invoice_status_id === PAID_STATUS_ID ? (
+                <>
+                  <Typography.Title level={5} style={{ marginTop: 24 }}>
+                    Payment
+                  </Typography.Title>
+                  <Descriptions bordered size="small" column={1}>
+                    <Descriptions.Item label="Paid on">
+                      {formatInvoiceDate(invoice.paid_on)}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Method">
+                      {invoice.payment_method ?? '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Reference">
+                      {invoice.payment_reference ?? '-'}
+                    </Descriptions.Item>
+                  </Descriptions>
+                </>
+              ) : null}
+              {invoice.invoice_status_id === VOID_STATUS_ID ? (
+                <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
+                  Voided{invoice.void_reason ? `: ${invoice.void_reason}` : '.'}
+                </Typography.Paragraph>
+              ) : null}
             </>
           ) : null}
-          {invoice.invoice_status_id === VOID_STATUS_ID ? (
-            <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
-              Voided{invoice.void_reason ? `: ${invoice.void_reason}` : '.'}
-            </Typography.Paragraph>
-          ) : null}
-        </>
-      ) : null}
-      <div style={{ marginTop: 24 }}>
-        <InvoiceFrame
-          title="Invoice"
-          html={html}
-          loading={rendered.isFetching}
-          error={rendered.error}
-          emptyText="The invoice page is loading."
-        />
-      </div>
+        </Col>
+        <Col xs={24} xl={13}>
+          <InvoiceFrame
+            title="Invoice"
+            html={html}
+            loading={rendered.isFetching}
+            error={rendered.error}
+            emptyText="The invoice page is loading."
+          />
+        </Col>
+      </Row>
     </Show>
   )
 }
