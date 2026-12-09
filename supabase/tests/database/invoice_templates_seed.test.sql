@@ -73,9 +73,9 @@ select is(
 
 select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
-     and template like '%{{#notes}}%' and template like '%{{#paid}}%' and template like '%{{#voided}}%'),
+     and template like '%{{#notes}}%' and template like '%{{#voided}}%' and template not ilike '%paid%'),
   4::bigint,
-  'every Tidy Team template has the notes, paid and void sections'
+  'every Tidy Team template has the notes and void sections and no paid section'
 );
 
 select is(

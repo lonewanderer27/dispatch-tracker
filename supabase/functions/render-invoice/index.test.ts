@@ -135,15 +135,15 @@ Deno.test('a draft renders with the database prices and the variant template', a
   )
 })
 
-Deno.test('a saved invoice renders from its stored template, lines and totals', async () => {
-  const db = fakeDb({
+function savedDb(statusId: string) {
+  return fakeDb({
     invoices: {
       id: INVOICE,
       invoice_number: 'TT-20261201-01',
       invoice_date: '2026-12-01',
       due_date: null,
       notes: 'Thanks',
-      invoice_status_id: '20000000-0000-0000-0000-000000000003',
+      invoice_status_id: statusId,
       paid_on: '2026-12-05',
       payment_method: 'Cash',
       payment_reference: null,
@@ -160,7 +160,7 @@ Deno.test('a saved invoice renders from its stored template, lines and totals', 
       ],
       invoice_templates: {
         template:
-          '{{invoice_number}}:{{#lines}}[{{description}}|{{amount}}]{{/lines}}{{#paid}}P{{paid_on}}{{/paid}}{{#notes}}N{{notes}}{{/notes}}',
+          '{{invoice_number}}:{{#lines}}[{{description}}|{{amount}}]{{/lines}}{{#notes}}N{{notes}}{{/notes}}',
       },
     },
     company_billing_details: {
@@ -175,12 +175,22 @@ Deno.test('a saved invoice renders from its stored template, lines and totals', 
     companies: { name: 'The Tidy Team' },
     clients: { name: 'Ellen Park' },
   })
-  const res = await handler(post({ invoice_id: INVOICE }), db)
+}
+
+const SENT = '20000000-0000-0000-0000-000000000002'
+const PAID = '20000000-0000-0000-0000-000000000003'
+
+Deno.test('a saved invoice renders from its stored template, lines and totals', async () => {
+  const res = await handler(post({ invoice_id: INVOICE }), savedDb(SENT))
   assertEquals(res.status, 200)
-  assertEquals(
-    (await res.json()).html,
-    'TT-20261201-01:[A|$150.00][B|$50.00]PDecember 5, 2026NThanks',
-  )
+  assertEquals((await res.json()).html, 'TT-20261201-01:[A|$150.00][B|$50.00]NThanks')
+})
+
+Deno.test('a paid saved invoice renders exactly like a sent one', async () => {
+  const sent = await handler(post({ invoice_id: INVOICE }), savedDb(SENT))
+  const paid = await handler(post({ invoice_id: INVOICE }), savedDb(PAID))
+  assertEquals(paid.status, 200)
+  assertEquals((await paid.json()).html, (await sent.json()).html)
 })
 
 Deno.test('an invoice that is not found gives 404', async () => {

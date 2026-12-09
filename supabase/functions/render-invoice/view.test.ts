@@ -40,7 +40,6 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
       { description: 'Regular clean', quantity: 2, unit_price: 100, amount: 200 },
       { description: 'Oven <b>', quantity: 1.5, unit_price: 33.67, amount: 50.5 },
     ],
-    paid: null,
     assetsUrl: 'http://127.0.0.1:54321/storage/v1/object/public/invoice-assets/abc',
     ...overrides,
   }
@@ -72,7 +71,7 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals(view.total_due, '$263.03')
   assertEquals(view.gst_percent, '5')
   assertEquals(view.notes, false)
-  assertEquals(view.paid, false)
+  assertEquals('paid' in view, false)
   assertEquals(view.voided, false)
   assertEquals((view.lines as unknown[]).length, 2)
 })
@@ -160,20 +159,12 @@ Deno.test('renderInvoice repeats the line section and escapes values', () => {
   assertEquals(html.includes('{{'), false)
 })
 
-Deno.test('renderInvoice shows notes, paid and void sections only when set', () => {
-  const template =
-    '{{#notes}}[N:{{notes}}]{{/notes}}{{#paid}}[P:{{paid_on}}|{{payment_method}}|{{payment_reference}}]{{/paid}}{{#voided}}[VOID]{{/voided}}'
+Deno.test('renderInvoice shows notes and void sections only when set', () => {
+  const template = '{{#notes}}[N:{{notes}}]{{/notes}}{{#voided}}[VOID]{{/voided}}'
   assertEquals(renderInvoice(template, input()), '')
   assertEquals(
-    renderInvoice(
-      template,
-      input({
-        notes: 'Thanks',
-        voided: true,
-        paid: { paidOn: '2026-12-05', method: 'Bank transfer', reference: 'REF-1' },
-      }),
-    ),
-    '[N:Thanks][P:December 5, 2026|Bank transfer|REF-1][VOID]',
+    renderInvoice(template, input({ notes: 'Thanks', voided: true })),
+    '[N:Thanks][VOID]',
   )
 })
 

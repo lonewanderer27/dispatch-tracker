@@ -44,7 +44,6 @@ export interface RenderInput {
   gstAmount: number
   total: number
   lines: RenderLine[]
-  paid: { paidOn: string; method: string | null; reference: string | null } | null
   // Where the company's asset folder is served from, without a trailing slash.
   assetsUrl: string
 }
@@ -90,7 +89,7 @@ export function formatAddress(address: Address | null): string {
 
 // The placeholders 0018 lists, plus the three older ones (line_items, property_address, service_date) that
 // the templates of the other companies still use. Money and dates are already formatted. A section
-// ({{#notes}}, {{#paid}}) is false when there is nothing to show.
+// ({{#notes}}) is false when there is nothing to show.
 export function buildView(input: RenderInput): Record<string, unknown> {
   const lines = input.lines.map((line) => ({
     description: line.description,
@@ -120,13 +119,6 @@ export function buildView(input: RenderInput): Record<string, unknown> {
     lines,
     line_items: lines.map((line) => `${line.description}: ${line.amount}`).join('\n'),
     notes: input.notes && input.notes.trim().length > 0 ? input.notes : false,
-    paid: input.paid
-      ? {
-          paid_on: formatDate(input.paid.paidOn),
-          payment_method: input.paid.method ?? '',
-          payment_reference: input.paid.reference ?? '',
-        }
-      : false,
     voided: input.voided,
     assets_url: input.assetsUrl,
     property_address: '',

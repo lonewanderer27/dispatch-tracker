@@ -18,7 +18,6 @@ const CORS_HEADERS: Record<string, string> = {
 }
 
 const VOID_STATUS_ID = '20000000-0000-0000-0000-000000000004'
-const PAID_STATUS_ID = '20000000-0000-0000-0000-000000000003'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
@@ -186,10 +185,6 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       gstAmount: Number(inv.gst_amount),
       total: Number(inv.total),
       lines,
-      paid:
-        inv.invoice_status_id === PAID_STATUS_ID && inv.paid_on
-          ? { paidOn: inv.paid_on, method: inv.payment_method, reference: inv.payment_reference }
-          : null,
       assetsUrl: assetsBaseUrl(issuerId),
     },
   }
@@ -269,7 +264,6 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
         unit_price: Number(l.unit_price),
         amount: Number(l.amount),
       })),
-      paid: null,
       assetsUrl: assetsBaseUrl(issuerId),
     },
   }

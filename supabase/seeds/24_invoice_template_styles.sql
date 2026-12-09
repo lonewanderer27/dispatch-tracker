@@ -40,7 +40,6 @@ from (values
         --rule: #e6d9d3;
         --rule-strong: #cdb9b0;
         --ground: #f7f7f7;
-        --paid: #0b6b7a;
         --void: #b3260b;
         --pad: 16mm;
         --gap: 8mm;
@@ -182,7 +181,7 @@ from (values
         font-weight: 600;
       }
 
-      /* Totals on the right, the paid stamp (when paid) on the left. Never split across pages. */
+      /* Totals on the right. Never split across pages. */
       .summary {
         display: flex;
         align-items: flex-start;
@@ -225,31 +224,6 @@ from (values
       .totals .grand td {
         font-size: 14pt;
         font-weight: 700;
-      }
-
-      .paid {
-        margin-right: auto;
-        color: var(--paid);
-        break-inside: avoid;
-      }
-
-      .stamp {
-        display: inline-block;
-        padding: 1mm 4mm;
-        border: 0.8mm solid var(--paid);
-        border-radius: 1.5mm;
-        font-size: 18pt;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        line-height: 1.2;
-        text-transform: uppercase;
-        transform: rotate(-6deg);
-      }
-
-      .paid p:last-child {
-        margin-top: 2mm;
-        max-width: 70mm;
-        overflow-wrap: anywhere;
       }
 
       /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
@@ -486,16 +460,6 @@ from (values
       </table>
 
       <section class="summary">
-        {{#paid}}
-        <div class="paid">
-          <p class="stamp">Paid</p>
-          <p>
-            Paid on {{paid_on}}{{#payment_method}} by
-            {{payment_method}}{{/payment_method}}{{#payment_reference}}, reference
-            {{payment_reference}}{{/payment_reference}}.
-          </p>
-        </div>
-        {{/paid}}
         <div>
           <table class="totals">
             <tbody>
@@ -522,7 +486,7 @@ from (values
           <p class="label">Notes</p>
           <p class="text">{{notes}}</p>
         </div>
-        {{/notes}} {{^paid}}{{^voided}}{{#invoice_email}}
+        {{/notes}} {{^voided}}{{#invoice_email}}
         <div>
           <p class="label">Payment</p>
           <p>
@@ -531,7 +495,7 @@ from (values
             {{due_date}}{{/due_date}}.
           </p>
         </div>
-        {{/invoice_email}}{{/voided}}{{/paid}}
+        {{/invoice_email}}{{/voided}}
       </section>
 
       <footer class="foot">
@@ -575,7 +539,6 @@ $html$),
         --rule: #e6d9d3;
         --rule-strong: #cdb9b0;
         --ground: #f7f7f7;
-        --paid: #0b6b7a;
         --void: #b3260b;
         --pad: 16mm;
         --gap: 8mm;
@@ -717,7 +680,7 @@ $html$),
         font-weight: 600;
       }
 
-      /* Totals on the right, the paid stamp (when paid) on the left. Never split across pages. */
+      /* Totals on the right. Never split across pages. */
       .summary {
         display: flex;
         align-items: flex-start;
@@ -760,31 +723,6 @@ $html$),
       .totals .grand td {
         font-size: 14pt;
         font-weight: 700;
-      }
-
-      .paid {
-        margin-right: auto;
-        color: var(--paid);
-        break-inside: avoid;
-      }
-
-      .stamp {
-        display: inline-block;
-        padding: 1mm 4mm;
-        border: 0.8mm solid var(--paid);
-        border-radius: 1.5mm;
-        font-size: 18pt;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        line-height: 1.2;
-        text-transform: uppercase;
-        transform: rotate(-6deg);
-      }
-
-      .paid p:last-child {
-        margin-top: 2mm;
-        max-width: 70mm;
-        overflow-wrap: anywhere;
       }
 
       /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
@@ -1022,16 +960,6 @@ $html$),
       </table>
 
       <section class="summary">
-        {{#paid}}
-        <div class="paid">
-          <p class="stamp">Paid</p>
-          <p>
-            Paid on {{paid_on}}{{#payment_method}} by
-            {{payment_method}}{{/payment_method}}{{#payment_reference}}, reference
-            {{payment_reference}}{{/payment_reference}}.
-          </p>
-        </div>
-        {{/paid}}
         <div>
           <table class="totals">
             <tbody>
@@ -1058,7 +986,7 @@ $html$),
           <p class="label">Notes</p>
           <p class="text">{{notes}}</p>
         </div>
-        {{/notes}} {{^paid}}{{^voided}}{{#invoice_email}}
+        {{/notes}} {{^voided}}{{#invoice_email}}
         <div>
           <p class="label">Payment</p>
           <p>
@@ -1067,7 +995,7 @@ $html$),
             {{due_date}}{{/due_date}}.
           </p>
         </div>
-        {{/invoice_email}}{{/voided}}{{/paid}}
+        {{/invoice_email}}{{/voided}}
       </section>
 
       <footer class="foot">
@@ -1111,7 +1039,6 @@ $html$),
         --rule: #e6d9d3;
         --rule-strong: #cdb9b0;
         --ground: #f7f7f7;
-        --paid: #0b6b7a;
         --void: #b3260b;
         --pad: 16mm;
         --gap: 8mm;
@@ -1253,7 +1180,7 @@ $html$),
         font-weight: 600;
       }
 
-      /* Totals on the right, the paid stamp (when paid) on the left. Never split across pages. */
+      /* Totals on the right. Never split across pages. */
       .summary {
         display: flex;
         align-items: flex-start;
@@ -1296,31 +1223,6 @@ $html$),
       .totals .grand td {
         font-size: 14pt;
         font-weight: 700;
-      }
-
-      .paid {
-        margin-right: auto;
-        color: var(--paid);
-        break-inside: avoid;
-      }
-
-      .stamp {
-        display: inline-block;
-        padding: 1mm 4mm;
-        border: 0.8mm solid var(--paid);
-        border-radius: 1.5mm;
-        font-size: 18pt;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        line-height: 1.2;
-        text-transform: uppercase;
-        transform: rotate(-6deg);
-      }
-
-      .paid p:last-child {
-        margin-top: 2mm;
-        max-width: 70mm;
-        overflow-wrap: anywhere;
       }
 
       /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
@@ -1548,16 +1450,6 @@ $html$),
         </table>
 
         <section class="summary">
-          {{#paid}}
-          <div class="paid">
-            <p class="stamp">Paid</p>
-            <p>
-              Paid on {{paid_on}}{{#payment_method}} by
-              {{payment_method}}{{/payment_method}}{{#payment_reference}}, reference
-              {{payment_reference}}{{/payment_reference}}.
-            </p>
-          </div>
-          {{/paid}}
           <div class="panel">
             <table class="totals">
               <tbody>
@@ -1584,7 +1476,7 @@ $html$),
             <p class="label">Notes</p>
             <p class="text">{{notes}}</p>
           </div>
-          {{/notes}} {{^paid}}{{^voided}}{{#invoice_email}}
+          {{/notes}} {{^voided}}{{#invoice_email}}
           <div>
             <p class="label">Payment</p>
             <p>
@@ -1593,7 +1485,7 @@ $html$),
               {{due_date}}{{/due_date}}.
             </p>
           </div>
-          {{/invoice_email}}{{/voided}}{{/paid}}
+          {{/invoice_email}}{{/voided}}
         </section>
 
         <footer class="foot">
@@ -1638,7 +1530,6 @@ $html$),
         --rule: #e6d9d3;
         --rule-strong: #cdb9b0;
         --ground: #f7f7f7;
-        --paid: #0b6b7a;
         --void: #b3260b;
         --pad: 16mm;
         --gap: 8mm;
@@ -1780,7 +1671,7 @@ $html$),
         font-weight: 600;
       }
 
-      /* Totals on the right, the paid stamp (when paid) on the left. Never split across pages. */
+      /* Totals on the right. Never split across pages. */
       .summary {
         display: flex;
         align-items: flex-start;
@@ -1823,31 +1714,6 @@ $html$),
       .totals .grand td {
         font-size: 14pt;
         font-weight: 700;
-      }
-
-      .paid {
-        margin-right: auto;
-        color: var(--paid);
-        break-inside: avoid;
-      }
-
-      .stamp {
-        display: inline-block;
-        padding: 1mm 4mm;
-        border: 0.8mm solid var(--paid);
-        border-radius: 1.5mm;
-        font-size: 18pt;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        line-height: 1.2;
-        text-transform: uppercase;
-        transform: rotate(-6deg);
-      }
-
-      .paid p:last-child {
-        margin-top: 2mm;
-        max-width: 70mm;
-        overflow-wrap: anywhere;
       }
 
       /* Notes and payment details. Each block brings its own top margin, so none leaves a gap. */
@@ -2108,16 +1974,6 @@ $html$),
         </table>
 
         <section class="summary">
-          {{#paid}}
-          <div class="paid">
-            <p class="stamp">Paid</p>
-            <p>
-              Paid on {{paid_on}}{{#payment_method}} by
-              {{payment_method}}{{/payment_method}}{{#payment_reference}}, reference
-              {{payment_reference}}{{/payment_reference}}.
-            </p>
-          </div>
-          {{/paid}}
           <div>
             <table class="totals">
               <tbody>
@@ -2144,7 +2000,7 @@ $html$),
             <p class="label">Notes</p>
             <p class="text">{{notes}}</p>
           </div>
-          {{/notes}} {{^paid}}{{^voided}}{{#invoice_email}}
+          {{/notes}} {{^voided}}{{#invoice_email}}
           <div>
             <p class="label">Payment</p>
             <p>
@@ -2153,7 +2009,7 @@ $html$),
               {{due_date}}{{/due_date}}.
             </p>
           </div>
-          {{/invoice_email}}{{/voided}}{{/paid}}
+          {{/invoice_email}}{{/voided}}
         </section>
 
         <footer class="foot">
