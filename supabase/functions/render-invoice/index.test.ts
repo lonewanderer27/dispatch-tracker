@@ -209,7 +209,7 @@ Deno.test('a draft billed to a company fills its email and contact number', asyn
     {
       invoice_templates: {
         template:
-          '{{company_contact_no}}|{{bill_to_email}}|{{bill_to_contact_no}}|{{client_full_name}}',
+          '{{company_contact_no}}|{{billing_email}}|{{billing_contact_no}}|{{billing_name}}',
       },
       company_billing_details: {
         invoice_email: 'ap@thc.test',
@@ -241,27 +241,75 @@ Deno.test('a draft billed to a company fills its email and contact number', asyn
   assertEquals((await res.json()).html, '780-555-0199|ap@thc.test|780-555-0199|Total Home Care')
 })
 
-Deno.test('a draft billed to a client leaves the bill-to contact placeholders empty', async () => {
-  const db = fakeDb(
-    {
-      invoice_templates: { template: '[{{bill_to_email}}][{{bill_to_contact_no}}]' },
-      company_billing_details: { invoice_email: 'b@t.test' },
-      companies: { name: 'The Tidy Team', contact_no: '403-555-0100' },
-      clients: { name: 'Ellen Park' },
-    },
-    { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
-  )
-  const res = await handler(
-    post({
-      draft: {
-        issued_by_company_id: ISSUER,
-        client_id: CLIENT,
-        variant: 'classic',
-        invoice_date: '2026-12-01',
-        lines: [],
+Deno.test(
+  'a draft billed to a client fills the contact and address of its latest job',
+  async () => {
+    const db = fakeDb(
+      {
+        invoice_templates: {
+          template:
+            '[{{billing_name}}][{{billing_address}}][{{billing_email}}][{{billing_contact_no}}]',
+        },
+        company_billing_details: { invoice_email: 'b@t.test' },
+        companies: { name: 'The Tidy Team', contact_no: '403-555-0100' },
+        clients: { name: 'Ellen Park' },
+        cleaning_jobs: {
+          contacts: { contact_no: '403-555-0111' },
+          properties: {
+            address_line_1: '9 Elm St',
+            address_line_2: null,
+            city: 'Calgary',
+            province_state: 'AB',
+            postal_code: 'T2P 1J9',
+            country_code: 'CA',
+          },
+        },
       },
-    }),
-    db,
-  )
-  assertEquals((await res.json()).html, '[][]')
-})
+      { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
+    )
+    const res = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: CLIENT,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          lines: [],
+        },
+      }),
+      db,
+    )
+    assertEquals(
+      (await res.json()).html,
+      '[Ellen Park][9 Elm St, Calgary, AB, T2P 1J9, CA][][403-555-0111]',
+    )
+  },
+)
+
+Deno.test(
+  'a draft billed to a client with no job leaves the address and contact empty',
+  async () => {
+    const db = fakeDb(
+      {
+        invoice_templates: { template: '[{{billing_address}}][{{billing_contact_no}}]' },
+        company_billing_details: { invoice_email: 'b@t.test' },
+        companies: { name: 'The Tidy Team', contact_no: '403-555-0100' },
+        clients: { name: 'Ellen Park' },
+      },
+      { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
+    )
+    const res = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: CLIENT,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          lines: [],
+        },
+      }),
+      db,
+    )
+    assertEquals((await res.json()).html, '[][]')
+  },
+)

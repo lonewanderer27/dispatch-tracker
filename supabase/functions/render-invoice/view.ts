@@ -31,7 +31,8 @@ export interface RenderInput {
     contactNo: string | null
     address: Address | null
   }
-  // email and contactNo are the billed company's; both are null for a client.
+  // A company: its billing address, invoice email and contact number. A client: the address of the property
+  // and the contact number of the contact on the client's cleaning job (null when it has none); no email.
   billTo: {
     name: string
     address: Address | null
@@ -108,8 +109,10 @@ export function buildView(input: RenderInput): Record<string, unknown> {
     bill_to_address: formatAddress(input.billTo.address),
     invoice_email: input.issuer.invoiceEmail ?? '',
     company_contact_no: input.issuer.contactNo ?? '',
-    bill_to_email: input.billTo.email ?? '',
-    bill_to_contact_no: input.billTo.contactNo ?? '',
+    billing_name: input.billTo.name,
+    billing_address: formatAddress(input.billTo.address),
+    billing_email: input.billTo.email ?? '',
+    billing_contact_no: input.billTo.contactNo ?? '',
     gst_percent: String(Number(input.gstPercent)),
     subtotal: formatMoney(input.subtotal),
     gst_amount: formatMoney(input.gstAmount),

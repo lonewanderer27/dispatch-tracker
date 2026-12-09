@@ -117,6 +117,33 @@ for (const variant of VARIANTS) {
     assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
   })
 
+  Deno.test(`${variant}: a client bill-to shows its job address and contact number`, async () => {
+    const html = renderInvoice(
+      await readPage(variant),
+      input({
+        billTo: {
+          name: 'Alex Client',
+          address: {
+            address_line_1: '9 Elm St',
+            address_line_2: null,
+            city: 'Calgary',
+            province_state: 'AB',
+            postal_code: 'T2P 1J9',
+            country_code: 'CA',
+          },
+          email: null,
+          contactNo: '403-555-0111',
+        },
+      }),
+    )
+    assert(!html.includes('{{') && !html.includes('}}'), 'a placeholder is left')
+    const shown = text(html)
+    assertStringIncludes(shown, 'Alex Client')
+    assertStringIncludes(shown, '9 Elm St, Calgary, AB, T2P 1J9, CA')
+    assertStringIncludes(shown, '403-555-0111')
+    assert(!/<p[^>]*>\s*<\/p>/.test(html), 'an empty paragraph is left')
+  })
+
   Deno.test(`${variant}: a paid invoice without method or reference`, async () => {
     const paid = { paidOn: '2026-12-02', method: null, reference: null }
     const shown = text(renderInvoice(await readPage(variant), input({ paid })))

@@ -445,14 +445,14 @@ from (values
         </div>
         <div class="party party-right">
           <p class="label">Bill to</p>
-          <p class="name">{{client_full_name}}</p>
-          {{#bill_to_address}}
-          <p>{{bill_to_address}}</p>
-          {{/bill_to_address}} {{#bill_to_email}}
-          <p>{{bill_to_email}}</p>
-          {{/bill_to_email}} {{#bill_to_contact_no}}
-          <p>{{bill_to_contact_no}}</p>
-          {{/bill_to_contact_no}}
+          <p class="name">{{billing_name}}</p>
+          {{#billing_address}}
+          <p>{{billing_address}}</p>
+          {{/billing_address}} {{#billing_email}}
+          <p>{{billing_email}}</p>
+          {{/billing_email}} {{#billing_contact_no}}
+          <p>{{billing_contact_no}}</p>
+          {{/billing_contact_no}}
         </div>
       </section>
 
@@ -981,14 +981,14 @@ $html$),
         </div>
         <div class="party party-right">
           <p class="label">Bill to</p>
-          <p class="name">{{client_full_name}}</p>
-          {{#bill_to_address}}
-          <p>{{bill_to_address}}</p>
-          {{/bill_to_address}} {{#bill_to_email}}
-          <p>{{bill_to_email}}</p>
-          {{/bill_to_email}} {{#bill_to_contact_no}}
-          <p>{{bill_to_contact_no}}</p>
-          {{/bill_to_contact_no}}
+          <p class="name">{{billing_name}}</p>
+          {{#billing_address}}
+          <p>{{billing_address}}</p>
+          {{/billing_address}} {{#billing_email}}
+          <p>{{billing_email}}</p>
+          {{/billing_email}} {{#billing_contact_no}}
+          <p>{{billing_contact_no}}</p>
+          {{/billing_contact_no}}
         </div>
       </section>
 
@@ -1515,14 +1515,14 @@ $html$),
         <section>
           <div class="party">
             <p class="label">Bill to</p>
-            <p class="name">{{client_full_name}}</p>
-            {{#bill_to_address}}
-            <p>{{bill_to_address}}</p>
-            {{/bill_to_address}} {{#bill_to_email}}
-            <p>{{bill_to_email}}</p>
-            {{/bill_to_email}} {{#bill_to_contact_no}}
-            <p>{{bill_to_contact_no}}</p>
-            {{/bill_to_contact_no}}
+            <p class="name">{{billing_name}}</p>
+            {{#billing_address}}
+            <p>{{billing_address}}</p>
+            {{/billing_address}} {{#billing_email}}
+            <p>{{billing_email}}</p>
+            {{/billing_email}} {{#billing_contact_no}}
+            <p>{{billing_contact_no}}</p>
+            {{/billing_contact_no}}
           </div>
         </section>
 
@@ -2068,14 +2068,14 @@ $html$),
         <section class="parties">
           <div class="party">
             <p class="label">Bill to</p>
-            <p class="name">{{client_full_name}}</p>
-            {{#bill_to_address}}
-            <p>{{bill_to_address}}</p>
-            {{/bill_to_address}} {{#bill_to_email}}
-            <p>{{bill_to_email}}</p>
-            {{/bill_to_email}} {{#bill_to_contact_no}}
-            <p>{{bill_to_contact_no}}</p>
-            {{/bill_to_contact_no}}
+            <p class="name">{{billing_name}}</p>
+            {{#billing_address}}
+            <p>{{billing_address}}</p>
+            {{/billing_address}} {{#billing_email}}
+            <p>{{billing_email}}</p>
+            {{/billing_email}} {{#billing_contact_no}}
+            <p>{{billing_contact_no}}</p>
+            {{/billing_contact_no}}
           </div>
           <div class="meta">
             <p><span>Invoice number:</span> <span>{{invoice_number}}</span></p>

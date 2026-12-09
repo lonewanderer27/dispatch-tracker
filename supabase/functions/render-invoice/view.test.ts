@@ -89,17 +89,44 @@ Deno.test('buildView fills the contact placeholders and leaves them empty when n
     }),
   )
   assertEquals(company.company_contact_no, '403-555-0100')
-  assertEquals(company.bill_to_email, 'ap@thc.test')
-  assertEquals(company.bill_to_contact_no, '780-555-0199')
+  assertEquals(company.billing_name, 'Total Home Care')
+  assertEquals(company.billing_email, 'ap@thc.test')
+  assertEquals(company.billing_contact_no, '780-555-0199')
   const client = buildView(input({ issuer: { ...input().issuer, contactNo: null } }))
   assertEquals(client.company_contact_no, '')
-  assertEquals(client.bill_to_email, '')
-  assertEquals(client.bill_to_contact_no, '')
+  assertEquals(client.billing_name, 'Ellen Park')
+  assertEquals(client.billing_address, '')
+  assertEquals(client.billing_email, '')
+  assertEquals(client.billing_contact_no, '')
+})
+
+Deno.test('buildView gives billing_address the same value as bill_to_address', () => {
+  const view = buildView(
+    input({
+      billTo: {
+        name: 'Ellen Park',
+        address: {
+          address_line_1: '9 Elm St',
+          address_line_2: null,
+          city: 'Calgary',
+          province_state: 'AB',
+          postal_code: 'T2P 1J9',
+          country_code: 'CA',
+        },
+        email: null,
+        contactNo: '403-555-0111',
+      },
+    }),
+  )
+  assertEquals(view.billing_address, '9 Elm St, Calgary, AB, T2P 1J9, CA')
+  assertEquals(view.billing_address, view.bill_to_address)
+  assertEquals(view.billing_contact_no, '403-555-0111')
+  assertEquals(view.billing_email, '')
 })
 
 Deno.test('renderInvoice shows the contact sections only when set', () => {
   const template =
-    '{{#company_contact_no}}[C:{{company_contact_no}}]{{/company_contact_no}}{{#bill_to_email}}[E:{{bill_to_email}}]{{/bill_to_email}}{{#bill_to_contact_no}}[T:{{bill_to_contact_no}}]{{/bill_to_contact_no}}'
+    '{{#company_contact_no}}[C:{{company_contact_no}}]{{/company_contact_no}}{{#billing_email}}[E:{{billing_email}}]{{/billing_email}}{{#billing_contact_no}}[T:{{billing_contact_no}}]{{/billing_contact_no}}'
   assertEquals(renderInvoice(template, input()), '[C:403-555-0100]')
   assertEquals(
     renderInvoice(

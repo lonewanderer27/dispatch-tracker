@@ -82,10 +82,44 @@ async function companyContact(
   return { name: data.name as string, contactNo: (data.contact_no as string | null) ?? null }
 }
 
-// Who is billed: a client (name only) or a company (name, address, invoice email and contact number).
-async function loadBillTo(db: Db, clientId: string | null, companyId: string | null) {
+// The job a client's invoice reads its contact and address from: the invoice's own job when it has one,
+// else the client's most recent job. Both parts are null when there is no job.
+async function clientJobContact(
+  db: Db,
+  clientId: string,
+  jobId: string | null,
+): Promise<{ address: Address | null; contactNo: string | null }> {
+  let query = db
+    .from('cleaning_jobs')
+    .select(
+      'contacts(contact_no), properties(address_line_1, address_line_2, city, province_state, postal_code, country_code)',
+    )
+  query = jobId
+    ? query.eq('id', jobId)
+    : query.eq('client_id', clientId).order('schedule', { ascending: false }).limit(1)
+  const { data, error } = await query.maybeSingle()
+  if (error) throw new HttpError(500, error.message)
+  const contact = data?.contacts as { contact_no: string | null } | null | undefined
+  const property = data?.properties as Address | null | undefined
+  return { address: property ?? null, contactNo: contact?.contact_no ?? null }
+}
+
+// Who is billed: a client (name, plus the address and contact number of its job) or a company (name,
+// address, invoice email and contact number).
+async function loadBillTo(
+  db: Db,
+  clientId: string | null,
+  companyId: string | null,
+  jobId: string | null = null,
+) {
   if (clientId) {
-    return { name: await clientName(db, clientId), address: null, email: null, contactNo: null }
+    const job = await clientJobContact(db, clientId, jobId)
+    return {
+      name: await clientName(db, clientId),
+      address: job.address,
+      email: null,
+      contactNo: job.contactNo,
+    }
   }
   const company = await companyContact(db, companyId as string)
   const billing = await billingDetails(db, companyId as string)
@@ -120,7 +154,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
 
   const issuerId = inv.issued_by_company_id as string
   const issuerBilling = await billingDetails(db, issuerId)
-  const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id)
+  const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id, inv.cleaning_job_id)
   const issuer = await companyContact(db, issuerId)
 
   const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
