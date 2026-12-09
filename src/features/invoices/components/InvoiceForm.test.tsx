@@ -161,8 +161,8 @@ function renderForm(
 async function fillMinimum() {
   await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
   await userEvent.click(await screen.findByTitle('Ellen Park'))
-  await userEvent.type(screen.getByLabelText('Line 1 description'), 'Deep clean')
-  await userEvent.type(screen.getByLabelText('Line 1 unit price'), '120')
+  await userEvent.type(screen.getByLabelText('Item 1 description'), 'Deep clean')
+  await userEvent.type(screen.getByLabelText('Item 1 unit price'), '120')
 }
 
 beforeEach(() => {
@@ -313,16 +313,19 @@ describe('InvoiceForm', () => {
     renderForm()
     await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
     expect(await screen.findByText('Pick who is billed')).toBeInTheDocument()
-    expect(await screen.findByText('Describe the line')).toBeInTheDocument()
+    expect(await screen.findByText('Describe the item')).toBeInTheDocument()
     expect(await screen.findByText('Price')).toBeInTheDocument()
     expect(saveInvoice).not.toHaveBeenCalled()
   })
 
-  it('needs at least one line', async () => {
+  it('always keeps at least one item', async () => {
     renderForm()
-    await userEvent.click(screen.getByRole('button', { name: 'Remove line 1' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
-    expect(await screen.findByText('Add at least one line')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove item 1' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /Add item/ }))
+    expect(screen.getByRole('button', { name: 'Remove item 1' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove item 2' }))
+    expect(screen.getByRole('button', { name: 'Remove item 1' })).toBeDisabled()
+    expect(screen.queryByLabelText('Item 2 description')).not.toBeInTheDocument()
   })
 
   it('saves a draft with the current template of the style and goes to the list', async () => {
@@ -360,8 +363,8 @@ describe('InvoiceForm', () => {
     await userEvent.click(await screen.findByTitle('Total Home Care'))
     // The issuer is not offered: a company never bills itself.
     expect(document.querySelector('.ant-select-item-option[title="The Tidy Team"]')).toBeNull()
-    await userEvent.type(screen.getByLabelText('Line 1 description'), 'Subcontract')
-    await userEvent.type(screen.getByLabelText('Line 1 unit price'), '50')
+    await userEvent.type(screen.getByLabelText('Item 1 description'), 'Subcontract')
+    await userEvent.type(screen.getByLabelText('Item 1 unit price'), '50')
     await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(

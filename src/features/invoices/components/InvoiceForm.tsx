@@ -79,7 +79,7 @@ function notNegative(_rule: unknown, value: number | null | undefined) {
 }
 
 function atLeastOneLine(_rule: unknown, lines: InvoiceLineValues[] | undefined) {
-  return check(lines !== undefined && lines.length > 0, 'Add at least one line')
+  return check(lines !== undefined && lines.length > 0, 'Add at least one item')
 }
 
 /**
@@ -443,7 +443,7 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
             />
           ) : null}
 
-          <Typography.Text strong>Lines</Typography.Text>
+          <Typography.Text strong>Items</Typography.Text>
           <Form.List name="lines" rules={[{ validator: atLeastOneLine }]}>
             {(fields, { add, remove }, { errors }) => (
               <div style={{ marginTop: 8 }}>
@@ -451,11 +451,11 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
                   <Flex key={field.key} gap={8} align="start">
                     <Form.Item
                       name={[field.name, 'description']}
-                      rules={[{ required: true, whitespace: true, message: 'Describe the line' }]}
+                      rules={[{ required: true, whitespace: true, message: 'Describe the item' }]}
                       style={{ flex: 1 }}
                     >
                       <Input
-                        aria-label={`Line ${String(index + 1)} description`}
+                        aria-label={`Item ${String(index + 1)} description`}
                         placeholder="Description"
                         maxLength={500}
                       />
@@ -465,7 +465,7 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
                       rules={[{ required: true, message: 'Quantity' }, { validator: aboveZero }]}
                     >
                       <InputNumber
-                        aria-label={`Line ${String(index + 1)} quantity`}
+                        aria-label={`Item ${String(index + 1)} quantity`}
                         placeholder="Qty"
                         min={0}
                         step={1}
@@ -477,7 +477,7 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
                       rules={[{ required: true, message: 'Price' }, { validator: notNegative }]}
                     >
                       <InputNumber
-                        aria-label={`Line ${String(index + 1)} unit price`}
+                        aria-label={`Item ${String(index + 1)} unit price`}
                         placeholder="Unit price"
                         prefix="$"
                         min={0}
@@ -488,8 +488,10 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
                     </Form.Item>
                     <Button
                       type="text"
-                      aria-label={`Remove line ${String(index + 1)}`}
+                      aria-label={`Remove item ${String(index + 1)}`}
                       icon={<MinusCircleOutlined />}
+                      // An invoice always keeps at least one item.
+                      disabled={fields.length <= 1}
                       onClick={() => {
                         remove(field.name)
                       }}
@@ -504,7 +506,7 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
                       add({ description: '', quantity: 1, unit_price: null })
                     }}
                   >
-                    Add line
+                    Add item
                   </Button>
                   <Form.ErrorList errors={errors} />
                 </Form.Item>
@@ -552,7 +554,7 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
           html={preview.data}
           loading={preview.isFetching}
           error={preview.error}
-          emptyText="Pick who is billed and fill in a line to see the invoice."
+          emptyText="Pick who is billed and fill in an item to see the invoice."
         />
       </Col>
     </Row>
