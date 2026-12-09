@@ -1,6 +1,6 @@
 // Run with: deno test --allow-env --allow-net supabase/functions/render-invoice/
 // No database: the handler is given a stub client.
-import { assertEquals } from 'jsr:@std/assert@1'
+import { assertEquals, assertStringIncludes } from 'jsr:@std/assert@1'
 import { handler } from './index.ts'
 
 function post(
@@ -134,6 +134,53 @@ Deno.test('a draft renders with the database prices and the variant template', a
     '<title>Assigned on save</title>[Clean|$200.00]$210.00 The Tidy Team Ellen Park',
   )
 })
+
+Deno.test(
+  'a draft that carries its invoice number shows it instead of the placeholder',
+  async () => {
+    const db = fakeDb(
+      {
+        invoice_templates: { template: '<title>{{invoice_number}}</title>{{client_full_name}}' },
+        company_billing_details: {
+          invoice_email: 'b@t.test',
+          address_line_1: '1 Main',
+          address_line_2: null,
+          city: 'Calgary',
+          province_state: 'AB',
+          postal_code: 'T2P',
+          country_code: 'CA',
+        },
+        companies: { name: 'The Tidy Team', contact_no: '403-555-0100' },
+        clients: { name: 'Ellen Park' },
+      },
+      {
+        gst_percent: 5,
+        subtotal: 200,
+        gst_amount: 10,
+        total: 210,
+        lines: [{ position: 1, description: 'Clean', quantity: 2, unit_price: 100, amount: 200 }],
+      },
+    )
+    const res = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: CLIENT,
+          bill_to_company_id: null,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          due_date: null,
+          notes: null,
+          invoice_number: 'TT-20261209-01',
+          lines: [{ description: 'Clean', quantity: 2, unit_price: 100 }],
+        },
+      }),
+      db,
+    )
+    assertEquals(res.status, 200)
+    assertStringIncludes((await res.json()).html, '<title>TT-20261209-01</title>')
+  },
+)
 
 function savedDb(statusId: string) {
   return fakeDb({

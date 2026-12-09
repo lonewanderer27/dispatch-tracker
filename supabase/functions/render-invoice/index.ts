@@ -242,7 +242,11 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   return {
     template: tpl.template as string,
     input: {
-      invoiceNumber: null,
+      // An edited draft already has its number (display only); a new one gets it on save.
+      invoiceNumber:
+        typeof draft.invoice_number === 'string' && draft.invoice_number.trim() !== ''
+          ? draft.invoice_number
+          : null,
       invoiceDate: draft.invoice_date,
       dueDate: (draft.due_date as string | null | undefined) ?? null,
       notes: typeof draft.notes === 'string' ? draft.notes : null,
