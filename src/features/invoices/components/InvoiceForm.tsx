@@ -123,6 +123,11 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
 
   const templates = useIssuerTemplates(issuerId)
   const billing = useBillingDetails(issuerId)
+  const billToCompanyId =
+    billToKind === 'company'
+      ? (values?.bill_to_company_id ?? initialValues.bill_to_company_id)
+      : undefined
+  const billToBilling = useBillingDetails(billToCompanyId)
 
   // A new invoice is issued by The Tidy Team unless the user picks another company.
   const defaultIssuerId = companies.find((company) => company.name === DEFAULT_ISSUER_NAME)?.id
@@ -161,6 +166,9 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
   }, [leaveTo, warnWhen, navigate])
 
   const details = billing.data
+  const issuerContactNo = companies.find((company) => company.id === issuerId)?.contact_no
+  const billToDetails = billToBilling.data
+  const billToContactNo = companies.find((company) => company.id === billToCompanyId)?.contact_no
   const missing = [
     details?.gst_percent == null ? 'a GST rate' : null,
     details?.invoice_email?.trim() ? null : 'an invoice email',
@@ -261,6 +269,9 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
               <Descriptions.Item label="Invoice email">
                 {details.invoice_email ?? 'Not set'}
               </Descriptions.Item>
+              <Descriptions.Item label="Contact number">
+                {issuerContactNo?.trim() ? issuerContactNo : 'Not set'}
+              </Descriptions.Item>
               <Descriptions.Item label="GST rate">
                 {details.gst_percent == null ? 'Not set' : `${String(details.gst_percent)}%`}
               </Descriptions.Item>
@@ -307,6 +318,24 @@ export function InvoiceForm({ invoiceId, expectedUpdatedAt, initialValues }: Pro
               />
             </Form.Item>
           )}
+          {billToKind === 'company' && billToCompanyId ? (
+            <Descriptions
+              size="small"
+              column={1}
+              style={{ marginBottom: 16 }}
+              aria-label="Billed company details"
+            >
+              <Descriptions.Item label="Billed address">
+                {billingAddressSummary(billToDetails) ?? 'Not set'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Billed invoice email">
+                {billToDetails?.invoice_email?.trim() ? billToDetails.invoice_email : 'Not set'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Billed contact number">
+                {billToContactNo?.trim() ? billToContactNo : 'Not set'}
+              </Descriptions.Item>
+            </Descriptions>
+          ) : null}
 
           <Form.Item
             name="variant"
