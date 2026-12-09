@@ -33,7 +33,8 @@ The template is [Mustache](https://mustache.github.io/mustache.5.html) text, fil
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `{{company_name}}`                                                   | the issuing company's name (`companies.name`)                                                         |
 | `{{company_address}}`                                                | its billing address on one line (`company_billing_details`)                                           |
-| `{{invoice_number}}`                                                 | for example `TT-20261201-01`: company prefix, date, then an incrementing number                       |
+| `{{invoice_number}}`                                                 | for example `TT-20261201-01`: company prefix, date, then an incrementing number; empty for a draft    |
+| `{{invoice_title}}`                                                  | the invoice number, or `Invoice #` for a draft with no number yet: use it in the page `<title>`       |
 | `{{date_today}}`                                                     | the invoice date                                                                                      |
 | `{{due_date}}`                                                       | the due date, empty when there is none                                                                |
 | `{{client_full_name}}`                                               | who is billed: the client's name or the company's name                                                |
@@ -48,9 +49,14 @@ The template is [Mustache](https://mustache.github.io/mustache.5.html) text, fil
 | `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                     |
 | `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}` |
 | `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                        |
+| `{{#terms_and_conditions}} … {{/terms_and_conditions}}`              | shown when the invoice has terms; `{{terms_and_conditions}}` is the text                              |
 | `{{#voided}} … {{/voided}}`                                          | shown only when the invoice is void                                                                   |
 
-There is no paid placeholder: whether an invoice is Paid, Sent or Draft never changes the printed invoice (no stamp, no "Paid on" line, and the payment instructions still show). Only void changes it, through `{{#voided}}`. The payment date, method and reference stay on the invoice record and are not given to the template.
+There is no paid placeholder: whether an invoice is Paid, Sent or Draft never changes the printed invoice (no stamp, no "Paid on" line, and the Terms and Conditions block still shows). Only void changes it, through `{{#voided}}`. The payment date, method and reference stay on the invoice record and are not given to the template.
+
+The Tidy Team pages print a default note when the invoice has no notes: a closing line and the company's business and licence numbers (`{{^notes}}`). An invoice's own notes replace it. The form prefills the same wording in Notes on a new invoice (`DEFAULT_INVOICE_NOTES`), so it can be edited before saving; the template fallback covers invoices saved with no notes.
+
+The Tidy Team pages also print a Terms and Conditions block (`{{#terms_and_conditions}}`, class `terms_and_conditions`). An invoice's own terms replace the default sentence "Please make the payment by the due date.", which the form prefills on a new invoice (`DEFAULT_INVOICE_TERMS`). The block is hidden on a void invoice. It does not print the issuer's invoice email; that email still appears in the issuer details block, through `{{invoice_email}}`.
 
 The `billing_*` placeholders are the same for a company or a client, so one template bills either. A billed company gives its billing address, invoice email and `companies.contact_no`. A billed client gives the property address and the contact's number (`contacts.contact_no`) of a cleaning job: the invoice's own job when it has one, else the client's most recent job (latest `schedule`). A client has no email, so `billing_email` is empty. With no job, the address and contact number are empty. Wrap every optional line in a section (`{{#billing_email}}<p>{{billing_email}}</p>{{/billing_email}}`) so an empty value leaves no gap. The older `client_full_name`, `bill_to_address` and `invoice_email` (the issuer's payment email) keep working.
 

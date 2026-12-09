@@ -7,9 +7,11 @@
 
 ## Summary
 
-`pnpm db:reset` loads everything a developer needs from 19 ordered files in `supabase/seeds/`, one
+`pnpm db:reset` loads everything a developer needs from 24 ordered files in `supabase/seeds/`, one
 per table,
 including 48 demo cleaning jobs for 10 clients built from an anonymised copy of the real schedule.
+Each demo job has one of its client's contacts, so the Cleaning Jobs list shows a contact and an
+invoice billed to a client prints one.
 On 2026-12-03 the seed was downsized from 239 clients and 432 jobs, because that many rows was hard
 to follow in a demo.
 
@@ -44,7 +46,10 @@ to follow in a demo.
   clients, 327 properties and 432 jobs before it was downsized on 2026-12-03). The kept clients cover every status (Booked, Confirmed, In
   Progress, Done), every company and a client with many properties. Names and addresses are generated, notes are rewritten from fixed phrases and no
   phone number or email is kept. Cleaners are spread over the ten roster cleaners. Jobs before
-  2026-11-27 are Done. All ids are fixed, so the files can run more than once.
+  2026-11-27 are Done. All ids are fixed, so the files can run more than once. `13_cleaning_jobs.sql`
+  gives every job its client's first contact (the lowest contact id) when it has none; the jobs are
+  inserted without a contact, so the file needs `09_contacts.sql` first and a second run changes
+  nothing.
 - The real workbook contains personal data, so it is not stored in the repo. Only the anonymised
   output is committed.
 - `17_cleaning_job_areas.sql` and `18_cleaning_job_items.sql` fill `cleaning_job_areas` and
