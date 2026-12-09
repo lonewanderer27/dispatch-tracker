@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
 
--- No seeded job has a contact, so give two of them one. Run as the table owner (bypasses RLS);
+-- Two jobs get a contact of their own, replacing the seeded one. Run as the table owner (bypasses RLS);
 -- the whole file rolls back.
 -- Job ...0001: a contact with all three, one value with spaces around it.
 insert into public.contacts (id, client_id, first_name, last_name, contact_no, whatsapp, messenger_link)
@@ -65,7 +65,10 @@ select is(
   'a blank Messenger link returns null'
 );
 
--- A seeded job that still has no contact.
+-- A job with no contact: clear the seeded one (the whole file rolls back).
+update public.cleaning_jobs set contact_id = null
+ where id = 'e3000000-0000-0000-0000-000000000003';
+
 select is(
   (select count(*) from public.get_cleaning_jobs(p_page_size => 100)
     where id = 'e3000000-0000-0000-0000-000000000003'
