@@ -68,15 +68,33 @@ async function billingDetails(db: Db, companyId: string) {
   return { invoiceEmail: (data?.invoice_email as string | null) ?? null, address }
 }
 
-async function companyName(db: Db, companyId: string): Promise<string> {
+async function companyContact(
+  db: Db,
+  companyId: string,
+): Promise<{ name: string; contactNo: string | null }> {
   const { data, error } = await db
     .from('companies')
-    .select('name')
+    .select('name, contact_no')
     .eq('id', companyId)
     .maybeSingle()
   if (error) throw new HttpError(500, error.message)
   if (!data) throw new HttpError(404, 'company not found')
-  return data.name as string
+  return { name: data.name as string, contactNo: (data.contact_no as string | null) ?? null }
+}
+
+// Who is billed: a client (name only) or a company (name, address, invoice email and contact number).
+async function loadBillTo(db: Db, clientId: string | null, companyId: string | null) {
+  if (clientId) {
+    return { name: await clientName(db, clientId), address: null, email: null, contactNo: null }
+  }
+  const company = await companyContact(db, companyId as string)
+  const billing = await billingDetails(db, companyId as string)
+  return {
+    name: company.name,
+    address: billing.address,
+    email: billing.invoiceEmail,
+    contactNo: company.contactNo,
+  }
 }
 
 async function clientName(db: Db, clientId: string): Promise<string> {
@@ -102,12 +120,8 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
 
   const issuerId = inv.issued_by_company_id as string
   const issuerBilling = await billingDetails(db, issuerId)
-  const billTo = inv.client_id
-    ? { name: await clientName(db, inv.client_id), address: null }
-    : {
-        name: await companyName(db, inv.bill_to_company_id),
-        address: (await billingDetails(db, inv.bill_to_company_id)).address,
-      }
+  const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id)
+  const issuer = await companyContact(db, issuerId)
 
   const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
     .sort((a, b) => Number(a.position) - Number(b.position))
@@ -127,8 +141,9 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       notes: inv.notes,
       voided: inv.invoice_status_id === VOID_STATUS_ID,
       issuer: {
-        name: await companyName(db, issuerId),
+        name: issuer.name,
         invoiceEmail: issuerBilling.invoiceEmail,
+        contactNo: issuer.contactNo,
         address: issuerBilling.address,
       },
       billTo,
@@ -192,12 +207,8 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   if (!tpl) throw new HttpError(404, 'no approved template for that company and variant')
 
   const issuerBilling = await billingDetails(db, issuerId)
-  const billTo = clientId
-    ? { name: await clientName(db, clientId), address: null }
-    : {
-        name: await companyName(db, billToCompanyId as string),
-        address: (await billingDetails(db, billToCompanyId as string)).address,
-      }
+  const billTo = await loadBillTo(db, clientId, billToCompanyId)
+  const issuer = await companyContact(db, issuerId)
 
   return {
     template: tpl.template as string,
@@ -208,8 +219,9 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
       notes: typeof draft.notes === 'string' ? draft.notes : null,
       voided: false,
       issuer: {
-        name: await companyName(db, issuerId),
+        name: issuer.name,
         invoiceEmail: issuerBilling.invoiceEmail,
+        contactNo: issuer.contactNo,
         address: issuerBilling.address,
       },
       billTo,

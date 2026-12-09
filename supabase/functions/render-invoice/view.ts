@@ -25,8 +25,19 @@ export interface RenderInput {
   dueDate: string | null
   notes: string | null
   voided: boolean
-  issuer: { name: string; invoiceEmail: string | null; address: Address | null }
-  billTo: { name: string; address: Address | null }
+  issuer: {
+    name: string
+    invoiceEmail: string | null
+    contactNo: string | null
+    address: Address | null
+  }
+  // email and contactNo are the billed company's; both are null for a client.
+  billTo: {
+    name: string
+    address: Address | null
+    email: string | null
+    contactNo: string | null
+  }
   gstPercent: number
   subtotal: number
   gstAmount: number
@@ -96,6 +107,9 @@ export function buildView(input: RenderInput): Record<string, unknown> {
     client_full_name: input.billTo.name,
     bill_to_address: formatAddress(input.billTo.address),
     invoice_email: input.issuer.invoiceEmail ?? '',
+    company_contact_no: input.issuer.contactNo ?? '',
+    bill_to_email: input.billTo.email ?? '',
+    bill_to_contact_no: input.billTo.contactNo ?? '',
     gst_percent: String(Number(input.gstPercent)),
     subtotal: formatMoney(input.subtotal),
     gst_amount: formatMoney(input.gstAmount),
