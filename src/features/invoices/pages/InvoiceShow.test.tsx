@@ -121,9 +121,22 @@ describe('InvoiceShow', () => {
     expect(screen.getByText('Dec 1, 2026')).toBeInTheDocument()
     expect(screen.getByText('Dec 15, 2026')).toBeInTheDocument()
     expect(screen.getByText('$210.00')).toBeInTheDocument()
+    expect(screen.getByText('Notes')).toBeInTheDocument()
+    expect(screen.getByText(/It was great doing business with you!/)).toBeInTheDocument()
     expect(screen.getByText('Terms and conditions')).toBeInTheDocument()
     expect(screen.getByText('Please make the payment by the due date.')).toBeInTheDocument()
     expect(screen.queryByText('Payment')).toBeNull()
+  })
+
+  it('shows the notes stored on the invoice', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, notes: 'Thanks again!\n\nCall us any time.' },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText(/Thanks again!/)).toBeInTheDocument()
+    expect(screen.queryByText(/It was great doing business with you!/)).toBeNull()
   })
 
   it('shows the terms and conditions stored on the invoice', () => {

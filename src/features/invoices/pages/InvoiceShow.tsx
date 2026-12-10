@@ -12,7 +12,7 @@ import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTa
 import { useInvoice } from '@/features/invoices/hooks/useInvoice'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
 import { formatCad, formatInvoiceDate } from '@/features/invoices/utils/invoiceFormat'
-import { DEFAULT_INVOICE_TERMS } from '@/features/invoices/utils/invoiceForm'
+import { DEFAULT_INVOICE_NOTES, DEFAULT_INVOICE_TERMS } from '@/features/invoices/utils/invoiceForm'
 import {
   DRAFT_STATUS_ID,
   PAID_STATUS_ID,
@@ -23,7 +23,8 @@ import { errorMessage } from '@/features/invoices/utils/rpcError'
 
 /**
  * One invoice, read-only, for every role: its number, status, who is billed, who issued it and
- * its total, the payment for a Paid one, and the page as issued (render-invoice `{ invoice_id }`).
+ * its total, the notes and terms and conditions (or their defaults, as the template prints), the
+ * payment for a Paid one, and the page as issued (render-invoice `{ invoice_id }`).
  * "Print / Save as PDF" is off for a Draft (it is not issued yet) and works in every other status. The status buttons are the list's (hidden for a
  * User). Viewing never changes the invoice.
  */
@@ -104,6 +105,11 @@ export function InvoiceShow() {
                   {formatInvoiceDate(invoice.due_date)}
                 </Descriptions.Item>
                 <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
+                <Descriptions.Item label="Notes">
+                  <span style={{ whiteSpace: 'pre-line' }}>
+                    {invoice.notes?.trim() ? invoice.notes : DEFAULT_INVOICE_NOTES}
+                  </span>
+                </Descriptions.Item>
                 <Descriptions.Item label="Terms and conditions">
                   <span style={{ whiteSpace: 'pre-line' }}>
                     {invoice.terms_and_conditions?.trim()
