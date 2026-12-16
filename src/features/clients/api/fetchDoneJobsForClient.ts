@@ -1,0 +1,47 @@
+import type { InvoiceJobPrefillSource } from '@/shared/invoice-prefill/invoicePrefill'
+import type { AppSupabaseClient } from '@/shared/supabase'
+
+/** Fixed ID of the Done status (supabase/seeds/04_cleaning_statuses.sql). */
+const DONE_STATUS_ID = '10000000-0000-0000-0000-000000000004'
+
+const DONE_JOBS_SELECT =
+  'id, schedule, rate, description, client_id, cleaning_job_cleaning_types(cleaning_types(name))'
+
+interface RawDoneJob {
+  id: string
+  schedule: string
+  rate: number
+  description: string
+  client_id: string
+  cleaning_job_cleaning_types: { cleaning_types: { name: string } | null }[]
+}
+
+/**
+ * Fetches all Done cleaning jobs for `clientId` (oldest first) so the Clients list can invoice
+ * them together and check whether any already have an existing invoice.
+ */
+export async function fetchDoneJobsForClient(
+  client: AppSupabaseClient,
+  clientId: string,
+  companyId: string,
+): Promise<InvoiceJobPrefillSource[]> {
+  const { data, error } = await client
+    .from('cleaning_jobs')
+    .select(DONE_JOBS_SELECT)
+    .eq('client_id', clientId)
+    .eq('cleaning_status_id', DONE_STATUS_ID)
+    .order('schedule', { ascending: true })
+  if (error) throw new Error(error.message)
+
+  return (data as unknown as RawDoneJob[]).map((row) => ({
+    id: row.id,
+    company_id: companyId,
+    client_id: row.client_id,
+    description: row.description,
+    rate: row.rate,
+    schedule: row.schedule,
+    cleaning_types: row.cleaning_job_cleaning_types.flatMap((link) =>
+      link.cleaning_types ? [link.cleaning_types] : [],
+    ),
+  }))
+}

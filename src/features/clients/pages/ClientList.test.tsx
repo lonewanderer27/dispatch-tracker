@@ -1,16 +1,32 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { App } from 'antd'
 import { MemoryRouter, useLocation } from 'react-router'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClientList } from '@/features/clients/pages/ClientList'
+import { DRAFT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 import type { ClientListRow, ClientProperty } from '@/types/db'
 
 const useClients = vi.fn()
 const useClientProperties = vi.fn<
   (ids: string[]) => { properties: ClientProperty[]; isLoaded: boolean }
 >(() => ({ properties: [], isLoaded: false }))
+const fetchDoneJobsForClient = vi.fn()
+const fetchInvoicesForCleaningJobs = vi.fn()
+const accessMock = vi.hoisted(() => ({ canCreateInvoice: false }))
 
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
+}))
+vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
+  fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
+    fetchInvoicesForCleaningJobs(...args) as unknown,
+}))
+vi.mock('@/features/clients/api/fetchDoneJobsForClient', () => ({
+  fetchDoneJobsForClient: (...args: unknown[]) => fetchDoneJobsForClient(...args) as unknown,
+}))
 vi.mock('@/features/clients/hooks/useClients', () => ({
   useClients: (query: unknown) => useClients(query) as unknown,
 }))
@@ -25,6 +41,7 @@ vi.mock('@/features/clients/components/DeleteClientButton', () => ({
 
 vi.mock('@refinedev/core', () => ({
   useList: () => ({ result: { data: companies } }),
+  useCan: () => ({ data: { can: accessMock.canCreateInvoice } }),
 }))
 
 vi.mock('@refinedev/antd', () => ({
@@ -87,12 +104,20 @@ function LocationProbe() {
   return <div data-testid="location">{location.search}</div>
 }
 
+function PathProbe() {
+  const location = useLocation()
+  return <div data-testid="path">{`${location.pathname}${location.search}`}</div>
+}
+
 function renderAt(url: string) {
   return render(
-    <MemoryRouter initialEntries={[url]}>
-      <ClientList />
-      <LocationProbe />
-    </MemoryRouter>,
+    <App>
+      <MemoryRouter initialEntries={[url]}>
+        <ClientList />
+        <LocationProbe />
+        <PathProbe />
+      </MemoryRouter>
+    </App>,
   )
 }
 
@@ -102,6 +127,9 @@ function location() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  accessMock.canCreateInvoice = false
+  fetchDoneJobsForClient.mockResolvedValue([])
+  fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useClientProperties.mockReturnValue({ properties: [], isLoaded: false })
   useClients.mockReturnValue({ data: { rows, total: rows.length }, isFetching: false, error: null })
 })
@@ -190,5 +218,75 @@ describe('ClientList', () => {
     expect(screen.getByText('No clients match "zzz"')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(location()).toBe('')
+  })
+
+  it('checks Done jobs of a client before invoicing and lists matching drafts in the modal', async () => {
+    const job1 = 'e3000000-0000-0000-0000-000000000001'
+    const job2 = 'e3000000-0000-0000-0000-000000000002'
+    const draftId = 'f1000000-0000-0000-0000-000000000001'
+    const clientUuid = 'e1000000-0000-0000-0000-000000000004'
+    accessMock.canCreateInvoice = true
+    const [firstRow] = rows
+    if (!firstRow) throw new Error('missing row')
+    useClients.mockReturnValue({
+      data: { rows: [{ ...firstRow, id: clientUuid, company_id: CO1 }], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    fetchDoneJobsForClient.mockResolvedValue([
+      {
+        id: job1,
+        company_id: CO1,
+        client_id: clientUuid,
+        description: 'Clean 1',
+        rate: 120,
+        schedule: '2026-12-01T09:00:00+00:00',
+        cleaning_types: [],
+      },
+      {
+        id: job2,
+        company_id: CO1,
+        client_id: clientUuid,
+        description: 'Clean 2',
+        rate: 180,
+        schedule: '2026-12-02T09:00:00+00:00',
+        cleaning_types: [],
+      },
+    ])
+    fetchInvoicesForCleaningJobs
+      .mockResolvedValueOnce([
+        {
+          id: draftId,
+          invoice_number: 'TT-20261201-01',
+          invoice_date: '2026-12-01',
+          due_date: null,
+          bill_to_name: 'Xavier Ashby',
+          bill_to_kind: 'client',
+          issued_by_name: 'The Tidy Team',
+          total: 120,
+          status_id: DRAFT_STATUS_ID,
+          status_name: 'Draft',
+          cleaning_job_ids: [job1],
+          total_job_count: 1,
+        },
+      ])
+      .mockResolvedValueOnce([])
+
+    renderAt('/clients')
+    await userEvent.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Done jobs for Xavier Ashby' }),
+    ).toBeInTheDocument()
+    expect(fetchInvoicesForCleaningJobs).toHaveBeenCalledWith({}, [job1, job2])
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Create invoice (1 selected · $180.00)' }),
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('path')).toHaveTextContent(
+        `/invoices/create?issuer=${CO1}&client=${clientUuid}`,
+      )
+      expect(screen.getByTestId('path')).toHaveTextContent(`jobs=${job2}`)
+    })
   })
 })
