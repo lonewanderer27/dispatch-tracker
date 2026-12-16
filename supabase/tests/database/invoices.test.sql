@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(90);
+select plan(89);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -484,12 +484,6 @@ select throws_ok(
   '23514',
   null,
   'payment details need a paid date'
-);
-select throws_ok(
-  $$insert into public.invoices (cleaning_job_id, client_id, issued_by_company_id, invoice_template_id, invoice_number) values ('c3000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-02')$$,
-  '23514',
-  null,
-  'an invoice client must be the client of its cleaning job'
 );
 select throws_ok(
   $$insert into public.invoices (client_id, issued_by_company_id, invoice_status_id, invoice_template_id, invoice_number) values ('c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-03')$$,

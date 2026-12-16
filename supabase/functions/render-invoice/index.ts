@@ -145,7 +145,9 @@ interface Rendered {
 async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
   const { data: inv, error } = await db
     .from('invoices')
-    .select('*, invoice_lines(*), invoice_templates(template)')
+    .select(
+      '*, invoice_lines(*), invoice_templates(template), invoice_cleaning_jobs(cleaning_job_id)',
+    )
     .eq('id', invoiceId)
     .maybeSingle()
   if (error) throw new HttpError(500, error.message)
@@ -153,7 +155,9 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
 
   const issuerId = inv.issued_by_company_id as string
   const issuerBilling = await billingDetails(db, issuerId)
-  const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id, inv.cleaning_job_id)
+  const linkedJobs = inv.invoice_cleaning_jobs as Array<{ cleaning_job_id?: string }> | undefined
+  const firstJobId = Array.isArray(linkedJobs) ? (linkedJobs[0]?.cleaning_job_id ?? null) : null
+  const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id, firstJobId)
   const issuer = await companyContact(db, issuerId)
 
   const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
