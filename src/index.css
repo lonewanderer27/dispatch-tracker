@@ -17,12 +17,49 @@ body {
   box-sizing: border-box;
 }
 
-/* Phone width: 16px gutter, no horizontal page scroll. */
+/* Align page content with AppHeader (16px horizontal) and override ThemedLayout's inline 24px padding. */
+.ant-layout-content {
+  padding: 0 !important;
+}
+
+.ant-layout-content > div:first-child {
+  padding: 8px 16px 12px !important;
+}
+
 .app-content {
   box-sizing: border-box;
-  padding: 16px;
+  padding: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+.app-content .ant-page-header {
+  padding: 0 !important;
+}
+
+.app-content .ant-page-header-heading {
+  margin-bottom: 0;
+}
+
+.app-content .ant-page-header-content {
+  padding-top: 16px !important;
+}
+
+.app-content .ant-table-pagination.ant-pagination {
+  margin: 8px 0 0 !important;
+}
+
+/* Hide scrollbars on the right while preserving vertical and horizontal scrollability. */
+html,
+body,
+.app-content .ant-table-body {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.app-content .ant-table-body::-webkit-scrollbar {
+  display: none;
 }
 
 /*
