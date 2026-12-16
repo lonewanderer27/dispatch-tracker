@@ -1,26 +1,89 @@
-// The values a Create invoice link may carry, so another page (a Done cleaning job's Invoice action)
+// The values a Create invoice link may carry, so another page (Done cleaning job(s) or a client row)
 // can open the form prefilled. They travel as URL search params, so refresh and Back keep them.
-// Pure. Params: issuer, client, description, amount. A bad value is dropped; it never throws.
-import { isUuid } from '@/shared/url/urlParams'
+// Pure. Params: issuer, client, billTo, billToCompany, description, amount, lines, jobs, replaceDrafts. Never throws.
+import { formatCad } from '@/shared/invoice-check/invoiceFormat'
+import { formatSchedule } from '@/shared/time-zone/timeZone'
+import { isUuid, readList, writeList } from '@/shared/url/urlParams'
 
 /** The longest item description the invoice form accepts. */
 const MAX_DESCRIPTION_LENGTH = 500
 
-export interface InvoicePrefill {
-  /** The company that issues the invoice (cleaning_jobs.company_id). */
-  issuerId?: string
-  /** Who is billed (cleaning_jobs.client_id). */
-  clientId?: string
-  /** The single line's description (a cleaning job's notes, or its cleaning type names). */
-  description?: string
-  /** The single line's unit price (a cleaning job's rate). */
+export interface InvoicePrefillLine {
+  description: string
   amount?: number
 }
 
+export interface InvoicePrefill {
+  /** The company that issues the invoice (cleaning_jobs.company_id or works_for_company_id). */
+  issuerId?: string
+  /** Whether the invoice bills a client or a company. */
+  billToKind?: 'client' | 'company'
+  /** Who is billed when `billToKind` is `'client'` (cleaning_jobs.client_id). */
+  clientId?: string
+  /** Who is billed when `billToKind` is `'company'` (e.g. a subcontractor company). */
+  billToCompanyId?: string
+  /** Single line description (used when `lines` has at most 1 item). */
+  description?: string
+  /** Single line unit price (used when `lines` has at most 1 item). */
+  amount?: number
+  /** Multiple prefilled lines (used when invoicing multiple jobs at once). */
+  lines?: InvoicePrefillLine[]
+  /** Cleaning job IDs that this invoice covers (stored in invoice_cleaning_jobs on save). */
+  cleaningJobIds?: string[]
+  /** Draft invoice IDs to discard (void) atomically when this new invoice is saved. */
+  replaceDraftIds?: string[]
+  /** Optional draft invoice numbers matching `replaceDraftIds` for display in the form alert. */
+  replaceDraftNumbers?: string[]
+}
+
+/** Minimal cleaning job shape needed to prefill an invoice URL and job labels. */
+export interface InvoiceJobPrefillSource {
+  id: string
+  company_id: string
+  client_id: string
+  client_name?: string | null
+  description: string
+  rate: number
+  schedule?: string
+  cleaning_types: readonly { name: string }[]
+}
+
 /** A price with up to two decimals, 0 or more, at most nine digits before the point. */
-function parseAmount(raw: string | null): number | undefined {
-  if (raw === null || !/^\d{1,9}(\.\d{1,2})?$/.test(raw)) return undefined
+function parseAmount(raw: unknown): number | undefined {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw >= 0 && raw < 1_000_000_000 ? raw : undefined
+  }
+  if (typeof raw !== 'string' || !/^\d{1,9}(\.\d{1,2})?$/.test(raw)) return undefined
   return Number(raw)
+}
+
+function normalizeLine(line: InvoicePrefillLine): InvoicePrefillLine | null {
+  const description = line.description.trim().slice(0, MAX_DESCRIPTION_LENGTH)
+  const amount = parseAmount(line.amount)
+  if (description === '' && amount === undefined) return null
+  return amount === undefined ? { description } : { description, amount }
+}
+
+function parseLinesParam(raw: string | null): InvoicePrefillLine[] | undefined {
+  if (!raw) return undefined
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return undefined
+    const valid = parsed.flatMap((item) => {
+      if (typeof item !== 'object' || item === null) return []
+      const record = item as { description?: unknown; amount?: unknown }
+      const description =
+        typeof record.description === 'string'
+          ? record.description.trim().slice(0, MAX_DESCRIPTION_LENGTH)
+          : ''
+      const amount = parseAmount(record.amount)
+      if (description === '' && amount === undefined) return []
+      return [amount === undefined ? { description } : { description, amount }]
+    })
+    return valid.length > 0 ? valid : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Writes the prefill as URL params. Empty or invalid values are left out. */
@@ -29,26 +92,128 @@ export function buildInvoicePrefillParams(prefill: InvoicePrefill): URLSearchPar
   if (prefill.issuerId !== undefined && isUuid(prefill.issuerId)) {
     params.set('issuer', prefill.issuerId)
   }
-  if (prefill.clientId !== undefined && isUuid(prefill.clientId)) {
+  if (prefill.billToKind === 'company') {
+    params.set('billTo', 'company')
+    if (prefill.billToCompanyId !== undefined && isUuid(prefill.billToCompanyId)) {
+      params.set('billToCompany', prefill.billToCompanyId)
+    }
+  } else if (prefill.clientId !== undefined && isUuid(prefill.clientId)) {
     params.set('client', prefill.clientId)
   }
-  const description = prefill.description?.trim().slice(0, MAX_DESCRIPTION_LENGTH) ?? ''
-  if (description !== '') params.set('description', description)
-  if (prefill.amount !== undefined && Number.isFinite(prefill.amount) && prefill.amount >= 0) {
-    params.set('amount', String(prefill.amount))
+
+  const normalizedLines = (prefill.lines ?? []).flatMap((line) => {
+    const clean = normalizeLine(line)
+    return clean ? [clean] : []
+  })
+
+  if (normalizedLines.length > 1) {
+    params.set('lines', JSON.stringify(normalizedLines))
+  } else {
+    const single = normalizedLines[0]
+    const description =
+      (single?.description ?? prefill.description)?.trim().slice(0, MAX_DESCRIPTION_LENGTH) ?? ''
+    const amount = single?.amount ?? prefill.amount
+    if (description !== '') params.set('description', description)
+    if (amount !== undefined && Number.isFinite(amount) && amount >= 0) {
+      params.set('amount', String(amount))
+    }
   }
+
+  const jobs = [...new Set((prefill.cleaningJobIds ?? []).filter(isUuid))]
+  writeList(params, 'jobs', jobs)
+  const replaceDrafts = [...new Set((prefill.replaceDraftIds ?? []).filter(isUuid))]
+  writeList(params, 'replaceDrafts', replaceDrafts)
+  const draftNumbers = [
+    ...new Set((prefill.replaceDraftNumbers ?? []).map((n) => n.trim()).filter((n) => n !== '')),
+  ]
+  writeList(params, 'replaceDraftNumbers', draftNumbers)
   return params
 }
 
 /** Reads a prefill from URL params. Anything missing or invalid is left undefined. */
 export function parseInvoicePrefill(params: URLSearchParams): InvoicePrefill {
   const issuer = params.get('issuer')
+  const billToRaw = params.get('billTo')
+  const billToKind =
+    billToRaw === 'company' ? 'company' : billToRaw === 'client' ? 'client' : undefined
   const client = params.get('client')
+  const billToCompany = params.get('billToCompany')
   const description = params.get('description')?.trim().slice(0, MAX_DESCRIPTION_LENGTH) ?? ''
+  const lines = parseLinesParam(params.get('lines'))
+  const jobs = readList(params, 'jobs', isUuid)
+  const replaceDrafts = readList(params, 'replaceDrafts', isUuid)
+  const replaceDraftNumbers = readList(params, 'replaceDraftNumbers', (item) => item.trim() !== '')
   return {
     issuerId: issuer !== null && isUuid(issuer) ? issuer : undefined,
+    billToKind,
     clientId: client !== null && isUuid(client) ? client : undefined,
+    billToCompanyId: billToCompany !== null && isUuid(billToCompany) ? billToCompany : undefined,
     description: description === '' ? undefined : description,
     amount: parseAmount(params.get('amount')),
+    lines,
+    cleaningJobIds: jobs.length > 0 ? jobs : undefined,
+    replaceDraftIds: replaceDrafts.length > 0 ? replaceDrafts : undefined,
+    ...(replaceDraftNumbers.length > 0 ? { replaceDraftNumbers } : {}),
   }
+}
+
+/** Line description for a cleaning job: its notes, or its cleaning-type names when blank. */
+export function jobInvoiceLineDescription(
+  job: Pick<InvoiceJobPrefillSource, 'description' | 'cleaning_types'>,
+): string {
+  const notes = job.description.trim()
+  if (notes !== '') return notes
+  return job.cleaning_types.map((type) => type.name).join(', ')
+}
+
+export interface BuildJobInvoiceUrlOptions {
+  /** When billing different clients of a subcontractor company, the parent company issues it. */
+  worksForCompanyId?: string | null
+}
+
+/**
+ * Builds `/invoices/create?...` prefilled from one or more cleaning jobs within the same company.
+ * Returns `'/invoices/create'` if jobs span multiple companies.
+ */
+export function buildCreateInvoiceUrlFromJobs(
+  jobs: readonly InvoiceJobPrefillSource[],
+  options: BuildJobInvoiceUrlOptions = {},
+): string {
+  const first = jobs[0]
+  if (!first) return '/invoices/create'
+  const allSameCompany = jobs.every((job) => job.company_id === first.company_id)
+  if (!allSameCompany) return '/invoices/create'
+
+  const allSameClient = jobs.every((job) => job.client_id === first.client_id)
+  const billSubcontractor = !allSameClient && Boolean(options.worksForCompanyId)
+
+  const params = buildInvoicePrefillParams({
+    issuerId:
+      billSubcontractor && options.worksForCompanyId ? options.worksForCompanyId : first.company_id,
+    billToKind: allSameClient ? 'client' : 'company',
+    clientId: allSameClient ? first.client_id : undefined,
+    billToCompanyId: billSubcontractor ? first.company_id : undefined,
+    lines: jobs.map((job) => ({
+      description: jobInvoiceLineDescription(job),
+      amount: job.rate,
+    })),
+    cleaningJobIds: jobs.map((job) => job.id),
+  })
+  const query = params.toString()
+  return query === '' ? '/invoices/create' : `/invoices/create?${query}`
+}
+
+/** Human-readable job labels keyed by job id for the multi-job ExistingInvoicesModal column. */
+export function buildInvoiceJobLabels(
+  jobs: readonly Pick<InvoiceJobPrefillSource, 'id' | 'schedule' | 'rate' | 'client_name'>[],
+  timeZone: string,
+): Record<string, string> {
+  const labels: Record<string, string> = {}
+  for (const job of jobs) {
+    const clientPart = job.client_name ? ` — ${job.client_name}` : ''
+    labels[job.id] = job.schedule
+      ? `${formatSchedule(job.schedule, timeZone)}${clientPart} (${formatCad(job.rate)})`
+      : `${job.client_name ? `${job.client_name} ` : ''}(${formatCad(job.rate)})`
+  }
+  return labels
 }
