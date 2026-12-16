@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -6,7 +7,7 @@ import {
   type HTMLAttributes,
   type ReactElement,
 } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import {
   closestCenter,
   DndContext,
@@ -19,7 +20,19 @@ import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-
 import { FileTextOutlined, PlusOutlined } from '@ant-design/icons'
 import { EditButton, List, ShowButton } from '@refinedev/antd'
 import { useCan, useList } from '@refinedev/core'
-import { Alert, Button, Empty, Rate, Space, Table, Tag, Typography, type TableProps } from 'antd'
+import {
+  Alert,
+  Button,
+  Empty,
+  Flex,
+  Rate,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+  type TableProps,
+} from 'antd'
 import {
   DEFAULT_QUERY,
   EMPTY_FILTERS,
@@ -42,6 +55,7 @@ import type {
   CleaningJobListRow,
   CleaningStatus,
   CleaningType,
+  Company,
   CompanyCleaner,
   PreferredCleaner,
 } from '@/types/db'
@@ -53,6 +67,16 @@ import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
 import { ContactMethods } from '@/shared/contact/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
+import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
+import {
+  fetchInvoicesForCleaningJobs,
+  type ExistingJobInvoice,
+} from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
+import { formatCad } from '@/shared/invoice-check/invoiceFormat'
+import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
+import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
+import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
+import { supabase } from '@/shared/supabase'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
@@ -60,7 +84,7 @@ import { FitTags } from '@/shared/ui/FitTags'
 
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
 /** Room under the table for its header row, the pagination and the page padding. */
-const TABLE_CHROME_PX = 170
+const TABLE_CHROME_PX = 96
 /** The table never gets shorter than this, however small the window is. */
 const MIN_TABLE_PX = 240
 /** A finished job offers Invoice in place of Edit. The name is the status reference data's. */
@@ -88,11 +112,16 @@ function isSortKey(key: unknown): key is CleaningJobSortKey {
 
 export function CleaningJobList() {
   const { timeZone, isLoaded } = usePreferredTimeZone()
-  const navigate = useNavigate()
+  const invoiceCheck = useInvoiceCreationCheck()
   // The filters, sort and page live in the URL (T3C-F38), so refresh, Back and shared links work.
   const [query, setQuery] = useCleaningJobUrlQuery()
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
   const [notesJob, setNotesJob] = useState<CleaningJobListRow | null>(null)
+  const [selectedJobsMap, setSelectedJobsMap] = useState<Record<string, CleaningJobListRow>>({})
+  const [invoicesState, setInvoicesState] = useState<{
+    key: string
+    map: Record<string, ExistingJobInvoice[]>
+  }>({ key: '', map: {} })
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
   // Only a user who may edit jobs gets the status dropdown; everyone else sees the colour tag.
   const { data: canEdit } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
@@ -151,6 +180,11 @@ export function CleaningJobList() {
     resource: 'cleaning_types',
     pagination: { mode: 'off' },
     // The filter bar already watches this resource live; a second live subscription to it throws.
+    liveMode: 'off',
+  })
+  const { result: companyRows } = useList<Company>({
+    resource: 'companies',
+    pagination: { mode: 'off' },
     liveMode: 'off',
   })
   const cleaningTypes = useMemo(
@@ -222,6 +256,106 @@ export function CleaningJobList() {
   const setFilters = (filters: CleaningJobFilters) => {
     setQuery({ ...query, filters, page: 1 })
   }
+
+  const doneRowIdsKey = (data?.rows ?? [])
+    .filter((row) => row.status_name === DONE_STATUS_NAME)
+    .map((row) => row.id)
+    .join(',')
+
+  useEffect(() => {
+    if (canCreateInvoice?.can !== true || doneRowIdsKey === '') return
+    let cancelled = false
+    void fetchInvoicesForCleaningJobs(supabase, doneRowIdsKey.split(','))
+      .then((invoices) => {
+        if (cancelled) return
+        const map: Record<string, ExistingJobInvoice[]> = {}
+        for (const inv of invoices) {
+          for (const jobId of inv.cleaning_job_ids) {
+            const list = map[jobId] ?? []
+            list.push(inv)
+            map[jobId] = list
+          }
+        }
+        setInvoicesState({ key: doneRowIdsKey, map })
+      })
+      .catch(() => {
+        if (!cancelled) setInvoicesState({ key: doneRowIdsKey, map: {} })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [canCreateInvoice?.can, doneRowIdsKey])
+
+  const invoicesByJobId = useMemo(
+    () =>
+      canCreateInvoice?.can === true && invoicesState.key === doneRowIdsKey
+        ? invoicesState.map
+        : {},
+    [canCreateInvoice?.can, doneRowIdsKey, invoicesState],
+  )
+
+  const selectedJobIds = Object.keys(selectedJobsMap)
+  const selectedJobs = Object.values(selectedJobsMap)
+  const firstSelected = selectedJobs[0]
+  const selectedCompanyId = firstSelected?.company_id
+  const sameCompany =
+    selectedCompanyId !== undefined &&
+    selectedJobs.every((item) => item.company_id === selectedCompanyId)
+  const selectedCompany =
+    selectedCompanyId !== undefined
+      ? companyRows.data.find((company) => company.id === selectedCompanyId)
+      : undefined
+  const selectedTotal = selectedJobs.reduce((sum, item) => sum + item.rate, 0)
+  const uniqueSelectedClients = new Set(selectedJobs.map((item) => item.client_id)).size
+  const needsClientWarning =
+    sameCompany && uniqueSelectedClients > 1 && !selectedCompany?.works_for_company_id
+  const visibleDoneCompanies = new Set(
+    (data?.rows ?? [])
+      .filter((row) => row.status_name === DONE_STATUS_NAME)
+      .map((row) => row.company_id),
+  )
+
+  const disabledReason = (record: CleaningJobListRow): string | null => {
+    if (record.status_name !== DONE_STATUS_NAME) return 'Only Done jobs can be invoiced'
+    const locked = (invoicesByJobId[record.id] ?? []).find(
+      (inv) => inv.status_id !== DRAFT_STATUS_ID,
+    )
+    if (locked)
+      return `Already on ${locked.status_name.toLowerCase()} invoice ${locked.invoice_number}`
+    if (selectedCompanyId !== undefined && record.company_id !== selectedCompanyId) {
+      return `Already selecting jobs for ${selectedCompany?.name ?? 'another company'}`
+    }
+    return null
+  }
+
+  const rowSelection: TableProps<CleaningJobListRow>['rowSelection'] =
+    canCreateInvoice?.can === true
+      ? {
+          fixed: true,
+          selectedRowKeys: selectedJobIds,
+          preserveSelectedRowKeys: true,
+          hideSelectAll: !selectedCompanyId && visibleDoneCompanies.size > 1,
+          getCheckboxProps: (record) => ({
+            disabled: disabledReason(record) !== null,
+            'aria-label': `Select ${record.client_name} job`,
+          }),
+          renderCell: (_checked, record, _index, originNode) => {
+            const reason = disabledReason(record)
+            return reason ? <Tooltip title={reason}>{originNode}</Tooltip> : originNode
+          },
+          onChange: (keys, selectedRows) => {
+            const keySet = new Set(keys.map(String))
+            setSelectedJobsMap((prev) => {
+              const next: Record<string, CleaningJobListRow> = {}
+              for (const key of keySet) {
+                const match = selectedRows.find((row) => row.id === key) ?? prev[key]
+                if (match) next[key] = match
+              }
+              return next
+            })
+          },
+        }
+      : undefined
 
   // With filters on, an empty table offers to clear them; otherwise antd's default empty state.
   const tableLocale = hasActiveFilters(query.filters)
@@ -553,28 +687,59 @@ export function CleaningJobList() {
           key="actions"
           title="Actions"
           fixed="right"
-          render={(_, record) => (
-            <Space size="small">
-              <ShowButton hideText size="small" resource="cleaning_jobs" recordItemId={record.id} />
-              {record.status_name === DONE_STATUS_NAME && canCreateInvoice?.can === true ? (
-                // A finished job is invoiced instead of edited; the link prefills the invoice form.
-                <Button
-                  size="small"
-                  icon={<FileTextOutlined />}
-                  title="Create invoice"
-                  aria-label={`Create invoice for ${record.client_name}`}
-                  onClick={() => void navigate(invoiceCreateUrl(record))}
-                />
-              ) : (
-                <EditButton
+          render={(_, record) => {
+            const lockedInvoice = (invoicesByJobId[record.id] ?? []).find(
+              (inv) => inv.status_id !== DRAFT_STATUS_ID,
+            )
+            return (
+              <Space size="small">
+                <ShowButton
                   hideText
                   size="small"
                   resource="cleaning_jobs"
                   recordItemId={record.id}
                 />
-              )}
-            </Space>
-          )}
+                {record.status_name === DONE_STATUS_NAME && canCreateInvoice?.can === true ? (
+                  lockedInvoice ? (
+                    <Link
+                      to={`/invoices/show/${lockedInvoice.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`View ${lockedInvoice.invoice_number}`}
+                    >
+                      <ColorMotifTag motif={invoiceStatus(lockedInvoice.status_id)?.motif}>
+                        {lockedInvoice.status_name}
+                      </ColorMotifTag>
+                    </Link>
+                  ) : (
+                    // A finished job is invoiced instead of edited; check for existing invoices first.
+                    <Button
+                      size="small"
+                      icon={<FileTextOutlined />}
+                      title="Create invoice"
+                      aria-label={`Create invoice for ${record.client_name}`}
+                      loading={invoiceCheck.checkingJobIds.includes(record.id)}
+                      disabled={invoiceCheck.isChecking}
+                      onClick={() => {
+                        void invoiceCheck.checkAndProceed({
+                          cleaningJobIds: [record.id],
+                          createUrl: invoiceCreateUrl(record),
+                          jobLabels: buildInvoiceJobLabels([record], timeZone),
+                        })
+                      }}
+                    />
+                  )
+                ) : (
+                  <EditButton
+                    hideText
+                    size="small"
+                    resource="cleaning_jobs"
+                    recordItemId={record.id}
+                  />
+                )}
+              </Space>
+            )
+          }}
         />
       ),
     }
@@ -584,7 +749,10 @@ export function CleaningJobList() {
     canEdit?.can,
     cleanerChoices,
     cleaningTypes,
-    navigate,
+    invoiceCheck.checkAndProceed,
+    invoiceCheck.checkingJobIds,
+    invoiceCheck.isChecking,
+    invoicesByJobId,
     preferredPairs,
     query.sortBy,
     query.sortDir,
@@ -600,6 +768,70 @@ export function CleaningJobList() {
         {error && (
           <Alert type="error" showIcon message={error.message} style={{ marginBottom: 16 }} />
         )}
+        {canCreateInvoice?.can === true && selectedJobs.length > 0 ? (
+          <Alert
+            type={sameCompany ? 'info' : 'warning'}
+            showIcon
+            style={{ marginBottom: 8, padding: '10px 14px' }}
+            role="region"
+            aria-label="Selected jobs actions"
+            message={
+              <Flex gap={12} align="center" wrap justify="space-between">
+                <Flex gap={8} align="center" wrap>
+                  <Typography.Text strong>{selectedJobs.length} selected</Typography.Text>
+                  {selectedCompany ? (
+                    <Typography.Text type="secondary">{selectedCompany.name}</Typography.Text>
+                  ) : null}
+                  <Typography.Text type="secondary">
+                    {`${String(uniqueSelectedClients)} ${uniqueSelectedClients === 1 ? 'client' : 'clients'} · ${formatCad(selectedTotal)}`}
+                  </Typography.Text>
+                </Flex>
+                <Flex gap={8} align="center" wrap>
+                  <Button
+                    type="primary"
+                    size="small"
+                    icon={<FileTextOutlined />}
+                    disabled={!sameCompany || invoiceCheck.isChecking}
+                    loading={
+                      invoiceCheck.isChecking &&
+                      selectedJobIds.every((id) => invoiceCheck.checkingJobIds.includes(id))
+                    }
+                    onClick={() => {
+                      const opts = { worksForCompanyId: selectedCompany?.works_for_company_id }
+                      void invoiceCheck.checkAndProceed({
+                        cleaningJobIds: selectedJobIds,
+                        createUrl: invoiceCreateUrl(selectedJobs, opts),
+                        buildUrlForJobIds: (ids) =>
+                          invoiceCreateUrl(
+                            selectedJobs.filter((item) => ids.includes(item.id)),
+                            opts,
+                          ),
+                        jobLabels: buildInvoiceJobLabels(selectedJobs, timeZone),
+                      })
+                    }}
+                  >
+                    Create invoice
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setSelectedJobsMap({})
+                    }}
+                  >
+                    Clear selection
+                  </Button>
+                </Flex>
+              </Flex>
+            }
+            description={
+              !sameCompany
+                ? 'Select Done jobs within the same company to create one invoice.'
+                : needsClientWarning
+                  ? 'Selected jobs belong to different clients; you will pick who to bill on the invoice form.'
+                  : undefined
+            }
+          />
+        ) : null}
         <div ref={tableRef}>
           <DndContext
             sensors={sensors}
@@ -610,6 +842,7 @@ export function CleaningJobList() {
               <Table<CleaningJobListRow>
                 size="small"
                 rowKey="id"
+                rowSelection={rowSelection}
                 dataSource={data?.rows ?? []}
                 loading={isFetching}
                 scroll={{ x: 'max-content', y: tableHeight }}
@@ -648,6 +881,7 @@ export function CleaningJobList() {
           setNotesJob(null)
         }}
       />
+      <ExistingInvoicesModal {...invoiceCheck.modalProps} />
     </List>
   )
 }

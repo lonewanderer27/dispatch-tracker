@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
 import type { CleaningJobListRow } from '@/types/db'
 
+const JOB = 'e3000000-0000-0000-0000-000000000001'
 const COMPANY = 'b0000000-0000-0000-0000-000000000001'
 const CLIENT = 'e1000000-0000-0000-0000-000000000004'
 
 function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
   return {
-    id: 'j1',
+    id: JOB,
     schedule: '2026-12-01T09:00:00+00:00',
     rate: 150,
     pets: '',
@@ -37,10 +38,10 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
 }
 
 describe('invoiceCreateUrl', () => {
-  it('prefills the issuer, client, line description and rate', () => {
+  it('prefills the issuer, client, line description, rate and job id', () => {
     expect(invoiceCreateUrl(job())).toBe(
       `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
-        '&description=6+hr+deep+clean%3A+oven&amount=150',
+        `&description=6+hr+deep+clean%3A+oven&amount=150&jobs=${JOB}`,
     )
   })
 

@@ -73,6 +73,7 @@ export function parseQuery(params: URLSearchParams): CleaningJobQuery {
     dateRange,
     dateFrom: dateRange === 'custom' ? readDay(params, 'from') : null,
     dateTo: dateRange === 'custom' ? readDay(params, 'to') : null,
+    ...(params.get('uninvoiced') === '1' ? { uninvoicedOnly: true } : {}),
   }
   return {
     filters,
@@ -95,6 +96,7 @@ export function serializeQuery(query: CleaningJobQuery): URLSearchParams {
   if (filters.search.trim() !== '') params.set('q', filters.search.trim())
   for (const { field, param } of ID_PARAMS) writeList(params, param, filters[field])
   writeList(params, 'rating', filters.ratings.map(String))
+  if (filters.uninvoicedOnly) params.set('uninvoiced', '1')
   if (query.sortBy !== DEFAULT_QUERY.sortBy) params.set('sort', query.sortBy)
   if (query.sortDir !== DEFAULT_QUERY.sortDir) params.set('dir', query.sortDir)
   if (query.page !== DEFAULT_QUERY.page) params.set('page', String(query.page))

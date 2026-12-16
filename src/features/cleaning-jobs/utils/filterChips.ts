@@ -83,17 +83,26 @@ export function buildFilterChips(
       next: { ...filters, ratings: filters.ratings.filter((other) => other !== rating) },
     })
   }
+  if (filters.uninvoicedOnly) {
+    chips.push({
+      key: 'uninvoicedOnly',
+      label: 'Invoice: Uninvoiced only',
+      next: { ...filters, uninvoicedOnly: false },
+    })
+  }
   return chips
 }
 
 /** How many of the filters behind the "Filters" button are in use (one per filter, not per value). */
 export function countPanelFilters(filters: CleaningJobFilters): number {
-  return [
-    filters.cleanerIds,
-    filters.companyIds,
-    filters.cleaningStatusIds,
-    filters.clientIds,
-    filters.cleaningTypeIds,
-    filters.ratings,
-  ].filter((values) => values.length > 0).length
+  return (
+    [
+      filters.cleanerIds,
+      filters.companyIds,
+      filters.cleaningStatusIds,
+      filters.clientIds,
+      filters.cleaningTypeIds,
+      filters.ratings,
+    ].filter((values) => values.length > 0).length + (filters.uninvoicedOnly ? 1 : 0)
+  )
 }

@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   DatePicker,
   Flex,
   Input,
@@ -307,6 +308,14 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
                 onChange({ ...value, ratings })
               }}
             />
+            <Checkbox
+              checked={value.uninvoicedOnly === true}
+              onChange={(event) => {
+                onChange({ ...value, uninvoicedOnly: event.target.checked })
+              }}
+            >
+              Uninvoiced only
+            </Checkbox>
           </Flex>
           <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
             Several values in one filter match any of them. Different filters must all match.

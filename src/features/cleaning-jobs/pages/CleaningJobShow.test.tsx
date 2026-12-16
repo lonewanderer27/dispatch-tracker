@@ -1,18 +1,33 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { App } from 'antd'
 import type { ReactNode } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleaningJobShow } from '@/features/cleaning-jobs/pages/CleaningJobShow'
+import { DRAFT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 
 const useOneMock = vi.fn()
+const canMock = vi.hoisted(() => ({ canCreateInvoice: false }))
+const fetchInvoicesForCleaningJobs = vi.fn()
 
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
+  fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
+    fetchInvoicesForCleaningJobs(...args) as unknown,
+}))
 vi.mock('@refinedev/antd', () => ({
-  Show: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  EditButton: () => null,
+  Show: ({ headerButtons, children }: { headerButtons?: ReactNode; children: ReactNode }) => (
+    <div>
+      {headerButtons}
+      {children}
+    </div>
+  ),
+  EditButton: () => <button type="button">Edit</button>,
 }))
 vi.mock('@refinedev/core', () => ({
   useOne: (...args: unknown[]) => useOneMock(...args) as unknown,
-  useCan: () => ({ data: { can: false } }),
+  useCan: () => ({ data: { can: canMock.canCreateInvoice } }),
 }))
 vi.mock('@/features/cleaning-jobs/components/FeedbackModal', () => ({ FeedbackModal: () => null }))
 vi.mock('@/features/cleaning-jobs/hooks/useCompleteAddress', () => ({
@@ -31,9 +46,14 @@ vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
 
 const LONG_NOTES = 'n'.repeat(300)
 
+const JOB_ID = 'e3000000-0000-0000-0000-000000000001'
+const CLIENT_ID = 'e1000000-0000-0000-0000-000000000004'
+const COMPANY_ID = 'b0000000-0000-0000-0000-000000000001'
+
 function showJob() {
   return {
-    id: 'j1',
+    id: JOB_ID,
+    client_id: CLIENT_ID,
     schedule: '2026-12-01T09:00:00+00:00',
     rate: 75.5,
     est_hours: 3,
@@ -41,7 +61,11 @@ function showJob() {
     description: LONG_NOTES,
     property_id: 'p1',
     contact_id: 'ct1',
-    clients: { name: 'Xavier Ashby', company_id: 'co1', companies: { name: 'The Tidy Team' } },
+    clients: {
+      name: 'Xavier Ashby',
+      company_id: COMPANY_ID,
+      companies: { name: 'The Tidy Team' },
+    },
     contacts: {
       first_name: 'Ada',
       last_name: 'Lovelace',
@@ -68,17 +92,29 @@ function valueOf(label: string): HTMLElement {
   return cell
 }
 
+function PathProbe() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="path">{`${pathname}${search}`}</output>
+}
+
 function renderShow() {
   return render(
-    <MemoryRouter initialEntries={['/cleaning-jobs/show/j1']}>
-      <Routes>
-        <Route path="/cleaning-jobs/show/:id" element={<CleaningJobShow />} />
-      </Routes>
-    </MemoryRouter>,
+    <App>
+      <MemoryRouter initialEntries={[`/cleaning-jobs/show/${JOB_ID}`]}>
+        <Routes>
+          <Route path="/cleaning-jobs/show/:id" element={<CleaningJobShow />} />
+          <Route path="/invoices/create" element={<div>Create invoice page</div>} />
+        </Routes>
+        <PathProbe />
+      </MemoryRouter>
+    </App>,
   )
 }
 
 beforeEach(() => {
+  canMock.canCreateInvoice = false
+  fetchInvoicesForCleaningJobs.mockReset()
+  fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useOneMock.mockReturnValue({
     result: showJob(),
     query: { isLoading: false },
@@ -146,5 +182,48 @@ describe('CleaningJobShow', () => {
   it('shows "No comment" for a feedback with no text', () => {
     renderShow()
     expect(screen.getByText('No comment')).toBeInTheDocument()
+  })
+
+  it('offers Create invoice on a Done job and checks existing invoices before opening Create', async () => {
+    const DRAFT_ID = 'f1000000-0000-0000-0000-000000000001'
+    canMock.canCreateInvoice = true
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        description: 'Oven clean',
+        cleaning_statuses: { name: 'Done', color_motif: 'green' },
+      },
+      query: { isLoading: false },
+    })
+    fetchInvoicesForCleaningJobs.mockResolvedValue([
+      {
+        id: DRAFT_ID,
+        invoice_number: 'TT-20261201-01',
+        invoice_date: '2026-12-01',
+        due_date: null,
+        bill_to_name: 'Xavier Ashby',
+        bill_to_kind: 'client',
+        issued_by_name: 'The Tidy Team',
+        total: 75.5,
+        status_id: DRAFT_STATUS_ID,
+        status_name: 'Draft',
+        cleaning_job_ids: [JOB_ID],
+        total_job_count: 1,
+      },
+    ])
+    renderShow()
+
+    await userEvent.click(screen.getByRole('button', { name: /Create invoice/ }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Existing invoice found' }),
+    ).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Void draft & continue' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('path')).toHaveTextContent(
+        `/invoices/create?issuer=${COMPANY_ID}&client=${CLIENT_ID}` +
+          `&description=Oven+clean&amount=75.5&jobs=${JOB_ID}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
+      )
+    })
   })
 })
