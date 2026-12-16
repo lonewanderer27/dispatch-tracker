@@ -20,7 +20,8 @@ describe('fetchInvoice', () => {
     expect(select).toHaveBeenCalledWith(
       '*, invoice_lines(position, description, quantity, unit_price), invoice_templates(variant), ' +
         'issuer:companies!invoices_issued_by_company_id_fkey(name), ' +
-        'bill_to_company:companies!invoices_bill_to_company_id_fkey(name), clients(name)',
+        'bill_to_company:companies!invoices_bill_to_company_id_fkey(name), clients(name), ' +
+        'invoice_cleaning_jobs(cleaning_job_id, cleaning_jobs(id, schedule, description, rate, clients(name)))',
     )
     expect(eq).toHaveBeenCalledWith('id', 'i1')
     expect(order).toHaveBeenCalledWith('position', { referencedTable: 'invoice_lines' })

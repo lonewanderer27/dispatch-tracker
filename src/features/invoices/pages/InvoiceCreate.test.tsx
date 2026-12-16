@@ -42,6 +42,7 @@ function lastProps() {
     invoiceId: string | null
     expectedUpdatedAt: string | null
     initialValues: InvoiceFormValues
+    replaceDraftIds: string[] | null
   }
 }
 
@@ -58,14 +59,27 @@ describe('InvoiceCreate', () => {
     expect(props.initialValues.lines).toHaveLength(1)
   })
 
-  it('prefills the issuer, client and line carried by the URL', () => {
+  it('prefills the issuer, client, lines, job ids, and replaceDraftIds carried by the URL', () => {
+    const job = 'e3000000-0000-0000-0000-000000000001'
+    const draft = 'f1000000-0000-0000-0000-000000000001'
     renderCreate(
-      `/invoices/create?issuer=${ISSUER}&client=${CLIENT}&description=Deep+clean&amount=150`,
+      `/invoices/create?issuer=${ISSUER}&client=${CLIENT}&description=Deep+clean&amount=150` +
+        `&jobs=${job}&replaceDrafts=${draft}`,
     )
     expect(lastProps().initialValues).toMatchObject({
       issued_by_company_id: ISSUER,
       client_id: CLIENT,
+      cleaning_job_ids: [job],
       lines: [{ description: 'Deep clean', quantity: 1, unit_price: 150 }],
+    })
+    expect(lastProps().replaceDraftIds).toEqual([draft])
+  })
+
+  it('pre-selects Bill to Company when billTo=company is in the URL', () => {
+    renderCreate(`/invoices/create?issuer=${ISSUER}&billTo=company`)
+    expect(lastProps().initialValues).toMatchObject({
+      issued_by_company_id: ISSUER,
+      bill_to_kind: 'company',
     })
   })
 

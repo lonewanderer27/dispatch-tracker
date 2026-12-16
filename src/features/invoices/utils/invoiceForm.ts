@@ -33,6 +33,8 @@ export interface InvoiceFormValues {
   bill_to_kind: 'client' | 'company'
   client_id?: string
   bill_to_company_id?: string
+  /** Linked cleaning jobs saved in invoice_cleaning_jobs. */
+  cleaning_job_ids?: string[]
   /** The template style (invoice_templates.variant). */
   variant?: string
   invoice_date?: Dayjs
@@ -49,6 +51,7 @@ export interface InvoiceFormValues {
 export function newInvoiceValues(): InvoiceFormValues {
   return {
     bill_to_kind: 'client',
+    cleaning_job_ids: [],
     invoice_date: dayjs(),
     due_date: null,
     notes: DEFAULT_INVOICE_NOTES,
@@ -114,7 +117,12 @@ export function toDraft(
  */
 export function toSaveInput(
   values: InvoiceFormValues,
-  target: { invoiceId: string | null; expectedUpdatedAt: string | null; templateId: string },
+  target: {
+    invoiceId: string | null
+    expectedUpdatedAt: string | null
+    templateId: string
+    replaceDraftIds?: string[] | null
+  },
 ): SaveInvoiceInput {
   const who = billTo(values)
   return {
@@ -128,6 +136,8 @@ export function toSaveInput(
     dueDate: values.due_date ? toIsoDate(values.due_date) : null,
     notes: trimmedOrNull(values.notes),
     termsAndConditions: trimmedOrNull(values.terms_and_conditions),
+    cleaningJobIds: values.cleaning_job_ids ?? [],
+    replaceDraftIds: target.replaceDraftIds ?? null,
     lines: (values.lines ?? []).map((line) => ({
       description: line.description?.trim() ?? '',
       quantity: line.quantity ?? 0,

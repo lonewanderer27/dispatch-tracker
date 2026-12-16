@@ -12,10 +12,17 @@ import { parseInvoicePrefill } from '@/shared/invoice-prefill/invoicePrefill'
  */
 export function InvoiceCreate() {
   const [params] = useSearchParams()
-  const [initialValues] = useState(() => invoicePrefillValues(parseInvoicePrefill(params)))
+  const [prefill] = useState(() => parseInvoicePrefill(params))
+  const [initialValues] = useState(() => invoicePrefillValues(prefill))
   return (
     <Create title="Create invoice" footerButtons={() => null}>
-      <InvoiceForm invoiceId={null} expectedUpdatedAt={null} initialValues={initialValues} />
+      <InvoiceForm
+        invoiceId={null}
+        expectedUpdatedAt={null}
+        initialValues={initialValues}
+        replaceDraftIds={prefill.replaceDraftIds ?? null}
+        replaceDraftNumbers={prefill.replaceDraftNumbers ?? null}
+      />
     </Create>
   )
 }

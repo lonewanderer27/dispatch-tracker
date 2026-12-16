@@ -33,7 +33,25 @@ describe('saveInvoice', () => {
       p_notes: null,
       p_lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
       p_terms_and_conditions: null,
+      p_cleaning_job_ids: null,
+      p_replace_draft_invoice_ids: null,
     })
+  })
+
+  it('forwards cleaningJobIds and replaceDraftIds when provided', async () => {
+    const client = { rpc: vi.fn().mockResolvedValue({ data: 'i1', error: null }) }
+    await saveInvoice(client as unknown as AppSupabaseClient, {
+      ...input,
+      cleaningJobIds: ['j1', 'j2'],
+      replaceDraftIds: ['d1'],
+    })
+    expect(client.rpc).toHaveBeenCalledWith(
+      'save_invoice',
+      expect.objectContaining({
+        p_cleaning_job_ids: ['j1', 'j2'],
+        p_replace_draft_invoice_ids: ['d1'],
+      }),
+    )
   })
 
   it('passes the loaded updated_at string unchanged when it saves a draft', async () => {

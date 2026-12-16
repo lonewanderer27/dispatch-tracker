@@ -11,7 +11,6 @@ const DRAFT: InvoiceDetail = {
   issued_by_company_id: 'co1',
   client_id: 'c1',
   bill_to_company_id: null,
-  cleaning_job_id: null,
   invoice_template_id: 't1',
   invoice_status_id: DRAFT_STATUS_ID,
   description: null,
@@ -35,6 +34,18 @@ const DRAFT: InvoiceDetail = {
   issuer: { name: 'The Tidy Team' },
   bill_to_company: null,
   clients: { name: 'Ellen Park' },
+  invoice_cleaning_jobs: [
+    {
+      cleaning_job_id: 'j1',
+      cleaning_jobs: {
+        id: 'j1',
+        schedule: '2026-12-01T09:00:00+00:00',
+        description: 'Deep clean',
+        rate: 200,
+        clients: { name: 'Ellen Park' },
+      },
+    },
+  ],
 }
 
 describe('invoiceToFormValues', () => {
@@ -45,6 +56,7 @@ describe('invoiceToFormValues', () => {
       bill_to_kind: 'client',
       client_id: 'c1',
       bill_to_company_id: undefined,
+      cleaning_job_ids: ['j1'],
       variant: 'modern',
       notes: '',
       terms_and_conditions: '',

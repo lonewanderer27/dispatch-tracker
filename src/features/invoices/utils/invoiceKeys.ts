@@ -15,4 +15,18 @@ export const invoiceKeys = {
   templates: (companyId: string) => [...invoiceKeys.all, 'templates', companyId] as const,
   billing: (companyId: string) => [...invoiceKeys.all, 'billing', companyId] as const,
   clientJob: (clientId: string) => [...invoiceKeys.all, 'client-job', clientId] as const,
+  jobOptions: (
+    billToKind: string,
+    clientId: string | undefined,
+    billToCompanyId: string | undefined,
+    selectedIds: readonly string[],
+  ) =>
+    [
+      ...invoiceKeys.all,
+      'job-options',
+      billToKind,
+      clientId,
+      billToCompanyId,
+      selectedIds,
+    ] as const,
 }

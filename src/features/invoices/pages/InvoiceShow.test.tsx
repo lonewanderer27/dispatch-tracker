@@ -29,6 +29,9 @@ vi.mock('@/features/invoices/hooks/useRenderedInvoice', () => ({
   useRenderedInvoice: (body: unknown) => useRenderedInvoice(body) as unknown,
 }))
 vi.mock('@/features/invoices/utils/printInvoiceHtml', () => ({ printInvoiceHtml }))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
+}))
 vi.mock('@/features/invoices/components/InvoiceActions', () => ({
   InvoiceActions: (props: unknown) => {
     actionsProps(props)
@@ -66,7 +69,6 @@ const SENT: InvoiceDetail = {
   issued_by_company_id: 'co1',
   client_id: null,
   bill_to_company_id: 'co2',
-  cleaning_job_id: null,
   invoice_template_id: 't1',
   invoice_status_id: SENT_STATUS_ID,
   description: null,
@@ -87,6 +89,7 @@ const SENT: InvoiceDetail = {
   issuer: { name: 'The Tidy Team' },
   bill_to_company: { name: 'Total Home Care' },
   clients: null,
+  invoice_cleaning_jobs: [],
 }
 
 function renderAt(url: string) {
@@ -226,6 +229,31 @@ describe('InvoiceShow', () => {
     renderAt('/invoices/show/i1')
     expect(screen.getByText('Void')).toBeInTheDocument()
     expect(screen.getByText('Voided: Billed twice')).toBeInTheDocument()
+  })
+
+  it('links to each cleaning job covered by the invoice', () => {
+    useInvoice.mockReturnValue({
+      data: {
+        ...SENT,
+        invoice_cleaning_jobs: [
+          {
+            cleaning_job_id: 'j1',
+            cleaning_jobs: {
+              id: 'j1',
+              schedule: '2026-12-01T09:00:00+00:00',
+              description: 'Deep clean',
+              rate: 150,
+              clients: { name: 'Ellen Park' },
+            },
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    const jobLink = screen.getByRole('link', { name: /Ellen Park.*\$150\.00/ })
+    expect(jobLink).toHaveAttribute('href', '/cleaning-jobs/show/j1')
   })
 
   it('says when the invoice does not exist', () => {

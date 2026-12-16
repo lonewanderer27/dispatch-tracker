@@ -20,7 +20,7 @@ import {
   Typography,
 } from 'antd'
 import type { Dayjs } from 'dayjs'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { issueInvoice } from '@/features/invoices/api/issueInvoice'
 import { renderInvoice, type RenderDraft } from '@/features/invoices/api/renderInvoice'
@@ -29,6 +29,7 @@ import { InvoiceFrame } from '@/features/invoices/components/InvoiceFrame'
 import { useBillingDetails } from '@/features/invoices/hooks/useBillingDetails'
 import { useClientJobContact } from '@/features/invoices/hooks/useClientJobContact'
 import { useDebouncedValue } from '@/features/invoices/hooks/useDebouncedValue'
+import { useInvoiceJobOptions } from '@/features/invoices/hooks/useInvoiceJobOptions'
 import { useIssuerTemplates } from '@/features/invoices/hooks/useIssuerTemplates'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
 import {
@@ -41,9 +42,15 @@ import {
 import { invoiceKeys } from '@/features/invoices/utils/invoiceKeys'
 import { variantLabel } from '@/features/invoices/utils/invoiceVariants'
 import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
+import { formatCad } from '@/features/invoices/utils/invoiceFormat'
 import { errorMessage } from '@/features/invoices/utils/rpcError'
+import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { billingAddressSummary } from '@/shared/company/billingAddress'
+import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
+import { jobInvoiceLineDescription } from '@/shared/invoice-prefill/invoicePrefill'
 import { supabase } from '@/shared/supabase'
+import { formatSchedule } from '@/shared/time-zone/timeZone'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Client, Company } from '@/types/db'
 
 /** How long typing must pause before the preview is rendered again. */
@@ -63,6 +70,10 @@ interface Props {
   /** The draft's updated_at exactly as loaded (compare-and-set, 0019); null for a new invoice. */
   expectedUpdatedAt: string | null
   initialValues: InvoiceFormValues
+  /** Draft invoice IDs to void atomically when saving this new invoice. */
+  replaceDraftIds?: string[] | null
+  /** Optional draft invoice numbers matching `replaceDraftIds` for the banner. */
+  replaceDraftNumbers?: string[] | null
 }
 
 // Form rules: each resolves when the value is fine and rejects with the message to show.
@@ -89,8 +100,19 @@ function atLeastOneLine(_rule: unknown, lines: InvoiceLineValues[] | undefined) 
  * from the form (the browser computes no money). "Save as draft" saves; "Save" saves, sends (Draft
  * to Sent) and opens the print dialog. Leaving with unsaved changes asks first.
  */
-export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initialValues }: Props) {
+export function InvoiceForm({
+  invoiceId,
+  invoiceNumber,
+  expectedUpdatedAt,
+  initialValues,
+  replaceDraftIds = null,
+  replaceDraftNumbers = null,
+}: Props) {
   const [form] = Form.useForm<InvoiceFormValues>()
+  const prevBillToRef = useRef({
+    clientId: initialValues.client_id,
+    companyId: initialValues.bill_to_company_id,
+  })
   const { message } = App.useApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -134,6 +156,41 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
   const billedClientId =
     billToKind === 'client' ? (values?.client_id ?? initialValues.client_id) : undefined
   const clientJob = useClientJobContact(billedClientId)
+  const { timeZone } = usePreferredTimeZone()
+  const selectedJobIds = values?.cleaning_job_ids ?? initialValues.cleaning_job_ids ?? []
+  const jobOptions = useInvoiceJobOptions(
+    billToKind,
+    billedClientId,
+    billToCompanyId,
+    selectedJobIds,
+  )
+  const jobSelectOptions = (jobOptions.data ?? []).map((job) => {
+    const existing = job.existing_invoice
+    const isLocked =
+      existing !== null &&
+      existing.status_id !== DRAFT_STATUS_ID &&
+      !selectedJobIds.includes(job.id)
+    return {
+      value: job.id,
+      label: `${formatSchedule(job.schedule, timeZone)}${job.client_name ? ` — ${job.client_name}` : ''} (${formatCad(job.rate)})`,
+      disabled: isLocked,
+      job,
+    }
+  })
+
+  const syncItemsFromJobs = () => {
+    const selectedJobs = (jobOptions.data ?? []).filter((job) => selectedJobIds.includes(job.id))
+    if (selectedJobs.length === 0) return
+    form.setFieldValue(
+      'lines',
+      selectedJobs.map((job) => ({
+        description: jobInvoiceLineDescription(job),
+        quantity: 1,
+        unit_price: job.rate,
+      })),
+    )
+    setDirty(true)
+  }
 
   // A new invoice is issued by The Tidy Team unless the user picks another company.
   const defaultIssuerId = companies.find((company) => company.name === DEFAULT_ISSUER_NAME)?.id
@@ -219,7 +276,12 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
     try {
       savedId = await saveInvoice(
         supabase,
-        toSaveInput(all, { invoiceId, expectedUpdatedAt, templateId: template.id }),
+        toSaveInput(all, {
+          invoiceId,
+          expectedUpdatedAt,
+          templateId: template.id,
+          replaceDraftIds,
+        }),
       )
     } catch (error) {
       setSaveError(errorMessage(error, 'The invoice could not be saved'))
@@ -253,11 +315,36 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
   return (
     <Row gutter={[24, 24]}>
       <Col xs={24} xl={11}>
+        {replaceDraftIds && replaceDraftIds.length > 0 ? (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message={
+              replaceDraftNumbers && replaceDraftNumbers.length > 0
+                ? `Saving this invoice will void existing draft ${replaceDraftNumbers.length === 1 ? 'invoice' : 'invoices'}: ${replaceDraftNumbers.join(', ')}.`
+                : replaceDraftIds.length === 1
+                  ? 'Saving this invoice will void the existing draft invoice.'
+                  : `Saving this invoice will void ${String(replaceDraftIds.length)} existing draft invoices.`
+            }
+          />
+        ) : null}
         <Form<InvoiceFormValues>
           form={form}
           layout="vertical"
           initialValues={initialValues}
-          onValuesChange={() => {
+          onValuesChange={(changed: Partial<InvoiceFormValues>, allValues: InvoiceFormValues) => {
+            const shouldClearJobs =
+              'bill_to_kind' in changed ||
+              ('client_id' in changed && prevBillToRef.current.clientId !== undefined) ||
+              ('bill_to_company_id' in changed && prevBillToRef.current.companyId !== undefined)
+            if (shouldClearJobs) {
+              form.setFieldValue('cleaning_job_ids', [])
+            }
+            prevBillToRef.current = {
+              clientId: allValues.client_id,
+              companyId: allValues.bill_to_company_id,
+            }
             setDirty(true)
           }}
         >
@@ -393,6 +480,56 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
             </Button>
           ) : null}
 
+          <Form.Item
+            name="cleaning_job_ids"
+            label="Cleaning jobs"
+            extra={
+              selectedJobIds.length > 0 && (jobOptions.data ?? []).length > 0 ? (
+                <Button
+                  type="link"
+                  size="small"
+                  style={{ paddingLeft: 0 }}
+                  onClick={syncItemsFromJobs}
+                >
+                  Sync items from selected jobs
+                </Button>
+              ) : null
+            }
+          >
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              maxTagCount="responsive"
+              placeholder="Link Done cleaning jobs (optional)"
+              loading={jobOptions.isLoading}
+              options={jobSelectOptions}
+              optionRender={(option) => {
+                const job = (option.data as { job?: (typeof jobSelectOptions)[number]['job'] }).job
+                if (!job) return option.label
+                const work = jobInvoiceLineDescription(job)
+                return (
+                  <Flex justify="space-between" align="center" gap={8}>
+                    <Flex vertical style={{ minWidth: 0 }}>
+                      <Typography.Text ellipsis>{option.label}</Typography.Text>
+                      {work ? (
+                        <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>
+                          {work}
+                        </Typography.Text>
+                      ) : null}
+                    </Flex>
+                    {job.existing_invoice ? (
+                      <ColorMotifTag motif={invoiceStatus(job.existing_invoice.status_id)?.motif}>
+                        {`${job.existing_invoice.invoice_number} (${job.existing_invoice.status_name})`}
+                      </ColorMotifTag>
+                    ) : null}
+                  </Flex>
+                )
+              }}
+            />
+          </Form.Item>
+
           <Flex gap={16} wrap>
             <Form.Item
               name="variant"
@@ -447,6 +584,20 @@ export function InvoiceForm({ invoiceId, invoiceNumber, expectedUpdatedAt, initi
           <Form.List name="lines" rules={[{ validator: atLeastOneLine }]}>
             {(fields, { add, remove }, { errors }) => (
               <div style={{ marginTop: 8 }}>
+                {fields.length > 0 ? (
+                  <Flex gap={8} style={{ marginBottom: 4 }}>
+                    <Typography.Text type="secondary" style={{ flex: 1, fontSize: 12 }}>
+                      Description
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ width: 90, fontSize: 12 }}>
+                      Qty
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ width: 130, fontSize: 12 }}>
+                      Unit price
+                    </Typography.Text>
+                    <span style={{ width: 32 }} />
+                  </Flex>
+                ) : null}
                 {fields.map((field, index) => (
                   <Flex key={field.key} gap={8} align="start">
                     <Form.Item

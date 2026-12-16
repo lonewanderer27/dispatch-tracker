@@ -84,6 +84,36 @@ vi.mock('@/features/invoices/hooks/useClientJobContact', () => ({
 vi.mock('@/features/invoices/hooks/useIssuerTemplates', () => ({
   useIssuerTemplates: () => ({ data: loaded.templates, isLoading: false }),
 }))
+vi.mock('@/features/invoices/hooks/useInvoiceJobOptions', () => ({
+  useInvoiceJobOptions: () => ({
+    data: [
+      {
+        id: 'j1',
+        schedule: '2026-12-01T09:00:00+00:00',
+        rate: 120,
+        description: 'Deep clean',
+        client_id: 'c1',
+        client_name: 'Ellen Park',
+        cleaning_types: [],
+        existing_invoice: null,
+      },
+      {
+        id: 'j2',
+        schedule: '2026-12-02T09:00:00+00:00',
+        rate: 80,
+        description: 'Regular clean',
+        client_id: 'c1',
+        client_name: 'Ellen Park',
+        cleaning_types: [],
+        existing_invoice: null,
+      },
+    ],
+    isLoading: false,
+  }),
+}))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
+}))
 vi.mock('@refinedev/core', () => ({
   useList: () => ({
     result: {
@@ -354,6 +384,8 @@ describe('InvoiceForm', () => {
         dueDate: null,
         notes: DEFAULT_INVOICE_NOTES,
         termsAndConditions: DEFAULT_INVOICE_TERMS,
+        cleaningJobIds: [],
+        replaceDraftIds: null,
         lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
       },
     )
@@ -417,5 +449,61 @@ describe('InvoiceForm', () => {
       await screen.findByText('That invoice was changed by someone else. Reload and try again.'),
     ).toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('loads and allows editing linked cleaning jobs before saving', async () => {
+    renderForm({
+      invoiceId: 'i1',
+      expectedUpdatedAt: '2026-12-09T10:00:00.123456+00:00',
+      initialValues: {
+        ...newInvoiceValues(),
+        issued_by_company_id: TIDY,
+        client_id: 'c1',
+        variant: 'classic',
+        cleaning_job_ids: ['j1'],
+        lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
+      },
+    })
+    await userEvent.click(screen.getByRole('combobox', { name: 'Cleaning jobs' }))
+    await userEvent.click(await screen.findByTitle(/2 Dec 2026.*\(\$80\.00\)/))
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(saveInvoice).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          invoiceId: 'i1',
+          cleaningJobIds: ['j1', 'j2'],
+        }),
+      )
+    })
+  })
+
+  it('keeps prefilled cleaning jobs when picking a billed company for the first time', async () => {
+    renderForm({
+      invoiceId: null,
+      expectedUpdatedAt: null,
+      initialValues: {
+        ...newInvoiceValues(),
+        issued_by_company_id: TIDY,
+        bill_to_kind: 'company',
+        cleaning_job_ids: ['j1', 'j2'],
+        lines: [
+          { description: 'Job 1', quantity: 1, unit_price: 120 },
+          { description: 'Job 2', quantity: 1, unit_price: 80 },
+        ],
+      },
+    })
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
+    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(saveInvoice).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          billToCompanyId: HOME_CARE,
+          cleaningJobIds: ['j1', 'j2'],
+        }),
+      )
+    })
   })
 })

@@ -108,6 +108,8 @@ describe('toSaveInput', () => {
       dueDate: '2026-12-23',
       notes: 'Thanks!',
       termsAndConditions: 'Net 14',
+      cleaningJobIds: [],
+      replaceDraftIds: null,
       lines: [
         { description: 'Deep clean', quantity: 2, unit_price: 100 },
         { description: '', quantity: 1, unit_price: 5 },
@@ -115,16 +117,29 @@ describe('toSaveInput', () => {
     })
   })
 
-  it('sends no due date, notes or terms when they are empty', () => {
+  it('sends no due date, notes or terms when they are empty and forwards cleaning_job_ids', () => {
     const input = toSaveInput(
-      { ...filled, due_date: null, notes: '   ', terms_and_conditions: ' ' },
-      { invoiceId: null, expectedUpdatedAt: null, templateId: 't1' },
+      {
+        ...filled,
+        due_date: null,
+        notes: '   ',
+        terms_and_conditions: ' ',
+        cleaning_job_ids: ['j1', 'j2'],
+      },
+      {
+        invoiceId: null,
+        expectedUpdatedAt: null,
+        templateId: 't1',
+        replaceDraftIds: ['d1'],
+      },
     )
     expect(input).toMatchObject({
       invoiceId: null,
       dueDate: null,
       notes: null,
       termsAndConditions: null,
+      cleaningJobIds: ['j1', 'j2'],
+      replaceDraftIds: ['d1'],
     })
   })
 })

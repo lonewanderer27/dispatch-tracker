@@ -1,8 +1,8 @@
 import { PrinterOutlined } from '@ant-design/icons'
 import { Show } from '@refinedev/antd'
-import { App, Button, Col, Descriptions, Row, Space, Typography } from 'antd'
+import { App, Button, Col, Descriptions, Flex, Row, Space, Typography } from 'antd'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { BillToKind } from '@/features/invoices/components/BillToKind'
 import { BillToName } from '@/features/invoices/components/BillToName'
 import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
@@ -20,6 +20,8 @@ import {
 } from '@/features/invoices/utils/invoiceStatus'
 import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
 import { errorMessage } from '@/features/invoices/utils/rpcError'
+import { formatSchedule } from '@/shared/time-zone/timeZone'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 /**
  * One invoice, read-only, for every role: its number, status, who is billed, who issued it and
@@ -31,9 +33,11 @@ import { errorMessage } from '@/features/invoices/utils/rpcError'
 export function InvoiceShow() {
   const { id } = useParams()
   const { message } = App.useApp()
+  const { timeZone } = usePreferredTimeZone()
   const { data: invoice, isLoading, error } = useInvoice(id)
   const rendered = useRenderedInvoice(id ? { invoice_id: id } : null)
   const [printing, setPrinting] = useState(false)
+  const [showAllJobs, setShowAllJobs] = useState(false)
 
   if (!isLoading && (error || !invoice)) return <InvoiceNotFound error={error} />
 
@@ -105,6 +109,52 @@ export function InvoiceShow() {
                   {formatInvoiceDate(invoice.due_date)}
                 </Descriptions.Item>
                 <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
+                <Descriptions.Item label="Cleaning jobs">
+                  {invoice.invoice_cleaning_jobs.length === 0 ? (
+                    '-'
+                  ) : (
+                    <Flex vertical gap={4} align="start">
+                      {[...invoice.invoice_cleaning_jobs]
+                        .sort((a, b) =>
+                          (a.cleaning_jobs?.schedule ?? '').localeCompare(
+                            b.cleaning_jobs?.schedule ?? '',
+                          ),
+                        )
+                        .slice(0, showAllJobs ? undefined : 5)
+                        .map((link) => {
+                          const job = link.cleaning_jobs
+                          const detail = invoice.client_id
+                            ? job?.description.trim()
+                            : job?.clients?.name
+                          const label = job
+                            ? `${formatSchedule(job.schedule, timeZone)}${detail ? ` — ${detail}` : ''} (${formatCad(job.rate)})`
+                            : link.cleaning_job_id
+                          return (
+                            <Link
+                              key={link.cleaning_job_id}
+                              to={`/cleaning-jobs/show/${link.cleaning_job_id}`}
+                            >
+                              {label}
+                            </Link>
+                          )
+                        })}
+                      {invoice.invoice_cleaning_jobs.length > 5 ? (
+                        <Button
+                          type="link"
+                          size="small"
+                          style={{ paddingLeft: 0 }}
+                          onClick={() => {
+                            setShowAllJobs((prev) => !prev)
+                          }}
+                        >
+                          {showAllJobs
+                            ? 'Show fewer'
+                            : `Show all ${String(invoice.invoice_cleaning_jobs.length)} jobs`}
+                        </Button>
+                      ) : null}
+                    </Flex>
+                  )}
+                </Descriptions.Item>
                 <Descriptions.Item label="Notes">
                   <span style={{ whiteSpace: 'pre-line' }}>
                     {invoice.notes?.trim() ? invoice.notes : DEFAULT_INVOICE_NOTES}
