@@ -33,6 +33,8 @@ export interface CleaningJobFilters {
   /** Custom range only. Calendar days as YYYY-MM-DD, read in the user's time zone. */
   dateFrom: string | null
   dateTo: string | null
+  /** When true, hide jobs already linked to a non-void invoice. */
+  uninvoicedOnly?: boolean
 }
 
 export interface CleaningJobQuery {

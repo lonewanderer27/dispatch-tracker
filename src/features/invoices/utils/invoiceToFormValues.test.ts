@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import type { InvoiceDetail } from '@/features/invoices/api/fetchInvoice'
+import { DRAFT_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
+import { invoiceToFormValues } from '@/features/invoices/utils/invoiceToFormValues'
+
+const DRAFT: InvoiceDetail = {
+  id: 'i1',
+  invoice_number: 'TT-20261209-01',
+  invoice_date: '2026-12-09',
+  due_date: '2026-12-23',
+  issued_by_company_id: 'co1',
+  client_id: 'c1',
+  bill_to_company_id: null,
+  invoice_template_id: 't1',
+  invoice_status_id: DRAFT_STATUS_ID,
+  description: null,
+  data: {},
+  notes: null,
+  terms_and_conditions: null,
+  void_reason: null,
+  gst_percent: 5,
+  subtotal: 240,
+  gst_amount: 12,
+  total: 252,
+  paid_on: null,
+  payment_method: null,
+  payment_reference: null,
+  updated_at: '2026-12-09T10:00:00.123456+00:00',
+  invoice_lines: [
+    { position: 2, description: 'Windows', quantity: 1, unit_price: 40 },
+    { position: 1, description: 'Deep clean', quantity: 2, unit_price: 100 },
+  ],
+  invoice_templates: { variant: 'modern' },
+  issuer: { name: 'The Tidy Team' },
+  bill_to_company: null,
+  clients: { name: 'Ellen Park' },
+  invoice_cleaning_jobs: [
+    {
+      cleaning_job_id: 'j1',
+      cleaning_jobs: {
+        id: 'j1',
+        schedule: '2026-12-01T09:00:00+00:00',
+        description: 'Deep clean',
+        rate: 200,
+        clients: { name: 'Ellen Park' },
+      },
+    },
+  ],
+}
+
+describe('invoiceToFormValues', () => {
+  it('fills the form from a saved draft, lines in order', () => {
+    const values = invoiceToFormValues(DRAFT)
+    expect(values).toMatchObject({
+      issued_by_company_id: 'co1',
+      bill_to_kind: 'client',
+      client_id: 'c1',
+      bill_to_company_id: undefined,
+      cleaning_job_ids: ['j1'],
+      variant: 'modern',
+      notes: '',
+      terms_and_conditions: '',
+      lines: [
+        { description: 'Deep clean', quantity: 2, unit_price: 100 },
+        { description: 'Windows', quantity: 1, unit_price: 40 },
+      ],
+    })
+    expect(values.invoice_date?.format('YYYY-MM-DD')).toBe('2026-12-09')
+    expect(values.due_date?.format('YYYY-MM-DD')).toBe('2026-12-23')
+  })
+
+  it('bills a company when the invoice has no client', () => {
+    const values = invoiceToFormValues({
+      ...DRAFT,
+      client_id: null,
+      bill_to_company_id: 'co2',
+      due_date: null,
+    })
+    expect(values).toMatchObject({ bill_to_kind: 'company', bill_to_company_id: 'co2' })
+    expect(values.due_date).toBeNull()
+  })
+})

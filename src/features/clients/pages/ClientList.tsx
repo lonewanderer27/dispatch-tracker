@@ -1,8 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { FileTextOutlined } from '@ant-design/icons'
 import { EditButton, List } from '@refinedev/antd'
-import { useList } from '@refinedev/core'
-import { Alert, Button, Empty, Flex, Input, Select, Space, Table, type TableProps } from 'antd'
+import { useCan, useList } from '@refinedev/core'
+import { Alert, App, Button, Empty, Flex, Input, Select, Space, Table, type TableProps } from 'antd'
+import { useNavigate } from 'react-router'
 import type { ClientListRow, Company } from '@/types/db'
+import { fetchDoneJobsForClient } from '@/features/clients/api/fetchDoneJobsForClient'
+import { ClientDoneJobsModal } from '@/features/clients/components/ClientDoneJobsModal'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
 import { ClientContactDetails } from '@/features/clients/components/ClientContactDetails'
 import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
@@ -16,9 +20,23 @@ import {
   type ClientSortKey,
 } from '@/features/clients/utils/clientQuery'
 import { CompanyTag } from '@/shared/company/CompanyTag'
+import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
+import {
+  fetchInvoicesForCleaningJobs,
+  type ExistingJobInvoice,
+} from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
+import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
+import {
+  buildCreateInvoiceUrlFromJobs,
+  buildInvoiceJobLabels,
+  buildInvoicePrefillParams,
+  type InvoiceJobPrefillSource,
+} from '@/shared/invoice-prefill/invoicePrefill'
+import { supabase } from '@/shared/supabase'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 /** Room under the table for the search box, the pagination and the page padding. */
-const TABLE_CHROME_PX = 200
+const TABLE_CHROME_PX = 148
 /** The table never gets shorter than this, however small the window is. */
 const MIN_TABLE_PX = 240
 
@@ -32,6 +50,17 @@ function isSortKey(key: unknown): key is ClientSortKey {
  * A link from the cleaning jobs list (`?q=<client>`) opens it searched for that client.
  */
 export function ClientList() {
+  const navigate = useNavigate()
+  const { message } = App.useApp()
+  const { timeZone } = usePreferredTimeZone()
+  const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
+  const invoiceCheck = useInvoiceCreationCheck()
+  const [invoicingClientId, setInvoicingClientId] = useState<string | null>(null)
+  const [pickerState, setPickerState] = useState<{
+    client: ClientListRow
+    jobs: InvoiceJobPrefillSource[]
+    existingInvoices: ExistingJobInvoice[]
+  } | null>(null)
   const [query, setQuery] = useClientUrlQuery()
   // The table scrolls inside the window: its body is as tall as the room left below its top edge.
   const rootRef = useRef<HTMLDivElement>(null)
@@ -125,6 +154,35 @@ export function ClientList() {
 
   const applySearch = (text: string) => {
     setQuery({ ...query, search: text.trim(), page: 1 })
+  }
+
+  const handleCreateInvoice = async (clientRow: ClientListRow) => {
+    if (invoicingClientId !== null || invoiceCheck.isChecking) return
+    setInvoicingClientId(clientRow.id)
+    try {
+      const doneJobs = await fetchDoneJobsForClient(supabase, clientRow.id, clientRow.company_id)
+      if (doneJobs.length === 0) {
+        const params = buildInvoicePrefillParams({
+          issuerId: clientRow.company_id,
+          clientId: clientRow.id,
+        }).toString()
+        void navigate(params === '' ? '/invoices/create' : `/invoices/create?${params}`)
+        return
+      }
+      const existingInvoices = await fetchInvoicesForCleaningJobs(
+        supabase,
+        doneJobs.map((job) => job.id),
+      )
+      setPickerState({ client: clientRow, jobs: doneJobs, existingInvoices })
+    } catch (err) {
+      const text =
+        err instanceof Error && err.message !== ''
+          ? err.message
+          : 'Could not load cleaning jobs for client'
+      void message.error(text)
+    } finally {
+      setInvoicingClientId(null)
+    }
   }
 
   const sortOrderFor = (key: ClientSortKey): 'ascend' | 'descend' | null =>
@@ -258,6 +316,19 @@ export function ClientList() {
               render={(_, record) => (
                 <Space>
                   <EditButton hideText size="small" recordItemId={record.id} />
+                  {canCreateInvoice?.can === true ? (
+                    <Button
+                      size="small"
+                      icon={<FileTextOutlined />}
+                      title="Create invoice"
+                      aria-label={`Create invoice for ${record.name}`}
+                      loading={invoicingClientId === record.id}
+                      disabled={invoicingClientId !== null || invoiceCheck.isChecking}
+                      onClick={() => {
+                        void handleCreateInvoice(record)
+                      }}
+                    />
+                  ) : null}
                   <DeleteClientButton clientId={record.id} />
                 </Space>
               )}
@@ -265,6 +336,37 @@ export function ClientList() {
           </Table>
         </div>
       </div>
+      <ClientDoneJobsModal
+        open={pickerState !== null}
+        clientName={pickerState?.client.name ?? ''}
+        jobs={pickerState?.jobs ?? []}
+        existingInvoices={pickerState?.existingInvoices ?? []}
+        timeZone={timeZone}
+        onClose={() => {
+          setPickerState(null)
+        }}
+        onCreateBlank={() => {
+          if (!pickerState) return
+          const params = buildInvoicePrefillParams({
+            issuerId: pickerState.client.company_id,
+            clientId: pickerState.client.id,
+          }).toString()
+          setPickerState(null)
+          void navigate(params === '' ? '/invoices/create' : `/invoices/create?${params}`)
+        }}
+        onCreateForJobs={(selectedJobs) => {
+          setPickerState(null)
+          const selectedIds = selectedJobs.map((job) => job.id)
+          void invoiceCheck.checkAndProceed({
+            cleaningJobIds: selectedIds,
+            createUrl: buildCreateInvoiceUrlFromJobs(selectedJobs),
+            buildUrlForJobIds: (ids) =>
+              buildCreateInvoiceUrlFromJobs(selectedJobs.filter((job) => ids.includes(job.id))),
+            jobLabels: buildInvoiceJobLabels(selectedJobs, timeZone),
+          })
+        }}
+      />
+      <ExistingInvoicesModal {...invoiceCheck.modalProps} />
     </List>
   )
 }

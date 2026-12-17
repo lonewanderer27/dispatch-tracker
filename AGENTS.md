@@ -43,8 +43,11 @@ supabase/
                                08-11 roster (clients, contacts, cleaners, company_cleaners),
                                12-16 anonymised demo jobs (properties, cleaning_jobs, cleaning_job_assignments,
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
-                               19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details
+                               19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details,
+                               23_invoices, 24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
+                               invoice_templates/tidy-team-<variant>.html)
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
+  functions/render-invoice/    edge function + Deno tests; fills an invoice template (Mustache) for the preview and the print (0022)
   tests/database/              pgTAP tests
 src/
   main.tsx                     entry point, mounts src/app/App.tsx
@@ -55,7 +58,7 @@ src/
     ThemeSync.tsx              loads the saved theme inside Refine and copies it into the theme store
     providers/                 Refine data/live, auth and access control providers
   features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
-                               cleaning-types, clients, companies, dashboard,
+                               cleaning-types, clients, companies, dashboard, invoices,
                                items, profile, users. Never imports another feature.
     routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
     pages/                     only List, Create, Edit and Show pages, and their tests
@@ -72,7 +75,9 @@ src/
     brand/                     brand theme (theme.ts), BrandTitle, Sparkle, fonts and brand.css
     cleaner/                   cleaner display order helper (cleanerOrder)
     color-motif/               the pill colour palette (COLOR_MOTIFS), ColorMotifSelect, ColorMotifTag
-    company/                   CompanyTag, the company pill
+    company/                   CompanyTag, the company pill, and billingAddressSummary (the one-line billing address)
+    invoice-check/             reusable check and modal for existing invoices on 1 or N cleaning jobs
+    invoice-prefill/           the values a Create invoice link carries in the URL (Done cleaning job(s) prefill it)
     maps/                      AddressLink and googleMapsUrl (Google Maps links)
     property/                  PropertyFields (the property form fields) and propertyForm helpers, shared by Cleaning Jobs and Clients
     search/                    the list search box and filter helper (SearchBar, searchFilters)
@@ -96,7 +101,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Lists: [0014 List state in the URL](docs/architecture/0014-List-State-In-URL.md).
 - Deployment: [0015 UAT deployment](docs/architecture/0015-UAT-Deployment.md). A merge to `main` deploys to UAT after `ci` passes.
 - Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md). Password reset: [0017 Password reset](docs/architecture/0017-Password-Reset.md).
-- Invoices: [0018 Invoice templates](docs/architecture/0018-Invoice-Templates.md), [0020 Company billing details](docs/architecture/0020-Company-Billing-Details.md).
+- Invoices: [0018 Invoice templates](docs/architecture/0018-Invoice-Templates.md), [0020 Company billing details](docs/architecture/0020-Company-Billing-Details.md), [0022 Invoices](docs/architecture/0022-Invoices.md).
 - Cleaning job list edits: [0019 Compare-and-set updates](docs/architecture/0019-Compare-And-Set-Updates.md).
 - Clients list: [0021 Clients list function](docs/architecture/0021-Clients-List-Function.md) (server-side search, sort and paging).
 

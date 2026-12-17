@@ -4,7 +4,7 @@
 -- dates, cleaning types, hours, rates and ratings follow the original.
 -- Downsized on 2026-12-03 from 239 clients and 432 jobs to 10 clients (with every job, property,
 -- assignment and feedback of theirs) so the demo data is easy to follow.
--- Needs 04_cleaning_statuses.sql, 08_clients.sql and 12_properties.sql.
+-- Needs 04_cleaning_statuses.sql, 08_clients.sql, 09_contacts.sql and 12_properties.sql.
 -- Fixed ids make it safe to run more than once. Past jobs are Done; jobs on or after 2026-11-27
 -- are In Progress, Confirmed or Booked.
 
@@ -65,3 +65,15 @@ from (values
 ) as v(id, schedule, client_id, property_id, status, est_hours, cleaners_needed, rate, pets, description)
 join public.cleaning_statuses cs on cs.name = v.status
 on conflict (id) do nothing;
+
+-- Each job gets one of its client's contacts (the client's first contact by id), so the Cleaning Jobs
+-- list shows a contact number and an invoice billed to a client prints one: render-invoice takes the
+-- number from the client's latest job. Jobs that already have a contact are left alone.
+update public.cleaning_jobs j
+   set contact_id = (
+     select k.id from public.contacts k
+      where k.client_id = j.client_id
+      order by k.id
+      limit 1
+   )
+ where j.contact_id is null;

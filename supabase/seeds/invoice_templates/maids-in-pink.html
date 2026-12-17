@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Invoice {{invoice_number}}</title>
+    <title>{{invoice_title}}</title>
     <style>
       /* Maids in Pink invoice (invented for local development, not Finance-approved).
          Design: centred letterhead, serif type, dotted rules, a soft pink ground and a boxed total.
@@ -193,7 +193,7 @@
 
       <section class="meta">
         <div>
-          <p class="label">Invoice no.</p>
+          <p class="label">Invoice #</p>
           <p class="value">{{invoice_number}}</p>
         </div>
         <div>

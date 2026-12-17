@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { App } from 'antd'
 import type { ReactNode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,10 +9,18 @@ import {
   type CleaningJobQuery,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
+import { DRAFT_STATUS_ID, SENT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { CleaningJobListRow } from '@/types/db'
 
 const useCleaningJobs = vi.fn()
+const fetchInvoicesForCleaningJobs = vi.fn()
+
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
+  fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
+    fetchInvoicesForCleaningJobs(...args) as unknown,
+}))
 
 vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
   PreferredStar: ({ preferred }: { preferred: boolean }) =>
@@ -57,6 +66,18 @@ const statusMock = vi.hoisted(() => ({
       sort_order: 2,
     },
   ],
+  companies: [
+    {
+      id: 'b0000000-0000-0000-0000-000000000001',
+      name: 'The Tidy Team',
+      works_for_company_id: null,
+    },
+    {
+      id: 'b0000000-0000-0000-0000-000000000002',
+      name: 'Total Home Care',
+      works_for_company_id: 'b0000000-0000-0000-0000-000000000001',
+    },
+  ],
 }))
 vi.mock('@refinedev/core', () => ({
   useList: ({ resource }: { resource: string }) => ({
@@ -72,7 +93,9 @@ vi.mock('@refinedev/core', () => ({
                 ? statusMock.companyCleaners
                 : resource === 'preferred_cleaners'
                   ? statusMock.preferredLinks
-                  : [],
+                  : resource === 'companies'
+                    ? statusMock.companies
+                    : [],
     },
   }),
   useCan: () => ({ data: { can: statusMock.canEdit } }),
@@ -155,13 +178,22 @@ function LocationProbe() {
   return <output data-testid="search">{useLocation().search}</output>
 }
 
+/** Shows the current path and query so a test can read where a click went. */
+function PathProbe() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="path">{`${pathname}${search}`}</output>
+}
+
 /** The list inside a router, opened at `url`. The list reads its query from the URL. */
 function renderList(url = '/cleaning-jobs') {
   return render(
-    <MemoryRouter initialEntries={[url]}>
-      <CleaningJobList />
-      <LocationProbe />
-    </MemoryRouter>,
+    <App>
+      <MemoryRouter initialEntries={[url]}>
+        <CleaningJobList />
+        <LocationProbe />
+        <PathProbe />
+      </MemoryRouter>
+    </App>,
   )
 }
 
@@ -173,6 +205,8 @@ function lastQuery(): CleaningJobQuery {
 beforeEach(() => {
   window.localStorage.clear()
   statusMock.canEdit = false
+  fetchInvoicesForCleaningJobs.mockReset()
+  fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useCleaningJobs.mockReturnValue({
     data: { rows: [job()], total: 1 },
     isFetching: false,
@@ -670,5 +704,193 @@ describe('CleaningJobList client link', () => {
     renderList()
     const link = screen.getByRole('link', { name: 'Xavier Ashby' })
     expect(link).toHaveAttribute('href', '/clients?q=Xavier%20Ashby')
+  })
+})
+
+describe('CleaningJobList invoice action', () => {
+  const JOB_1 = 'e3000000-0000-0000-0000-000000000001'
+  const JOB_2 = 'e3000000-0000-0000-0000-000000000002'
+  const COMPANY = 'b0000000-0000-0000-0000-000000000001'
+  const CLIENT = 'e1000000-0000-0000-0000-000000000004'
+
+  it('checks for existing invoices and opens Create invoice prefilled when none exist', async () => {
+    statusMock.canEdit = true
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [job({ id: JOB_1, status_name: 'Done', company_id: COMPANY, client_id: CLIENT })],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    const button = screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' })
+    expect(button).toHaveAttribute('title', 'Create invoice')
+    await userEvent.click(button)
+    await waitFor(() => {
+      expect(screen.getByTestId('path')).toHaveTextContent(
+        `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
+          `&description=6+hr+deep+clean%3A+oven&amount=150&jobs=${JOB_1}`,
+      )
+    })
+    expect(fetchInvoicesForCleaningJobs).toHaveBeenCalledWith({}, [JOB_1])
+  })
+
+  it('opens the modal to discard an existing draft or blocks when a sent invoice exists', async () => {
+    const DRAFT_ID = 'f1000000-0000-0000-0000-000000000001'
+    statusMock.canEdit = true
+    fetchInvoicesForCleaningJobs.mockResolvedValue([
+      {
+        id: DRAFT_ID,
+        invoice_number: 'TT-20261201-01',
+        invoice_date: '2026-12-01',
+        due_date: null,
+        bill_to_name: 'Xavier Ashby',
+        bill_to_kind: 'client',
+        issued_by_name: 'The Tidy Team',
+        total: 150,
+        status_id: DRAFT_STATUS_ID,
+        status_name: 'Draft',
+        cleaning_job_ids: [JOB_1],
+      },
+    ])
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [job({ id: JOB_1, status_name: 'Done', company_id: COMPANY, client_id: CLIENT })],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    await userEvent.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Existing invoice found' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'TT-20261201-01' })).toHaveAttribute(
+      'href',
+      `/invoices/show/${DRAFT_ID}`,
+    )
+    expect(screen.getByTestId('path')).toHaveTextContent('/cleaning-jobs')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Void draft & continue' }))
+    expect(screen.getByTestId('path')).toHaveTextContent(
+      `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
+        `&description=6+hr+deep+clean%3A+oven&amount=150&jobs=${JOB_1}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
+    )
+  })
+
+  it('shows Sent badge and disables checkbox on mount, and blocks creation if Sent on click', async () => {
+    statusMock.canEdit = true
+    const sentMatch = {
+      id: 'f1000000-0000-0000-0000-000000000002',
+      invoice_number: 'TT-20261201-02',
+      invoice_date: '2026-12-01',
+      due_date: null,
+      bill_to_name: 'Xavier Ashby',
+      bill_to_kind: 'client' as const,
+      issued_by_name: 'The Tidy Team',
+      total: 150,
+      status_id: SENT_STATUS_ID,
+      status_name: 'Sent',
+      cleaning_job_ids: [JOB_1],
+      total_job_count: 1,
+    }
+    fetchInvoicesForCleaningJobs.mockResolvedValueOnce([]).mockResolvedValueOnce([sentMatch])
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [job({ id: JOB_1, status_name: 'Done', company_id: COMPANY, client_id: CLIENT })],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    await userEvent.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Existing invoice found' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Cannot create invoice: an existing invoice has already been sent'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Void/i })).toBeNull()
+  })
+
+  it('allows multi-select only within the same company, disabling other companies checkboxes', async () => {
+    const SUB_COMPANY = 'b0000000-0000-0000-0000-000000000002'
+    const OTHER_CLIENT = 'e1000000-0000-0000-0000-000000000005'
+    statusMock.canEdit = true
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: JOB_1,
+            status_name: 'Done',
+            company_id: SUB_COMPANY,
+            client_id: CLIENT,
+            client_name: 'Xavier Ashby',
+            description: 'Clean A',
+            rate: 120,
+          }),
+          job({
+            id: JOB_2,
+            status_name: 'Done',
+            company_id: SUB_COMPANY,
+            client_id: OTHER_CLIENT,
+            client_name: 'Yara Bexley',
+            description: 'Clean B',
+            rate: 180,
+          }),
+          job({
+            id: 'e3000000-0000-0000-0000-000000000003',
+            status_name: 'Done',
+            company_id: COMPANY,
+            client_id: 'e1000000-0000-0000-0000-000000000006',
+            client_name: 'Zara Vance',
+            description: 'Clean C',
+            rate: 200,
+          }),
+        ],
+        total: 3,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Xavier Ashby job' }))
+    // A job from another company cannot be combined into the same invoice.
+    expect(screen.getByRole('checkbox', { name: 'Select Zara Vance job' })).toBeDisabled()
+    // Another client's job within the same company stays selectable.
+    const sameCompanyOtherClient = screen.getByRole('checkbox', { name: 'Select Yara Bexley job' })
+    expect(sameCompanyOtherClient).toBeEnabled()
+    await userEvent.click(sameCompanyOtherClient)
+
+    const bar = screen.getByRole('region', { name: 'Selected jobs actions' })
+    expect(within(bar).getByText('2 selected')).toBeInTheDocument()
+    await userEvent.click(within(bar).getByRole('button', { name: /Create invoice/ }))
+
+    await waitFor(() => {
+      expect(fetchInvoicesForCleaningJobs).toHaveBeenCalledWith({}, [JOB_1, JOB_2])
+      expect(screen.getByTestId('path')).toHaveTextContent(
+        `/invoices/create?issuer=${COMPANY}&billTo=company&billToCompany=${SUB_COMPANY}`,
+      )
+    })
+  })
+
+  it('keeps Edit on a job that is not Done', () => {
+    statusMock.canEdit = true
+    renderList()
+    expect(screen.queryByRole('button', { name: /Create invoice/ })).toBeNull()
+  })
+
+  it('keeps Edit on a Done job for a user who may not create invoices', () => {
+    useCleaningJobs.mockReturnValue({
+      data: { rows: [job({ status_name: 'Done' })], total: 1 },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+    expect(screen.queryByRole('button', { name: /Create invoice/ })).toBeNull()
   })
 })

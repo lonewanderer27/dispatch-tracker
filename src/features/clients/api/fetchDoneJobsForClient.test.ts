@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fetchDoneJobsForClient } from '@/features/clients/api/fetchDoneJobsForClient'
+import type { AppSupabaseClient } from '@/shared/supabase'
+
+describe('fetchDoneJobsForClient', () => {
+  it('queries Done jobs for the client and maps them for invoice prefill', async () => {
+    const rows = [
+      {
+        id: 'j1',
+        schedule: '2026-12-01T09:00:00+00:00',
+        rate: 140,
+        description: '4 hr regular clean',
+        client_id: 'c1',
+        cleaning_job_cleaning_types: [{ cleaning_types: { name: 'Regular' } }],
+      },
+    ]
+    const order = vi.fn().mockResolvedValue({ data: rows, error: null })
+    const eqStatus = vi.fn(() => ({ order }))
+    const eqClient = vi.fn(() => ({ eq: eqStatus }))
+    const select = vi.fn(() => ({ eq: eqClient }))
+    const from = vi.fn(() => ({ select }))
+
+    const result = await fetchDoneJobsForClient(
+      { from } as unknown as AppSupabaseClient,
+      'c1',
+      'co1',
+    )
+
+    expect(from).toHaveBeenCalledWith('cleaning_jobs')
+    expect(eqClient).toHaveBeenCalledWith('client_id', 'c1')
+    expect(eqStatus).toHaveBeenCalledWith(
+      'cleaning_status_id',
+      '10000000-0000-0000-0000-000000000004',
+    )
+    expect(result).toEqual([
+      {
+        id: 'j1',
+        company_id: 'co1',
+        client_id: 'c1',
+        description: '4 hr regular clean',
+        rate: 140,
+        schedule: '2026-12-01T09:00:00+00:00',
+        cleaning_types: [{ name: 'Regular' }],
+      },
+    ])
+  })
+})

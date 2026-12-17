@@ -4,6 +4,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 
 -- The local seed (12_properties.sql to 18_cleaning_job_items.sql) adds demo rows; remove them inside this transaction (it rolls back) so the exact counts below hold.
+alter table public.invoice_cleaning_jobs disable trigger invoice_cleaning_jobs_block_non_draft;
+delete from public.invoice_cleaning_jobs where cleaning_job_id::text like 'e3000000%';
+alter table public.invoice_cleaning_jobs enable trigger invoice_cleaning_jobs_block_non_draft;
 delete from public.cleaning_jobs where id::text like 'e3000000%';
 delete from public.properties where id::text like 'e2000000%';
 select plan(17);

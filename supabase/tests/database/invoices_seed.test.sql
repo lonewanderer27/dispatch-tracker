@@ -1,0 +1,52 @@
+-- pgTAP: invoice seed (T3C-B73). Runs after db:reset.
+-- Run with: pnpm test:db   (supabase test db)
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(7);
+
+select is(
+  (select count(*) from public.invoices where invoice_number like 'TT-%' and issued_by_company_id = 'b0000000-0000-0000-0000-000000000001'),
+  4::bigint,
+  'seed creates four invoices issued by The Tidy Team'
+);
+
+select is(
+  (select count(distinct invoice_status_id) from public.invoices where id::text like 'f1000000-%'),
+  4::bigint,
+  'the seeded invoices cover every status'
+);
+
+select is(
+  (select count(*) from public.invoices where id::text like 'f1000000-%' and bill_to_company_id is not null),
+  1::bigint,
+  'one seeded invoice bills a subcontractor company'
+);
+
+select is(
+  (select count(*) from public.invoices i where i.id::text like 'f1000000-%'
+     and i.subtotal <> (select sum(round(l.quantity * l.unit_price, 2)) from public.invoice_lines l where l.invoice_id = i.id)),
+  0::bigint,
+  'every seeded subtotal is the sum of its lines'
+);
+
+select is(
+  (select count(*) from public.invoices i where i.id::text like 'f1000000-%'
+     and (i.gst_amount <> round(i.subtotal * i.gst_percent / 100, 2) or i.total <> i.subtotal + i.gst_amount)),
+  0::bigint,
+  'every seeded total is the subtotal plus GST'
+);
+
+select is(
+  (select (paid_on, payment_method)::text from public.invoices where id = 'f1000000-0000-0000-0000-000000000003'),
+  '(2026-11-10,"Bank transfer")',
+  'the paid invoice has its payment details'
+);
+
+select is(
+  (select void_reason from public.invoices where id = 'f1000000-0000-0000-0000-000000000004'),
+  'Raised for the wrong client.',
+  'the void invoice has its reason'
+);
+
+select * from finish();
+rollback;

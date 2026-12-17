@@ -1,0 +1,264 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { InvoiceDetail } from '@/features/invoices/api/fetchInvoice'
+import { InvoiceShow } from '@/features/invoices/pages/InvoiceShow'
+import {
+  DRAFT_STATUS_ID,
+  PAID_STATUS_ID,
+  SENT_STATUS_ID,
+  VOID_STATUS_ID,
+} from '@/features/invoices/utils/invoiceStatus'
+
+const { useInvoice, useRenderedInvoice, printInvoiceHtml, actionsProps, messageError } = vi.hoisted(
+  () => ({
+    useInvoice: vi.fn(),
+    useRenderedInvoice: vi.fn(),
+    printInvoiceHtml: vi.fn(),
+    actionsProps: vi.fn(),
+    messageError: vi.fn(),
+  }),
+)
+
+vi.mock('@/features/invoices/hooks/useInvoice', () => ({
+  useInvoice: (id: unknown) => useInvoice(id) as unknown,
+}))
+vi.mock('@/features/invoices/hooks/useRenderedInvoice', () => ({
+  useRenderedInvoice: (body: unknown) => useRenderedInvoice(body) as unknown,
+}))
+vi.mock('@/features/invoices/utils/printInvoiceHtml', () => ({ printInvoiceHtml }))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
+}))
+vi.mock('@/features/invoices/components/InvoiceActions', () => ({
+  InvoiceActions: (props: unknown) => {
+    actionsProps(props)
+    return <span>status actions</span>
+  },
+}))
+vi.mock('@refinedev/antd', () => ({
+  Show: ({
+    title,
+    headerButtons,
+    children,
+  }: {
+    title: string
+    headerButtons: () => ReactNode
+    children: ReactNode
+  }) => (
+    <div>
+      <h1>{title}</h1>
+      {headerButtons()}
+      {children}
+    </div>
+  ),
+}))
+// The toasts come from App.useApp(); the test checks what it is asked to show.
+vi.mock('antd', async (importOriginal) => {
+  const antd = await importOriginal<typeof import('antd')>()
+  return { ...antd, App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) } }
+})
+
+const SENT: InvoiceDetail = {
+  id: 'i1',
+  invoice_number: 'TT-20261201-01',
+  invoice_date: '2026-12-01',
+  due_date: '2026-12-15',
+  issued_by_company_id: 'co1',
+  client_id: null,
+  bill_to_company_id: 'co2',
+  invoice_template_id: 't1',
+  invoice_status_id: SENT_STATUS_ID,
+  description: null,
+  data: {},
+  notes: null,
+  terms_and_conditions: null,
+  void_reason: null,
+  gst_percent: 5,
+  subtotal: 200,
+  gst_amount: 10,
+  total: 210,
+  paid_on: null,
+  payment_method: null,
+  payment_reference: null,
+  updated_at: '2026-12-01T10:00:00.123456+00:00',
+  invoice_lines: [{ position: 1, description: 'Deep clean', quantity: 2, unit_price: 100 }],
+  invoice_templates: { variant: 'classic' },
+  issuer: { name: 'The Tidy Team' },
+  bill_to_company: { name: 'Total Home Care' },
+  clients: null,
+  invoice_cleaning_jobs: [],
+}
+
+function renderAt(url: string) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/invoices/show/:id" element={<InvoiceShow />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  useInvoice.mockReturnValue({ data: SENT, isLoading: false, error: null })
+  useRenderedInvoice.mockReturnValue({
+    data: '<p>Invoice page</p>',
+    isFetching: false,
+    error: null,
+  })
+  printInvoiceHtml.mockResolvedValue(undefined)
+})
+
+describe('InvoiceShow', () => {
+  it('shows the number, status, bill-to, issuer, dates and total', () => {
+    renderAt('/invoices/show/i1')
+    expect(useInvoice).toHaveBeenCalledWith('i1')
+    expect(screen.getByRole('heading', { name: 'Invoice TT-20261201-01' })).toBeInTheDocument()
+    expect(screen.getByText('Sent')).toBeInTheDocument()
+    expect(screen.getByText('Total Home Care')).toBeInTheDocument()
+    expect(screen.getByText('Company')).toBeInTheDocument()
+    expect(screen.getByText('The Tidy Team')).toBeInTheDocument()
+    expect(screen.getByText('Dec 1, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Dec 15, 2026')).toBeInTheDocument()
+    expect(screen.getByText('$210.00')).toBeInTheDocument()
+    expect(screen.getByText('Notes')).toBeInTheDocument()
+    expect(screen.getByText(/It was great doing business with you!/)).toBeInTheDocument()
+    expect(screen.getByText('Terms and conditions')).toBeInTheDocument()
+    expect(screen.getByText('Please make the payment by the due date.')).toBeInTheDocument()
+    expect(screen.queryByText('Payment')).toBeNull()
+  })
+
+  it('shows the notes stored on the invoice', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, notes: 'Thanks again!\n\nCall us any time.' },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText(/Thanks again!/)).toBeInTheDocument()
+    expect(screen.queryByText(/It was great doing business with you!/)).toBeNull()
+  })
+
+  it('shows the terms and conditions stored on the invoice', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, terms_and_conditions: 'Payment within 14 days.' },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText('Payment within 14 days.')).toBeInTheDocument()
+    expect(screen.queryByText('Please make the payment by the due date.')).toBeNull()
+  })
+
+  it('renders the saved invoice in the sandboxed frame', () => {
+    renderAt('/invoices/show/i1')
+    expect(useRenderedInvoice).toHaveBeenCalledWith({ invoice_id: 'i1' })
+    expect(screen.getByTitle('Invoice')).toHaveAttribute('srcdoc', '<p>Invoice page</p>')
+  })
+
+  it('prints the page it shows', async () => {
+    renderAt('/invoices/show/i1')
+    await userEvent.click(screen.getByRole('button', { name: /Print \/ Save as PDF/ }))
+    expect(printInvoiceHtml).toHaveBeenCalledWith('<p>Invoice page</p>')
+  })
+
+  it('shows why printing failed', async () => {
+    printInvoiceHtml.mockRejectedValue(new Error('Printing is blocked'))
+    renderAt('/invoices/show/i1')
+    await userEvent.click(screen.getByRole('button', { name: /Print \/ Save as PDF/ }))
+    await waitFor(() => {
+      expect(messageError).toHaveBeenCalledWith('Printing is blocked')
+    })
+  })
+
+  it('cannot print before the page has loaded', () => {
+    useRenderedInvoice.mockReturnValue({ data: undefined, isFetching: true, error: null })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByRole('button', { name: /Print \/ Save as PDF/ })).toBeDisabled()
+  })
+
+  it('cannot print a draft', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, invoice_status_id: DRAFT_STATUS_ID },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByRole('button', { name: /Print \/ Save as PDF/ })).toBeDisabled()
+  })
+
+  it('offers the status buttons of the list, labelled and without View', () => {
+    renderAt('/invoices/show/i1')
+    expect(actionsProps).toHaveBeenLastCalledWith({
+      invoice: { id: 'i1', invoice_number: 'TT-20261201-01', status_id: SENT_STATUS_ID },
+      withLabels: true,
+      hideView: true,
+    })
+  })
+
+  it('shows the payment of a paid invoice', () => {
+    useInvoice.mockReturnValue({
+      data: {
+        ...SENT,
+        invoice_status_id: PAID_STATUS_ID,
+        paid_on: '2026-12-05',
+        payment_method: 'Cheque',
+        payment_reference: '1042',
+      },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText('Payment')).toBeInTheDocument()
+    const paidOn = screen.getByText('Paid on').closest('tr')
+    expect(paidOn).not.toBeNull()
+    expect(within(paidOn as HTMLElement).getByText('Dec 5, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Cheque')).toBeInTheDocument()
+    expect(screen.getByText('1042')).toBeInTheDocument()
+  })
+
+  it('shows a voided invoice with its reason', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, invoice_status_id: VOID_STATUS_ID, void_reason: 'Billed twice' },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText('Void')).toBeInTheDocument()
+    expect(screen.getByText('Voided: Billed twice')).toBeInTheDocument()
+  })
+
+  it('links to each cleaning job covered by the invoice', () => {
+    useInvoice.mockReturnValue({
+      data: {
+        ...SENT,
+        invoice_cleaning_jobs: [
+          {
+            cleaning_job_id: 'j1',
+            cleaning_jobs: {
+              id: 'j1',
+              schedule: '2026-12-01T09:00:00+00:00',
+              description: 'Deep clean',
+              rate: 150,
+              clients: { name: 'Ellen Park' },
+            },
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    const jobLink = screen.getByRole('link', { name: /Ellen Park.*\$150\.00/ })
+    expect(jobLink).toHaveAttribute('href', '/cleaning-jobs/show/j1')
+  })
+
+  it('says when the invoice does not exist', () => {
+    useInvoice.mockReturnValue({ data: null, isLoading: false, error: null })
+    renderAt('/invoices/show/nope')
+    expect(screen.getByText('Invoice not found')).toBeInTheDocument()
+  })
+})
