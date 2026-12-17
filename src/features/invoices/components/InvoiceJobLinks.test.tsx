@@ -40,8 +40,8 @@ describe('InvoiceJobLinks', () => {
   })
 
   it('names the client when asked (a company is billed)', () => {
-    renderLinks([job(1, 'Parker Thornbury')], true)
-    expect(screen.getByRole('link', { name: 'Dec 1, 2026 — Parker Thornbury' })).toHaveAttribute(
+    renderLinks([job(1, 'Wren Whitcombe')], true)
+    expect(screen.getByRole('link', { name: 'Dec 1, 2026 — Wren Whitcombe' })).toHaveAttribute(
       'href',
       '/cleaning-jobs/show/j1',
     )

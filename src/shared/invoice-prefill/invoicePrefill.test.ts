@@ -152,7 +152,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
       replaceDraftIds: undefined,
     })
 
-    const subCompany = 'b0000000-0000-0000-0000-000000000002'
+    const subCompany = 'b0000000-0000-0000-0000-000000000003'
     const otherClient = 'e1000000-0000-0000-0000-000000000005'
     const subUrl = buildCreateInvoiceUrlFromJobs(
       [

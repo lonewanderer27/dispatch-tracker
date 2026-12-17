@@ -32,7 +32,7 @@ const options = {
   cleaners: [{ label: 'Tina Moran', value: 'k1' }],
   companies: [
     { label: 'The Tidy Team', value: 'co1' },
-    { label: 'Total Home Care', value: 'co2' },
+    { label: 'Maids in Pink', value: 'co2' },
   ],
 }
 
@@ -69,7 +69,7 @@ describe('CompanyCleanerCreate', () => {
     await userEvent.click(await screen.findByTitle('Tina Moran'))
     await userEvent.click(screen.getByLabelText('Companies'))
     await userEvent.click(await screen.findByTitle('The Tidy Team'))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {

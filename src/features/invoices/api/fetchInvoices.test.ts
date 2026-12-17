@@ -9,7 +9,7 @@ const pageRow = {
   invoice_number: 'TT-20261201-01',
   invoice_date: '2026-12-01',
   due_date: null,
-  bill_to_name: 'Total Home Care',
+  bill_to_name: 'Maids in Pink',
   bill_to_kind: 'company',
   issued_by_name: 'The Tidy Team',
   total: 239,
@@ -18,10 +18,8 @@ const pageRow = {
   paid_on: null,
   updated_at: '2026-12-01T10:00:00.123456+00:00',
   issued_by_color: 'red',
-  bill_to_color: 'cyan',
-  linked_jobs: [
-    { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Parker Thornbury' },
-  ],
+  bill_to_color: 'magenta',
+  linked_jobs: [{ id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Wren Whitcombe' }],
   total_count: 42,
 }
 
@@ -49,7 +47,7 @@ describe('fetchInvoices', () => {
   it('sends the search, statuses, voided, sort and page, and drops total_count from the rows', async () => {
     const client = { rpc: vi.fn().mockResolvedValue({ data: [pageRow], error: null }) }
     const result = await fetchInvoices(client as unknown as AppSupabaseClient, {
-      search: ' home ',
+      search: ' maids ',
       statusIds: [SENT_STATUS_ID],
       issuerIds: ['co1'],
       billToIds: ['cl1'],
@@ -60,7 +58,7 @@ describe('fetchInvoices', () => {
       pageSize: 25,
     })
     expect(client.rpc).toHaveBeenCalledWith('get_invoices', {
-      p_search: ' home ',
+      p_search: ' maids ',
       p_status_ids: [SENT_STATUS_ID],
       p_include_void: true,
       p_sort_by: 'total',
@@ -77,7 +75,7 @@ describe('fetchInvoices', () => {
         invoice_number: 'TT-20261201-01',
         invoice_date: '2026-12-01',
         due_date: null,
-        bill_to_name: 'Total Home Care',
+        bill_to_name: 'Maids in Pink',
         bill_to_kind: 'company',
         issued_by_name: 'The Tidy Team',
         total: 239,
@@ -86,9 +84,9 @@ describe('fetchInvoices', () => {
         paid_on: null,
         updated_at: '2026-12-01T10:00:00.123456+00:00',
         issued_by_color: 'red',
-        bill_to_color: 'cyan',
+        bill_to_color: 'magenta',
         linked_jobs: [
-          { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Parker Thornbury' },
+          { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Wren Whitcombe' },
         ],
       },
     ])

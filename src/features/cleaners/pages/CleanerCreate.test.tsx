@@ -37,7 +37,7 @@ vi.mock('@refinedev/antd', () => ({
     selectProps: {
       options: [
         { label: 'The Tidy Team', value: 'co1' },
-        { label: 'Total Home Care', value: 'co2' },
+        { label: 'Maids in Pink', value: 'co2' },
       ],
     },
   }),
@@ -64,7 +64,7 @@ describe('CleanerCreate', () => {
     await fillName()
     await userEvent.click(screen.getByLabelText('Companies'))
     await userEvent.click(await screen.findByTitle('The Tidy Team'))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {

@@ -46,7 +46,7 @@ function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
     invoice_number: 'TT-20261201-01',
     invoice_date: '2026-12-01',
     due_date: null,
-    bill_to_name: 'Total Home Care',
+    bill_to_name: 'Maids in Pink',
     bill_to_kind: 'company',
     issued_by_name: 'The Tidy Team',
     total: 1234.5,
@@ -55,7 +55,7 @@ function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
     paid_on: '2026-12-05',
     updated_at: '2026-12-05T10:00:00.123456+00:00',
     issued_by_color: 'red',
-    bill_to_color: 'cyan',
+    bill_to_color: 'magenta',
     linked_jobs: [],
     ...overrides,
   }
@@ -64,7 +64,7 @@ function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
 const rows = [
   row({
     linked_jobs: [
-      { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Parker Thornbury' },
+      { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Wren Whitcombe' },
     ],
   }),
   row({
@@ -115,10 +115,10 @@ describe('InvoiceList', () => {
   })
 
   it('asks for the page of the URL query', () => {
-    renderAt(`/invoices?q=home&status=${SENT_STATUS_ID}&void=1&sort=client&dir=asc&page=2`)
+    renderAt(`/invoices?q=maids&status=${SENT_STATUS_ID}&void=1&sort=client&dir=asc&page=2`)
     expect(useInvoices).toHaveBeenLastCalledWith({
       ...DEFAULT_INVOICE_QUERY,
-      search: 'home',
+      search: 'maids',
       statusIds: [SENT_STATUS_ID],
       showVoid: true,
       sortBy: 'client',
@@ -131,7 +131,7 @@ describe('InvoiceList', () => {
     renderAt('/invoices')
     const first = screen.getByRole('row', { name: /TT-20261201-01/ })
     expect(within(first).getByText('Dec 1, 2026')).toBeInTheDocument()
-    expect(within(first).getByText('Total Home Care')).toBeInTheDocument()
+    expect(within(first).getByText('Maids in Pink')).toBeInTheDocument()
     expect(within(first).getByText('Company')).toBeInTheDocument()
     expect(within(first).getByText('$1,234.50')).toBeInTheDocument()
     expect(within(first).getByText('Paid')).toHaveClass('ant-tag-green')
@@ -146,7 +146,7 @@ describe('InvoiceList', () => {
     expect(screen.getByRole('columnheader', { name: /Billed To/ })).toBeInTheDocument()
     const first = screen.getByRole('row', { name: /TT-20261201-01/ })
     expect(within(first).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
-    expect(within(first).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
+    expect(within(first).getByText('Maids in Pink')).toHaveClass('ant-tag-magenta')
     const second = screen.getByRole('row', { name: /TT-20261202-01/ })
     expect(within(second).getByText('Ellen Park')).not.toHaveClass('ant-tag')
   })
@@ -156,7 +156,7 @@ describe('InvoiceList', () => {
     expect(screen.getByRole('columnheader', { name: /Cleaning Jobs/ })).toBeInTheDocument()
     const first = screen.getByRole('row', { name: /TT-20261201-01/ })
     expect(
-      within(first).getByRole('link', { name: 'Nov 6, 2026 — Parker Thornbury' }),
+      within(first).getByRole('link', { name: 'Nov 6, 2026 — Wren Whitcombe' }),
     ).toHaveAttribute('href', '/cleaning-jobs/show/j1')
     const second = screen.getByRole('row', { name: /TT-20261202-01/ })
     expect(within(second).getByRole('link', { name: 'Dec 1, 2026' })).toHaveAttribute(

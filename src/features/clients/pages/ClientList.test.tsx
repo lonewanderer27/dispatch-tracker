@@ -54,7 +54,7 @@ const CO1 = 'a1b2c3d4-0000-4000-8000-0000000000c1'
 const CO2 = 'a1b2c3d4-0000-4000-8000-0000000000c2'
 const companies = [
   { id: CO1, name: 'The Tidy Team' },
-  { id: CO2, name: 'Total Home Care' },
+  { id: CO2, name: 'Maids in Pink' },
 ]
 
 const rows: ClientListRow[] = [
@@ -92,7 +92,7 @@ const rows: ClientListRow[] = [
     id: 'c2',
     name: 'Yara Bexley',
     company_id: 'co2',
-    companies: { name: 'Total Home Care', color_motif: 'cyan' },
+    companies: { name: 'Maids in Pink', color_motif: 'magenta' },
     preferred_cleaners: [],
     contacts: [],
   },
@@ -184,7 +184,7 @@ describe('ClientList', () => {
     const first = screen.getByRole('row', { name: /Xavier Ashby/ })
     expect(within(first).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
     const second = screen.getByRole('row', { name: /Yara Bexley/ })
-    expect(within(second).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
+    expect(within(second).getByText('Maids in Pink')).toHaveClass('ant-tag-magenta')
   })
 
   it('asks for the properties of the clients on the page in one call', () => {

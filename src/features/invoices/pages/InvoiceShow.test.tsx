@@ -87,7 +87,7 @@ const SENT: InvoiceDetail = {
   invoice_lines: [{ position: 1, description: 'Deep clean', quantity: 2, unit_price: 100 }],
   invoice_templates: { variant: 'classic' },
   issuer: { name: 'The Tidy Team' },
-  bill_to_company: { name: 'Total Home Care' },
+  bill_to_company: { name: 'Maids in Pink' },
   clients: null,
   invoice_cleaning_jobs: [],
 }
@@ -118,7 +118,7 @@ describe('InvoiceShow', () => {
     expect(useInvoice).toHaveBeenCalledWith('i1')
     expect(screen.getByRole('heading', { name: 'Invoice TT-20261201-01' })).toBeInTheDocument()
     expect(screen.getByText('Sent')).toBeInTheDocument()
-    expect(screen.getByText('Total Home Care')).toBeInTheDocument()
+    expect(screen.getByText('Maids in Pink')).toBeInTheDocument()
     expect(screen.getByText('Company')).toBeInTheDocument()
     expect(screen.getByText('The Tidy Team')).toBeInTheDocument()
     expect(screen.getByText('Dec 1, 2026')).toBeInTheDocument()
