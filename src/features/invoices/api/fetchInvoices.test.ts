@@ -17,6 +17,11 @@ const pageRow = {
   status_name: 'Sent',
   paid_on: null,
   updated_at: '2026-12-01T10:00:00.123456+00:00',
+  issued_by_color: 'red',
+  bill_to_color: 'cyan',
+  linked_jobs: [
+    { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Parker Thornbury' },
+  ],
   total_count: 42,
 }
 
@@ -35,6 +40,8 @@ describe('fetchInvoices', () => {
       p_sort_dir: 'desc',
       p_page: 1,
       p_page_size: 10,
+      p_issuer_ids: undefined,
+      p_bill_to_ids: undefined,
     })
     expect(result).toEqual({ rows: [], total: 0 })
   })
@@ -44,6 +51,8 @@ describe('fetchInvoices', () => {
     const result = await fetchInvoices(client as unknown as AppSupabaseClient, {
       search: ' home ',
       statusIds: [SENT_STATUS_ID],
+      issuerIds: ['co1'],
+      billToIds: ['cl1'],
       showVoid: true,
       sortBy: 'total',
       sortDir: 'asc',
@@ -58,6 +67,8 @@ describe('fetchInvoices', () => {
       p_sort_dir: 'asc',
       p_page: 2,
       p_page_size: 25,
+      p_issuer_ids: ['co1'],
+      p_bill_to_ids: ['cl1'],
     })
     expect(result.total).toBe(42)
     expect(result.rows).toEqual([
@@ -74,6 +85,11 @@ describe('fetchInvoices', () => {
         status_name: 'Sent',
         paid_on: null,
         updated_at: '2026-12-01T10:00:00.123456+00:00',
+        issued_by_color: 'red',
+        bill_to_color: 'cyan',
+        linked_jobs: [
+          { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Parker Thornbury' },
+        ],
       },
     ])
   })

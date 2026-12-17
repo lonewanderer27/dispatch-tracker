@@ -25,6 +25,20 @@ vi.mock('@/features/invoices/components/InvoiceActions', () => ({
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
+vi.mock('@refinedev/core', () => ({
+  useList: ({ resource }: { resource: string }) => ({
+    result: { data: resource === 'clients' ? clients : companies },
+  }),
+}))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
+}))
+
+// Company and client ids are UUIDs, as in the database: the URL only keeps UUIDs.
+const CO1 = 'a1b2c3d4-0000-4000-8000-0000000000c1'
+const CL1 = 'a1b2c3d4-0000-4000-8000-0000000000e1'
+const companies = [{ id: CO1, name: 'The Tidy Team' }]
+const clients = [{ id: CL1, name: 'Ellen Park' }]
 
 function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
   return {
@@ -40,22 +54,31 @@ function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
     status_name: 'Paid',
     paid_on: '2026-12-05',
     updated_at: '2026-12-05T10:00:00.123456+00:00',
+    issued_by_color: 'red',
+    bill_to_color: 'cyan',
+    linked_jobs: [],
     ...overrides,
   }
 }
 
 const rows = [
-  row({}),
+  row({
+    linked_jobs: [
+      { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Parker Thornbury' },
+    ],
+  }),
   row({
     id: 'i2',
     invoice_number: 'TT-20261202-01',
     invoice_date: '2026-12-02',
     bill_to_name: 'Ellen Park',
     bill_to_kind: 'client',
+    bill_to_color: null,
     total: 210,
     status_id: SENT_STATUS_ID,
     status_name: 'Sent',
     paid_on: null,
+    linked_jobs: [{ id: 'j2', schedule: '2026-12-01T09:00:00+00:00', client_name: 'Ellen Park' }],
   }),
   row({ id: 'i3', invoice_number: 'TT-20261203-01', status_id: VOID_STATUS_ID, paid_on: null }),
 ]
@@ -117,6 +140,49 @@ describe('InvoiceList', () => {
     expect(within(second).getByText('Client')).toBeInTheDocument()
   })
 
+  it('shows who bills (Bill From) and who is billed (Billed To) as company pills', () => {
+    renderAt('/invoices')
+    expect(screen.getByRole('columnheader', { name: /Bill From/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Billed To/ })).toBeInTheDocument()
+    const first = screen.getByRole('row', { name: /TT-20261201-01/ })
+    expect(within(first).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
+    expect(within(first).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
+    const second = screen.getByRole('row', { name: /TT-20261202-01/ })
+    expect(within(second).getByText('Ellen Park')).not.toHaveClass('ant-tag')
+  })
+
+  it('links each cleaning job to its page, naming the client when a company is billed', () => {
+    renderAt('/invoices')
+    expect(screen.getByRole('columnheader', { name: /Cleaning Jobs/ })).toBeInTheDocument()
+    const first = screen.getByRole('row', { name: /TT-20261201-01/ })
+    expect(
+      within(first).getByRole('link', { name: 'Nov 6, 2026 — Parker Thornbury' }),
+    ).toHaveAttribute('href', '/cleaning-jobs/show/j1')
+    const second = screen.getByRole('row', { name: /TT-20261202-01/ })
+    expect(within(second).getByRole('link', { name: 'Dec 1, 2026' })).toHaveAttribute(
+      'href',
+      '/cleaning-jobs/show/j2',
+    )
+  })
+
+  it('asks for the invoices of the Bill From companies in the URL', () => {
+    renderAt(`/invoices?issuer=${CO1}`)
+    expect(useInvoices).toHaveBeenLastCalledWith({ ...DEFAULT_INVOICE_QUERY, issuerIds: [CO1] })
+    expect(screen.getByRole('combobox', { name: 'Bill From' })).toBeInTheDocument()
+  })
+
+  it('asks for the invoices of the Billed To recipients in the URL', () => {
+    renderAt(`/invoices?billTo=${CL1}`)
+    expect(useInvoices).toHaveBeenLastCalledWith({ ...DEFAULT_INVOICE_QUERY, billToIds: [CL1] })
+    expect(screen.getByRole('combobox', { name: 'Billed To' })).toBeInTheDocument()
+  })
+
+  it('sorts by Bill From and writes it to the URL', async () => {
+    renderAt('/invoices')
+    await userEvent.click(screen.getByRole('columnheader', { name: /Bill From/ }))
+    expect(location()).toBe('?sort=issuer&dir=asc')
+  })
+
   it('mutes a voided invoice', () => {
     renderAt('/invoices?void=1')
     expect(screen.getByRole('row', { name: /TT-20261203-01/ })).toHaveStyle({ opacity: '0.55' })
@@ -147,6 +213,22 @@ describe('InvoiceList', () => {
     expect(screen.getByText('No invoices yet')).toBeInTheDocument()
     unmount()
     renderAt('/invoices?q=nobody')
+    expect(screen.getByText('No invoices match these filters')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(location()).toBe('')
+  })
+
+  it('treats a Bill From filter as a filter, and clears it', async () => {
+    useInvoices.mockReturnValue({ data: { rows: [], total: 0 }, isFetching: false, error: null })
+    renderAt(`/invoices?issuer=${CO1}`)
+    expect(screen.getByText('No invoices match these filters')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(location()).toBe('')
+  })
+
+  it('treats a Billed To filter as a filter, and clears it', async () => {
+    useInvoices.mockReturnValue({ data: { rows: [], total: 0 }, isFetching: false, error: null })
+    renderAt(`/invoices?billTo=${CL1}`)
     expect(screen.getByText('No invoices match these filters')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(location()).toBe('')

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { List } from '@refinedev/antd'
+import { useList } from '@refinedev/core'
 import { Alert, Button, Empty, Flex, Input, Select, Switch, Table, type TableProps } from 'antd'
 import type { InvoiceListRow } from '@/features/invoices/api/fetchInvoices'
 import { BillToKind } from '@/features/invoices/components/BillToKind'
 import { BillToName } from '@/features/invoices/components/BillToName'
 import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
+import { InvoiceJobLinks } from '@/features/invoices/components/InvoiceJobLinks'
 import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTag'
 import { useInvoices } from '@/features/invoices/hooks/useInvoices'
 import { useInvoiceUrlQuery } from '@/features/invoices/hooks/useInvoiceUrlQuery'
@@ -16,6 +18,9 @@ import {
   type InvoiceSortKey,
 } from '@/features/invoices/utils/invoiceQuery'
 import { INVOICE_STATUSES, VOID_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
+import { CompanyTag } from '@/shared/company/CompanyTag'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
+import type { Client, Company } from '@/types/db'
 
 const STATUS_OPTIONS = INVOICE_STATUSES.map((status) => ({ value: status.id, label: status.name }))
 
@@ -26,10 +31,39 @@ function isSortKey(key: unknown): key is InvoiceSortKey {
 /**
  * The Invoices list. The page, its total, the search, the status filter and the sort come from
  * get_invoices. Search, statuses, "Show voided", sort and page live in the URL (0014). Voided
- * invoices are hidden until "Show voided" is on, and then shown muted.
+ * invoices are hidden until "Show voided" is on, and then shown muted. Bill From and a billed
+ * company are pills in the company's colour; Cleaning Jobs links each job to its view page, and
+ * the Bill From filter lives in the URL too (T3C-F81).
  */
 export function InvoiceList() {
   const [query, setQuery] = useInvoiceUrlQuery()
+  const { timeZone } = usePreferredTimeZone()
+  // The companies and clients the Bill From and Billed To filters offer. Loaded once (no paging).
+  const { result: companyRows } = useList<Company>({
+    resource: 'companies',
+    pagination: { mode: 'off' },
+  })
+  const { result: clientRows } = useList<Client>({
+    resource: 'clients',
+    pagination: { mode: 'off' },
+  })
+  const issuerOptions = useMemo(
+    () =>
+      // The list is empty until the companies have loaded.
+      ((companyRows.data as Company[] | undefined) ?? [])
+        .map((company) => ({ value: company.id, label: company.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [companyRows.data],
+  )
+  const billToOptions = useMemo(() => {
+    const clients = ((clientRows.data as Client[] | undefined) ?? [])
+      .map((client) => ({ value: client.id, label: client.name }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+    return [
+      ...(issuerOptions.length > 0 ? [{ label: 'Companies', options: issuerOptions }] : []),
+      ...(clients.length > 0 ? [{ label: 'Clients', options: clients }] : []),
+    ]
+  }, [clientRows.data, issuerOptions])
   const { data, isFetching, error } = useInvoices(query)
   const rows = data?.rows ?? []
   const total = data?.total ?? 0
@@ -88,12 +122,16 @@ export function InvoiceList() {
   const sortOrderFor = (key: InvoiceSortKey): 'ascend' | 'descend' | null =>
     query.sortBy === key ? (query.sortDir === 'asc' ? 'ascend' : 'descend') : null
 
-  const hasFilters = query.search.trim() !== '' || query.statusIds.length > 0
+  const hasFilters =
+    query.search.trim() !== '' ||
+    query.statusIds.length > 0 ||
+    query.issuerIds.length > 0 ||
+    query.billToIds.length > 0
   const emptyText = hasFilters ? (
     <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No invoices match these filters">
       <Button
         onClick={() => {
-          setQuery({ ...query, search: '', statusIds: [], page: 1 })
+          setQuery({ ...query, search: '', statusIds: [], issuerIds: [], billToIds: [], page: 1 })
         }}
       >
         Clear filters
@@ -109,7 +147,7 @@ export function InvoiceList() {
         <Input
           allowClear
           aria-label="Search invoices"
-          placeholder="Search by number or bill-to name"
+          placeholder="Search by number, bill-to or job client"
           value={searchText}
           onChange={(event) => {
             setSearchText(event.target.value)
@@ -131,6 +169,36 @@ export function InvoiceList() {
           value={query.statusIds}
           onChange={(statusIds: string[]) => {
             setQuery({ ...query, statusIds, page: 1 })
+          }}
+        />
+        <Select
+          aria-label="Bill From"
+          mode="multiple"
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          maxTagCount="responsive"
+          placeholder="Any issuer"
+          style={{ minWidth: 200 }}
+          options={issuerOptions}
+          value={query.issuerIds}
+          onChange={(issuerIds: string[]) => {
+            setQuery({ ...query, issuerIds, page: 1 })
+          }}
+        />
+        <Select
+          aria-label="Billed To"
+          mode="multiple"
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          maxTagCount="responsive"
+          placeholder="Any recipient"
+          style={{ minWidth: 200 }}
+          options={billToOptions}
+          value={query.billToIds}
+          onChange={(billToIds: string[]) => {
+            setQuery({ ...query, billToIds, page: 1 })
           }}
         />
         <Flex gap={8} align="center">
@@ -182,17 +250,48 @@ export function InvoiceList() {
           render={(_, record) => formatInvoiceDate(record.invoice_date)}
         />
         <Table.Column<InvoiceListRow>
+          key="issuer"
+          title="Bill From"
+          sorter
+          sortOrder={sortOrderFor('issuer')}
+          render={(_, record) => (
+            <CompanyTag
+              company={{ name: record.issued_by_name, color_motif: record.issued_by_color }}
+            />
+          )}
+        />
+        <Table.Column<InvoiceListRow>
           key="client"
-          title="Client"
+          title="Billed To"
           sorter
           sortOrder={sortOrderFor('client')}
-          render={(_, record) => <BillToName name={record.bill_to_name} />}
+          render={(_, record) =>
+            record.bill_to_kind === 'company' ? (
+              <CompanyTag
+                company={{ name: record.bill_to_name, color_motif: record.bill_to_color }}
+              />
+            ) : (
+              <BillToName name={record.bill_to_name} />
+            )
+          }
         />
         <Table.Column<InvoiceListRow>
           key="clientType"
           title="Client Type"
           render={(_, record) => (
             <BillToKind kind={record.bill_to_kind === 'client' ? 'client' : 'company'} />
+          )}
+        />
+        <Table.Column<InvoiceListRow>
+          key="cleaningJobs"
+          title="Cleaning Jobs"
+          render={(_, record) => (
+            <InvoiceJobLinks
+              invoiceId={record.id}
+              jobs={record.linked_jobs}
+              showClient={record.bill_to_kind === 'company'}
+              timeZone={timeZone}
+            />
           )}
         />
         <Table.Column<InvoiceListRow>

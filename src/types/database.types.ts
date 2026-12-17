@@ -687,8 +687,8 @@ isOneToOne: false
 { Args: { "p_property_id": string }; Returns: string
                            },
 "get_invoices":
-{ Args: { "p_include_void"?: boolean,"p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_status_ids"?: (string)[] }; Returns: {
-              "bill_to_kind": string,"bill_to_name": string,"due_date": string,"id": string,"invoice_date": string,"invoice_number": string,"issued_by_name": string,"paid_on": string,"status_id": string,"status_name": string,"total": number,"total_count": number,"updated_at": string
+{ Args: { "p_bill_to_ids"?: (string)[],"p_include_void"?: boolean,"p_issuer_ids"?: (string)[],"p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_status_ids"?: (string)[] }; Returns: {
+              "bill_to_color": string,"bill_to_kind": string,"bill_to_name": string,"due_date": string,"id": string,"invoice_date": string,"invoice_number": string,"issued_by_color": string,"issued_by_name": string,"linked_jobs": Json,"paid_on": string,"status_id": string,"status_name": string,"total": number,"total_count": number,"updated_at": string
             }[]
                            },
 "get_invoices_for_cleaning_jobs":
