@@ -2,7 +2,8 @@
 
 -- Demo invoices issued by The Tidy Team, one per status (Draft, Sent, Paid, Void), so the Invoices list has
 -- every status to show. Two bill a client and one bills a subcontractor company. Needs 02_companies.sql,
--- 08_clients.sql, 20_invoice_statuses.sql, 21_invoice_templates.sql and 22_company_billing_details.sql
+-- 08_clients.sql, 13_cleaning_jobs.sql, 20_invoice_statuses.sql, 21_invoice_templates.sql and
+-- 22_company_billing_details.sql
 -- (The Tidy Team's GST rate is 10%). The amounts are invented for local development.
 -- An invoice is inserted as a draft with its lines, then moved to its status the way the app does.
 -- Safe to run more than once: each step only acts on an invoice that is still in the status it expects.
@@ -43,6 +44,22 @@ where exists (
   where i.id = v.invoice_id::uuid and i.invoice_status_id = '20000000-0000-0000-0000-000000000001'  -- Draft
 )
 on conflict (invoice_id, position) do nothing;
+
+-- 2b. The cleaning jobs they cover. 02 (billed to Total Home Care) covers four Done jobs of its client
+-- Parker Thornbury (T3C-F81). Only a draft takes links, so a re-run adds none once it has moved on.
+insert into public.invoice_cleaning_jobs (invoice_id, cleaning_job_id)
+select v.invoice_id::uuid, v.cleaning_job_id::uuid
+from (values
+  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000025'),
+  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000116'),
+  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000220'),
+  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000351')
+) as v(invoice_id, cleaning_job_id)
+where exists (
+  select 1 from public.invoices i
+  where i.id = v.invoice_id::uuid and i.invoice_status_id = '20000000-0000-0000-0000-000000000001'  -- Draft
+)
+on conflict (invoice_id, cleaning_job_id) do nothing;
 
 -- 3. Move them on: 02 and 03 are sent, 03 is paid, 04 is sent then voided. 01 stays a draft.
 update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000002'  -- Sent
