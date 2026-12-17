@@ -73,8 +73,8 @@ const statusMock = vi.hoisted(() => ({
       works_for_company_id: null,
     },
     {
-      id: 'b0000000-0000-0000-0000-000000000002',
-      name: 'Total Home Care',
+      id: 'b0000000-0000-0000-0000-000000000003',
+      name: 'Maids in Pink',
       works_for_company_id: 'b0000000-0000-0000-0000-000000000001',
     },
   ],
@@ -817,7 +817,7 @@ describe('CleaningJobList invoice action', () => {
   })
 
   it('allows multi-select only within the same company, disabling other companies checkboxes', async () => {
-    const SUB_COMPANY = 'b0000000-0000-0000-0000-000000000002'
+    const SUB_COMPANY = 'b0000000-0000-0000-0000-000000000003'
     const OTHER_CLIENT = 'e1000000-0000-0000-0000-000000000005'
     statusMock.canEdit = true
     useCleaningJobs.mockReturnValue({

@@ -43,7 +43,7 @@ vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
 const SELECT_OPTIONS: Record<string, { label: string; value: string }[]> = {
   companies: [
     { label: 'The Tidy Team', value: 'co1' },
-    { label: 'Total Home Care', value: 'co2' },
+    { label: 'Maids in Pink', value: 'co2' },
   ],
   cleaning_types: [{ label: 'Deep', value: 'ct1' }],
 }
@@ -185,7 +185,7 @@ describe('CleaningJobCreate', () => {
     await vi.waitFor(() => {
       expect(screen.getByLabelText('Contact')).toBeEnabled()
     })
-    await choose('Company', 'Total Home Care')
+    await choose('Company', 'Maids in Pink')
     await vi.waitFor(() => {
       expect(screen.getByLabelText('Contact')).toBeDisabled()
     })

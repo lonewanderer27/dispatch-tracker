@@ -12,8 +12,8 @@ select is(
 
 select is(
   (select count(*) from public.contacts where id::text like 'e0000000%'),
-  17::bigint,
-  'the seed has 17 contacts (09_contacts.sql)'
+  16::bigint,
+  'the seed has 16 contacts (09_contacts.sql)'
 );
 
 -- Re-run one seed insert: it must not create a duplicate.
@@ -23,7 +23,7 @@ on conflict (id) do nothing;
 
 select is(
   (select count(*) from public.contacts where id::text like 'e0000000%'),
-  17::bigint,
+  16::bigint,
   'seeding twice creates no duplicate contacts'
 );
 

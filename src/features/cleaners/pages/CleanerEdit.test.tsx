@@ -44,7 +44,7 @@ vi.mock('@refinedev/antd', () => ({
     selectProps: {
       options: [
         { label: 'The Tidy Team', value: 'co1' },
-        { label: 'Total Home Care', value: 'co2' },
+        { label: 'Maids in Pink', value: 'co2' },
       ],
     },
   }),
@@ -68,7 +68,7 @@ describe('CleanerEdit', () => {
   it("shows the cleaner's current companies as selected", () => {
     render(<CleanerEdit />)
     expect(screen.getByTitle('The Tidy Team')).toBeInTheDocument()
-    expect(screen.queryByTitle('Total Home Care')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Maids in Pink')).not.toBeInTheDocument()
   })
 
   it('saves the companies left after removing one and adding another', async () => {
@@ -81,7 +81,7 @@ describe('CleanerEdit', () => {
     await userEvent.click(removeIcon as HTMLElement)
 
     await userEvent.click(screen.getByLabelText('Companies'))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {

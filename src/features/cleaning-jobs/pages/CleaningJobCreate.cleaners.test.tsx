@@ -59,7 +59,7 @@ vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
 const OPTIONS: Record<string, { label: string; value: string }[]> = {
   companies: [
     { label: 'The Tidy Team', value: 'co1' },
-    { label: 'Total Home Care', value: 'co2' },
+    { label: 'Maids in Pink', value: 'co2' },
   ],
 }
 
@@ -102,7 +102,7 @@ describe('CleaningJobCreate: assign cleaners', () => {
     await userEvent.click(screen.getByRole('button', { name: /Add/ }))
     expect(screen.queryByText('No cleaners assigned yet')).not.toBeInTheDocument()
 
-    await choose('Company', 'Total Home Care')
+    await choose('Company', 'Maids in Pink')
     expect(await screen.findByText('No cleaners assigned yet')).toBeInTheDocument()
   })
 })

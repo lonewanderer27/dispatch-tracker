@@ -67,7 +67,7 @@ const rows: CleanerWithCompanies[] = [
         id: 'l2',
         cleaner_id: 'k1',
         company_id: 'co2',
-        companies: { name: 'Total Home Care', color_motif: 'cyan' },
+        companies: { name: 'Maids in Pink', color_motif: 'magenta' },
       },
     ],
   },
@@ -97,7 +97,7 @@ describe('CleanerList', () => {
     renderList()
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
-    expect(within(row).getByText('Total Home Care')).toHaveClass('ant-tag-cyan')
+    expect(within(row).getByText('Maids in Pink')).toHaveClass('ant-tag-magenta')
   })
 
   it('says so when a cleaner works for no company', () => {

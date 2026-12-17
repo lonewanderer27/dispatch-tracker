@@ -82,16 +82,16 @@ Deno.test('buildView fills the contact placeholders and leaves them empty when n
   const company = buildView(
     input({
       billTo: {
-        name: 'Total Home Care',
+        name: 'Maids in Pink',
         address: null,
-        email: 'ap@thc.test',
+        email: 'ap@mip.test',
         contactNo: '780-555-0199',
       },
     }),
   )
   assertEquals(company.company_contact_no, '403-555-0100')
-  assertEquals(company.billing_name, 'Total Home Care')
-  assertEquals(company.billing_email, 'ap@thc.test')
+  assertEquals(company.billing_name, 'Maids in Pink')
+  assertEquals(company.billing_email, 'ap@mip.test')
   assertEquals(company.billing_contact_no, '780-555-0199')
   const client = buildView(input({ issuer: { ...input().issuer, contactNo: null } }))
   assertEquals(client.company_contact_no, '')
@@ -133,10 +133,10 @@ Deno.test('renderInvoice shows the contact sections only when set', () => {
     renderInvoice(
       template,
       input({
-        billTo: { name: 'THC', address: null, email: 'ap@thc.test', contactNo: '780-555-0199' },
+        billTo: { name: 'MIP', address: null, email: 'ap@mip.test', contactNo: '780-555-0199' },
       }),
     ),
-    '[C:403-555-0100][E:ap@thc.test][T:780-555-0199]',
+    '[C:403-555-0100][E:ap@mip.test][T:780-555-0199]',
   )
 })
 

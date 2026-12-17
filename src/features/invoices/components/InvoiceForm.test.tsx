@@ -42,20 +42,20 @@ const {
 const loaded = vi.hoisted(() => {
   const state: {
     billing: unknown
-    homeCareBilling: unknown
+    maidsBilling: unknown
     templates: unknown
     clientJob: unknown
   } = {
     clientJob: undefined,
     billing: undefined,
-    homeCareBilling: undefined,
+    maidsBilling: undefined,
     templates: undefined,
   }
   return state
 })
 
 const TIDY = 'co-tidy'
-const HOME_CARE = 'co-home'
+const MAIDS = 'co-maids'
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 vi.mock('@/features/invoices/api/saveInvoice', () => ({ saveInvoice }))
@@ -71,7 +71,7 @@ vi.mock('@/features/invoices/hooks/useRenderedInvoice', () => ({
 }))
 vi.mock('@/features/invoices/hooks/useBillingDetails', () => ({
   useBillingDetails: (companyId: string | undefined) => {
-    const data = companyId === HOME_CARE ? loaded.homeCareBilling : loaded.billing
+    const data = companyId === MAIDS ? loaded.maidsBilling : loaded.billing
     return { data, isSuccess: data !== undefined }
   },
 }))
@@ -118,7 +118,7 @@ vi.mock('@refinedev/core', () => ({
   useList: () => ({
     result: {
       data: [
-        { id: HOME_CARE, name: 'Total Home Care', contact_no: '780-555-0199' },
+        { id: MAIDS, name: 'Maids in Pink', contact_no: '780-555-0199' },
         { id: TIDY, name: 'The Tidy Team', contact_no: '403-555-0100' },
       ],
     },
@@ -163,12 +163,12 @@ const TIDY_BILLING = {
   invoice_email: 'billing@tidyteam.example',
 }
 
-const HOME_CARE_BILLING = {
+const MAIDS_BILLING = {
   ...TIDY_BILLING,
-  company_id: HOME_CARE,
+  company_id: MAIDS,
   address_line_1: '200 Second Ave',
   city: 'Edmonton',
-  invoice_email: 'accounts@homecare.example',
+  invoice_email: 'accounts@maidsinpink.example',
 }
 
 const TEMPLATES = [
@@ -202,7 +202,7 @@ async function fillMinimum() {
 
 beforeEach(() => {
   loaded.billing = TIDY_BILLING
-  loaded.homeCareBilling = HOME_CARE_BILLING
+  loaded.maidsBilling = MAIDS_BILLING
   loaded.templates = TEMPLATES
   loaded.clientJob = {
     contactNo: '403-555-0111',
@@ -239,9 +239,9 @@ describe('InvoiceForm', () => {
     await userEvent.click(screen.getByText('Company'))
     expect(screen.queryByText('Billed invoice email')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     expect(screen.getByText('200 Second Ave, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
-    expect(screen.getByText('accounts@homecare.example')).toBeInTheDocument()
+    expect(screen.getByText('accounts@maidsinpink.example')).toBeInTheDocument()
     expect(screen.getByText('780-555-0199')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Update company details here/ })).toBeNull()
   })
@@ -275,15 +275,15 @@ describe('InvoiceForm', () => {
   })
 
   it('shows Not set for a billed company without them and still saves', async () => {
-    loaded.homeCareBilling = null
+    loaded.maidsBilling = null
     renderForm()
     await userEvent.click(screen.getByText('Company'))
     await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     expect(screen.getByText('Billed invoice email').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: /Update company details here/ }))
-    expect(navigate).toHaveBeenCalledWith(`/companies/edit/${HOME_CARE}`)
+    expect(navigate).toHaveBeenCalledWith(`/companies/edit/${MAIDS}`)
   })
 
   it('warns and blocks saving when the issuer has no GST rate or invoice email', () => {
@@ -399,7 +399,7 @@ describe('InvoiceForm', () => {
     renderForm()
     await userEvent.click(screen.getByText('Company'))
     await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     // The issuer is not offered: a company never bills itself.
     expect(document.querySelector('.ant-select-item-option[title="The Tidy Team"]')).toBeNull()
     await userEvent.type(screen.getByLabelText('Item 1 description'), 'Subcontract')
@@ -408,7 +408,7 @@ describe('InvoiceForm', () => {
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
-        expect.objectContaining({ clientId: null, billToCompanyId: HOME_CARE }),
+        expect.objectContaining({ clientId: null, billToCompanyId: MAIDS }),
       )
     })
   })
@@ -494,13 +494,13 @@ describe('InvoiceForm', () => {
       },
     })
     await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Total Home Care'))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
         expect.objectContaining({
-          billToCompanyId: HOME_CARE,
+          billToCompanyId: MAIDS,
           cleaningJobIds: ['j1', 'j2'],
         }),
       )

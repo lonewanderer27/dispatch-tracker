@@ -27,21 +27,20 @@ select is(
 
 select set_eq(
   $$select name from public.companies$$,
-  $$values ('The Tidy Team'), ('Total Home Care'), ('Maids in Pink'), ('Diamond MIP')$$,
-  'seed creates exactly the four companies'
+  $$values ('The Tidy Team'), ('Maids in Pink'), ('Diamond MIP')$$,
+  'seed creates exactly the three companies'
 );
 
 -- Re-run the seed insert: it must not create duplicates.
 insert into public.companies (name) values
   ('The Tidy Team'),
-  ('Total Home Care'),
   ('Maids in Pink'),
   ('Diamond MIP')
 on conflict (name) do nothing;
 
 select is(
   (select count(*) from public.companies),
-  4::bigint,
+  3::bigint,
   'seeding twice creates no duplicate companies'
 );
 

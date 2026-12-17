@@ -19,7 +19,7 @@ from (values
   ('f1000000-0000-0000-0000-000000000001', 'TT-20261201-01', '2026-12-01', '2026-12-15', null,
    'd0000000-0000-0000-0000-000000000001', null, 240.00, 24.00),
   ('f1000000-0000-0000-0000-000000000002', 'TT-20261115-01', '2026-11-15', '2026-11-29', 'Weekly cleans for November.',
-   null, 'b0000000-0000-0000-0000-000000000002', 340.00, 34.00),
+   null, 'b0000000-0000-0000-0000-000000000003', 170.00, 17.00),
   ('f1000000-0000-0000-0000-000000000003', 'TT-20261101-01', '2026-11-01', '2026-11-15', 'Thank you for your business.',
    'd0000000-0000-0000-0000-000000000002', null, 650.00, 65.00),
   ('f1000000-0000-0000-0000-000000000004', 'TT-20261020-01', '2026-10-20', null, null,
@@ -34,7 +34,7 @@ insert into public.invoice_lines (invoice_id, position, description, quantity, u
 select v.invoice_id::uuid, v.position, v.description, v.quantity, v.unit_price
 from (values
   ('f1000000-0000-0000-0000-000000000001', 1, 'Regular clean, 2 BR', 2.00, 120.00),
-  ('f1000000-0000-0000-0000-000000000002', 1, 'Weekly clean, subcontracted', 4.00, 85.00),
+  ('f1000000-0000-0000-0000-000000000002', 1, 'Weekly clean, subcontracted', 2.00, 85.00),
   ('f1000000-0000-0000-0000-000000000003', 1, 'Move-out clean, 4 BR', 1.00, 500.00),
   ('f1000000-0000-0000-0000-000000000003', 2, 'Oven and fridge', 1.00, 150.00),
   ('f1000000-0000-0000-0000-000000000004', 1, 'Regular clean, 1 BR', 1.00, 180.00)
@@ -45,15 +45,13 @@ where exists (
 )
 on conflict (invoice_id, position) do nothing;
 
--- 2b. The cleaning jobs they cover. 02 (billed to Total Home Care) covers four Done jobs of its client
--- Parker Thornbury (T3C-F81). Only a draft takes links, so a re-run adds none once it has moved on.
+-- 2b. The cleaning jobs they cover. 02 (billed to Maids in Pink) covers two Done jobs of its client
+-- Wren Whitcombe (T3C-F81, T3C-S84). Only a draft takes links, so a re-run adds none once it has moved on.
 insert into public.invoice_cleaning_jobs (invoice_id, cleaning_job_id)
 select v.invoice_id::uuid, v.cleaning_job_id::uuid
 from (values
-  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000025'),
-  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000116'),
-  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000220'),
-  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000351')
+  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000007'),
+  ('f1000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000193')
 ) as v(invoice_id, cleaning_job_id)
 where exists (
   select 1 from public.invoices i

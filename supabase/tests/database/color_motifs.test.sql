@@ -82,8 +82,8 @@ select lives_ok(
 -- Seed (02_companies.sql, 03_cleaning_types.sql, 04_cleaning_statuses.sql): every seeded row has its own, non-default colour.
 select results_eq(
   $$select name, color_motif from public.companies
-    where name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') order by name$$,
-  $$values ('Diamond MIP', 'blue'), ('Maids in Pink', 'magenta'), ('The Tidy Team', 'red'), ('Total Home Care', 'cyan')$$,
+    where name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP') order by name$$,
+  $$values ('Diamond MIP', 'blue'), ('Maids in Pink', 'magenta'), ('The Tidy Team', 'red')$$,
   'the seeded companies have their colours'
 );
 select results_eq(

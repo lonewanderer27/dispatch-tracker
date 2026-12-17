@@ -5,34 +5,34 @@ create extension if not exists pgtap with schema extensions;
 select plan(14);
 
 select is(
-  (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP')),
-  7::bigint,
+  (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP')),
+  6::bigint,
   'seed creates four templates for The Tidy Team and one for each other company'
 );
 
 select is(
-  (select count(*) from public.companies c where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') and not exists (select 1 from public.invoice_templates t where t.company_id = c.id)),
+  (select count(*) from public.companies c where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP') and not exists (select 1 from public.invoice_templates t where t.company_id = c.id)),
   0::bigint,
   'every company has a template'
 );
 
 select is(
   (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id
-    where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP')
+    where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP')
       and t.template ilike '<!doctype html>%' and t.template ilike '%</html>%' and t.template ilike '%<style>%'),
-  7::bigint,
+  6::bigint,
   'every seeded template is a full HTML page with its CSS inside'
 );
 
 select is(
-  (select count(*) from public.companies c join public.company_billing_details b on b.company_id = c.id where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') and b.invoice_email is not null and b.gst_percent is not null),
-  4::bigint,
+  (select count(*) from public.companies c join public.company_billing_details b on b.company_id = c.id where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP') and b.invoice_email is not null and b.gst_percent is not null),
+  3::bigint,
   'every seeded company has an invoice email and GST rate'
 );
 
 select is(
-  (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP') and t.version = 1 and t.draft = false and t.locked = false),
-  7::bigint,
+  (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP') and t.version = 1 and t.draft = false and t.locked = false),
+  6::bigint,
   'every seeded template is version 1, approved and not locked'
 );
 
@@ -46,7 +46,7 @@ select is(
 );
 
 select is(
-  (select count(*) from public.invoice_templates where company_id <> 'b0000000-0000-0000-0000-000000000001' and company_id in (select id from public.companies where name in ('Total Home Care', 'Maids in Pink', 'Diamond MIP')) and variant <> 'classic'),
+  (select count(*) from public.invoice_templates where company_id <> 'b0000000-0000-0000-0000-000000000001' and company_id in (select id from public.companies where name in ('Maids in Pink', 'Diamond MIP')) and variant <> 'classic'),
   0::bigint,
   'the other companies keep their one classic template'
 );

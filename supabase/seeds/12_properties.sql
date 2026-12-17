@@ -2,11 +2,11 @@
 -- Built from an anonymised copy of The Tidy Team Schedule workbook: every client, address, contact
 -- and cleaner name is generated, notes are rewritten, and no phone number or email is kept. Only
 -- dates, cleaning types, hours, rates and ratings follow the original.
--- Downsized on 2026-12-03 from 239 clients and 432 jobs to 10 clients (with every job, property,
+-- Downsized on 2026-12-03 from 239 clients and 432 jobs to 9 clients (with every job, property,
 -- assignment and feedback of theirs) so the demo data is easy to follow.
 -- Needs 05_property_types.sql and 08_clients.sql. Fixed ids make it safe to run more than once.
 
--- Properties (36)
+-- Properties (33)
 insert into public.properties (id, client_id, property_type_id, sqft, address_line_1, city, province_state, postal_code, country_code)
 select v.id::uuid, v.client_id::uuid, pt.id, nullif(v.sqft, '')::double precision, v.address, v.city, v.province, v.postal, v.country
 from (values
@@ -17,13 +17,11 @@ from (values
   ('e2000000-0000-0000-0000-000000000007', 'e1000000-0000-0000-0000-000000000007', 'House', '1500', '23142 Juniper Way', 'Fort Saskatchewan', 'AB', 'T2C 8V1', 'CA'),
   ('e2000000-0000-0000-0000-000000000017', 'e1000000-0000-0000-0000-000000000004', 'House', '', '13423 Birchwood Road', 'Spruce Grove', 'AB', 'T9V 6T4', 'CA'),
   ('e2000000-0000-0000-0000-000000000019', 'e1000000-0000-0000-0000-000000000018', 'House', '', '8651 Birchwood Crescent', 'Edmonton', 'AB', 'T5M 6O3', 'CA'),
-  ('e2000000-0000-0000-0000-000000000024', 'e1000000-0000-0000-0000-000000000023', 'House', '', '1796 Aspen Grove Court', 'Leduc', 'AB', 'T0P 2U5', 'CA'),
   ('e2000000-0000-0000-0000-000000000040', 'e1000000-0000-0000-0000-000000000018', 'House', '', '5815 Harbour View Close', 'Leduc', 'AB', 'T5L 9S6', 'CA'),
   ('e2000000-0000-0000-0000-000000000046', 'e1000000-0000-0000-0000-000000000043', 'House', '', '1818 Northgate Place', 'Spruce Grove', 'AB', 'T3M 1D3', 'CA'),
   ('e2000000-0000-0000-0000-000000000055', 'e1000000-0000-0000-0000-000000000052', 'House', '', '15832 Highfield Road', 'St. Albert', 'AB', 'T6H 9U8', 'CA'),
   ('e2000000-0000-0000-0000-000000000059', 'e1000000-0000-0000-0000-000000000004', 'House', '', '18342 Harbour View Boulevard', 'Spruce Grove', 'AB', 'T2W 4Q4', 'CA'),
   ('e2000000-0000-0000-0000-000000000063', 'e1000000-0000-0000-0000-000000000052', 'House', '', '26151 Riverbend Road', 'Spruce Grove', 'AB', 'T8W 3G7', 'CA'),
-  ('e2000000-0000-0000-0000-000000000096', 'e1000000-0000-0000-0000-000000000023', 'House', '', '24866 Ravine Street', 'Edmonton', 'AB', 'T7W 3I7', 'CA'),
   ('e2000000-0000-0000-0000-000000000139', 'e1000000-0000-0000-0000-000000000043', 'House', '1000', '16712 Juniper Road', 'Leduc', 'AB', 'T6A 3L5', 'CA'),
   ('e2000000-0000-0000-0000-000000000142', 'e1000000-0000-0000-0000-000000000018', 'House', '', '10107 Summit Road', 'St. Albert', 'AB', 'T5F 5M6', 'CA'),
   ('e2000000-0000-0000-0000-000000000144', 'e1000000-0000-0000-0000-000000000007', 'House', '1600', '13589 Riverbend Road', 'Leduc', 'AB', 'T8Q 3M5', 'CA'),
@@ -35,7 +33,6 @@ from (values
   ('e2000000-0000-0000-0000-000000000263', 'e1000000-0000-0000-0000-000000000124', 'House', '', '4820 Elm Park Way', 'Spruce Grove', 'AB', 'T0Y 8M6', 'CA'),
   ('e2000000-0000-0000-0000-000000000264', 'e1000000-0000-0000-0000-000000000124', 'House', '', '4142 Silverton Place', 'Spruce Grove', 'AB', 'T0Z 3R8', 'CA'),
   ('e2000000-0000-0000-0000-000000000267', 'e1000000-0000-0000-0000-000000000124', 'House', '', '29786 Fairview Court', 'Beaumont', 'AB', 'T0B 8O3', 'CA'),
-  ('e2000000-0000-0000-0000-000000000269', 'e1000000-0000-0000-0000-000000000023', 'House', '', '1216 Valleyview Avenue', 'Sherwood Park', 'AB', 'T2W 4I9', 'CA'),
   ('e2000000-0000-0000-0000-000000000270', 'e1000000-0000-0000-0000-000000000124', 'House', '', '17539 Valleyview Boulevard', 'Edmonton', 'AB', 'T4U 9A5', 'CA'),
   ('e2000000-0000-0000-0000-000000000274', 'e1000000-0000-0000-0000-000000000124', 'House', '', '11757 Riverbend Close', 'St. Albert', 'AB', 'T3N 8A3', 'CA'),
   ('e2000000-0000-0000-0000-000000000275', 'e1000000-0000-0000-0000-000000000124', 'House', '', '13976 Birchwood Avenue', 'Spruce Grove', 'AB', 'T0D 1U8', 'CA'),

@@ -271,7 +271,7 @@ Deno.test('a draft billed to a company fills its email and contact number', asyn
           '{{company_contact_no}}|{{billing_email}}|{{billing_contact_no}}|{{billing_name}}',
       },
       company_billing_details: {
-        invoice_email: 'ap@thc.test',
+        invoice_email: 'ap@mip.test',
         address_line_1: null,
         address_line_2: null,
         city: null,
@@ -279,7 +279,7 @@ Deno.test('a draft billed to a company fills its email and contact number', asyn
         postal_code: null,
         country_code: null,
       },
-      companies: { name: 'Total Home Care', contact_no: '780-555-0199' },
+      companies: { name: 'Maids in Pink', contact_no: '780-555-0199' },
     },
     { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
   )
@@ -297,7 +297,7 @@ Deno.test('a draft billed to a company fills its email and contact number', asyn
     db,
   )
   assertEquals(res.status, 200)
-  assertEquals((await res.json()).html, '780-555-0199|ap@thc.test|780-555-0199|Total Home Care')
+  assertEquals((await res.json()).html, '780-555-0199|ap@mip.test|780-555-0199|Maids in Pink')
 })
 
 Deno.test(
