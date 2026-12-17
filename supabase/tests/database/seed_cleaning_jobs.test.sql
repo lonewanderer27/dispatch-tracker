@@ -5,8 +5,8 @@ select plan(10);
 
 select is(
   (select count(*) from public.cleaning_jobs where id::text like 'e3000000%'),
-  48::bigint,
-  'the seed has 48 cleaning jobs'
+  44::bigint,
+  'the seed has 44 cleaning jobs'
 );
 
 select is(
@@ -19,7 +19,7 @@ select is(
 select is(
   (select count(*) from public.cleaning_jobs j join public.cleaning_statuses s on s.id = j.cleaning_status_id
      where j.id::text like 'e3000000%' and s.name = 'Done'),
-  42::bigint,
+  38::bigint,
   'past jobs are Done'
 );
 
@@ -33,19 +33,19 @@ select is(
 
 select is(
   (select count(*) from public.cleaning_job_assignments a where a.cleaning_job_id::text like 'e3000000%'),
-  79::bigint,
-  'the seed has 79 cleaner assignments'
+  71::bigint,
+  'the seed has 71 cleaner assignments'
 );
 
 select is(
   (select count(*) from public.cleaning_feedbacks f where f.id::text like 'e4000000%'),
-  12::bigint,
-  'the seed has 12 feedbacks'
+  11::bigint,
+  'the seed has 11 feedbacks'
 );
 
 select is(
   (select max(total_count) from public.get_cleaning_jobs(p_page_size => 100, p_time_zone => 'America/Edmonton')),
-  48::bigint,
+  44::bigint,
   'get_cleaning_jobs counts every seeded job'
 );
 
@@ -65,8 +65,8 @@ select is(
 
 select is(
   (select count(*) from public.cleaning_jobs where id::text like 'e3000000%' and pets is not null),
-  14::bigint,
-  '14 demo jobs have pets'
+  12::bigint,
+  '12 demo jobs have pets'
 );
 
 select * from finish();

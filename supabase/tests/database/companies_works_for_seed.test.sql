@@ -12,15 +12,15 @@ select is(
 
 select is(
   (select count(*) from public.companies c join public.companies p on p.id = c.works_for_company_id
-    where p.name = 'The Tidy Team' and c.name in ('Total Home Care', 'Maids in Pink', 'Diamond MIP')),
-  3::bigint,
-  'Total Home Care, Maids in Pink and Diamond MIP work for The Tidy Team'
+    where p.name = 'The Tidy Team' and c.name in ('Maids in Pink', 'Diamond MIP')),
+  2::bigint,
+  'Maids in Pink and Diamond MIP work for The Tidy Team'
 );
 
 select is(
   (select count(*) from public.companies where works_for_company_id is not null),
-  3::bigint,
-  'those three are the only subcontractors in the seed'
+  2::bigint,
+  'those two are the only subcontractors in the seed'
 );
 
 select * from finish();

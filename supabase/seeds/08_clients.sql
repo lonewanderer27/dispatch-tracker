@@ -1,5 +1,5 @@
 -- Local development seed: clients. NEVER run against a hosted project. Needs 02_companies.sql.
--- The local database has 12 clients: two client scenarios for local testing and the ten clients
+-- The local database has 11 clients: two client scenarios for local testing and the nine clients
 -- of the demo cleaning jobs.
 
 -- Clients. Sam Newbie books for themselves (one client, one contact, the same person); Harbour Build
@@ -16,7 +16,6 @@ from (values
   ('e1000000-0000-0000-0000-000000000004', 'The Tidy Team', 'Quinn Hartwell'),
   ('e1000000-0000-0000-0000-000000000007', 'Maids in Pink', 'Wren Whitcombe'),
   ('e1000000-0000-0000-0000-000000000018', 'The Tidy Team', 'Marlow Fenwick'),
-  ('e1000000-0000-0000-0000-000000000023', 'Total Home Care', 'Parker Thornbury'),
   ('e1000000-0000-0000-0000-000000000043', 'Diamond MIP', 'Quinn Carver'),
   ('e1000000-0000-0000-0000-000000000052', 'The Tidy Team', 'Eden Pemberton'),
   ('e1000000-0000-0000-0000-000000000124', 'The Tidy Team', 'Uma Hadley')

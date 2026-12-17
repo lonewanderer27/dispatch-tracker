@@ -30,8 +30,6 @@ insert into public.contacts (id, client_id, first_name, last_name, contact_no, w
   ('e0000000-0000-0000-0000-000000000107', 'e1000000-0000-0000-0000-000000000007', 'Wren', 'Whitcombe', '+1 780 555 0107', '+1 780 555 0107', 'https://m.me/wren.whitcombe'),
   -- phone + WhatsApp, other number
   ('e0000000-0000-0000-0000-000000000108', 'e1000000-0000-0000-0000-000000000018', 'Marlow', 'Fenwick', '+1 780 555 0108', '+1 780 555 0188', null),
-  -- phone + Messenger
-  ('e0000000-0000-0000-0000-000000000109', 'e1000000-0000-0000-0000-000000000023', 'Parker', 'Thornbury', '+1 587 555 0109', null, 'https://m.me/parker.thornbury'),
   -- phone + WhatsApp same number + Messenger
   ('e0000000-0000-0000-0000-000000000110', 'e1000000-0000-0000-0000-000000000043', 'Quinn', 'Carver', '+1 780 555 0110', '+1 780 555 0110', 'https://m.me/quinn.carver'),
   -- phone only

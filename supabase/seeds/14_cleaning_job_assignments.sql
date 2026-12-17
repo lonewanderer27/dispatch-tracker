@@ -1,7 +1,7 @@
 -- Local development seed: the cleaners assigned to each cleaning job. NEVER run against a hosted project.
 -- Needs 10_cleaners.sql and 13_cleaning_jobs.sql. Safe to run more than once.
 
--- Assigned cleaners (79), from the roster in 10_cleaners.sql
+-- Assigned cleaners (71), from the roster in 10_cleaners.sql
 insert into public.cleaning_job_assignments (cleaning_job_id, cleaner_id)
 select v.job_id::uuid, c.id
 from (values
@@ -9,8 +9,6 @@ from (values
   ('e3000000-0000-0000-0000-000000000007', 'Nosh', 'Maddox'),
   ('e3000000-0000-0000-0000-000000000019', 'Aimee', 'Calloway'),
   ('e3000000-0000-0000-0000-000000000019', 'Leigha', 'Fairweather'),
-  ('e3000000-0000-0000-0000-000000000025', 'Nilda', 'Sorrento'),
-  ('e3000000-0000-0000-0000-000000000025', 'Leigha', 'Fairweather'),
   ('e3000000-0000-0000-0000-000000000044', 'Aimee', 'Calloway'),
   ('e3000000-0000-0000-0000-000000000044', 'Nosh', 'Maddox'),
   ('e3000000-0000-0000-0000-000000000044', 'Leigha', 'Fairweather'),
@@ -27,8 +25,6 @@ from (values
   ('e3000000-0000-0000-0000-000000000071', 'Nilda', 'Sorrento'),
   ('e3000000-0000-0000-0000-000000000073', 'Aimee', 'Calloway'),
   ('e3000000-0000-0000-0000-000000000073', 'Nilda', 'Sorrento'),
-  ('e3000000-0000-0000-0000-000000000116', 'Nilda', 'Sorrento'),
-  ('e3000000-0000-0000-0000-000000000116', 'Lynn', 'Orchard'),
   ('e3000000-0000-0000-0000-000000000117', 'Aimee', 'Calloway'),
   ('e3000000-0000-0000-0000-000000000136', 'Lynn', 'Orchard'),
   ('e3000000-0000-0000-0000-000000000136', 'Aimee', 'Calloway'),
@@ -38,8 +34,6 @@ from (values
   ('e3000000-0000-0000-0000-000000000193', 'Sheng', 'Whitlock'),
   ('e3000000-0000-0000-0000-000000000208', 'Nosh', 'Maddox'),
   ('e3000000-0000-0000-0000-000000000208', 'Lynn', 'Orchard'),
-  ('e3000000-0000-0000-0000-000000000220', 'Nilda', 'Sorrento'),
-  ('e3000000-0000-0000-0000-000000000220', 'Sheng', 'Whitlock'),
   ('e3000000-0000-0000-0000-000000000227', 'Aimee', 'Calloway'),
   ('e3000000-0000-0000-0000-000000000240', 'Aimee', 'Calloway'),
   ('e3000000-0000-0000-0000-000000000243', 'Leigha', 'Fairweather'),
@@ -55,8 +49,6 @@ from (values
   ('e3000000-0000-0000-0000-000000000344', 'Lynn', 'Orchard'),
   ('e3000000-0000-0000-0000-000000000349', 'Samira', 'Hollis'),
   ('e3000000-0000-0000-0000-000000000349', 'Lynn', 'Orchard'),
-  ('e3000000-0000-0000-0000-000000000351', 'Nilda', 'Sorrento'),
-  ('e3000000-0000-0000-0000-000000000351', 'Lynn', 'Orchard'),
   ('e3000000-0000-0000-0000-000000000352', 'Lynn', 'Orchard'),
   ('e3000000-0000-0000-0000-000000000352', 'Leigha', 'Fairweather'),
   ('e3000000-0000-0000-0000-000000000357', 'Lynn', 'Orchard'),

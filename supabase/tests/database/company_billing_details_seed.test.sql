@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(8);
 
 select hasnt_column('public', 'companies', 'invoice_email', 'companies no longer has invoice_email');
 select hasnt_column('public', 'companies', 'gst_percent', 'companies no longer has gst_percent');
@@ -16,9 +16,9 @@ select is(
 
 select is(
   (select count(*) from public.company_billing_details b join public.companies c on c.id = b.company_id
-    where c.name in ('The Tidy Team', 'Total Home Care', 'Maids in Pink', 'Diamond MIP')
+    where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP')
       and b.invoice_email is not null and b.gst_percent is not null),
-  4::bigint,
+  3::bigint,
   'every seeded company has an invoice email and GST rate'
 );
 
@@ -32,17 +32,6 @@ select is(
       and c.whatsapp is not null),
   1::bigint,
   'The Tidy Team has every billing and contact detail filled'
-);
-
--- Total Home Care: an address and an email only.
-select is(
-  (select count(*) from public.company_billing_details b join public.companies c on c.id = b.company_id
-    where c.name = 'Total Home Care'
-      and b.address_line_1 is not null and b.city is not null and b.country_code is not null
-      and c.email is not null and c.contact_no is not null
-      and b.address_line_2 is null and c.messenger_link is null and c.whatsapp is null),
-  1::bigint,
-  'Total Home Care has an address and email only'
 );
 
 -- Maids in Pink: contact methods only.
@@ -70,10 +59,9 @@ select is(
   (select count(*) from public.company_billing_details b join public.companies c on c.id = b.company_id
     where b.gst_percent = 10
       and ((c.name = 'The Tidy Team' and b.invoice_email = 'accounts@tidyteam.example')
-        or (c.name = 'Total Home Care' and b.invoice_email = 'accounts@totalhomecare.example')
         or (c.name = 'Maids in Pink' and b.invoice_email = 'accounts@maidsinpink.example')
         or (c.name = 'Diamond MIP' and b.invoice_email = 'accounts@diamondmip.example'))),
-  4::bigint,
+  3::bigint,
   'the invoice email and GST rate are unchanged'
 );
 
