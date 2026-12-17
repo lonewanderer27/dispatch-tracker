@@ -60,7 +60,7 @@ const FULL: Partial<RenderInput> = {
   notes: 'Gate code 1234.\nKeys under the mat.',
   termsAndConditions: 'Payment within 14 days.',
   billTo: {
-    name: 'Total Home Care',
+    name: 'Maids in Pink',
     address: {
       address_line_1: '200 Second Ave',
       address_line_2: 'Unit 4',
@@ -69,7 +69,7 @@ const FULL: Partial<RenderInput> = {
       postal_code: 'T5J 0K1',
       country_code: 'CA',
     },
-    email: 'accounts@thc.example',
+    email: 'accounts@maidsinpink.example',
     contactNo: '780-555-0199',
   },
   lines: makeLines(8),
@@ -116,7 +116,7 @@ for (const variant of VARIANTS) {
     assert(!html.includes('{{') && !html.includes('}}'), 'a placeholder is left')
     assertEquals(rowCount(html), 8)
     const shown = text(html)
-    assertStringIncludes(shown, 'accounts@thc.example')
+    assertStringIncludes(shown, 'accounts@maidsinpink.example')
     assertStringIncludes(shown, '780-555-0199')
     assertStringIncludes(shown, 'Gate code 1234.')
     assert(
