@@ -388,9 +388,7 @@
         </div>
         <div class="title">
           <h1>Invoice</h1>
-          {{#invoice_number}}
-          <p class="inv-number"><strong>Invoice#</strong> {{invoice_number}}</p>
-          {{/invoice_number}}
+          <p class="inv-number"><strong>Invoice #:</strong> {{#invoice_number}}{{invoice_number}}{{/invoice_number}}{{^invoice_number}}Assigned on save{{/invoice_number}}</p>
         </div>
       </header>
 

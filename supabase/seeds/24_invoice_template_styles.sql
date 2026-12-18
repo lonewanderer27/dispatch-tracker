@@ -401,9 +401,7 @@ from (values
         </div>
         <div class="title">
           <h1>Invoice</h1>
-          {{#invoice_number}}
-          <p class="inv-number"><strong>Invoice#</strong> {{invoice_number}}</p>
-          {{/invoice_number}}
+          <p class="inv-number"><strong>Invoice #:</strong> {{#invoice_number}}{{invoice_number}}{{/invoice_number}}{{^invoice_number}}Assigned on save{{/invoice_number}}</p>
         </div>
       </header>
 
@@ -2133,6 +2131,10 @@ $html$),
         font-size: 9pt;
       }
 
+      .title {
+        text-align: right;
+      }
+
       .doc-title {
         color: #2b2b2b;
         font-size: 34pt;
@@ -2140,6 +2142,12 @@ $html$),
         letter-spacing: 0.02em;
         line-height: 1;
         text-transform: uppercase;
+      }
+
+      .inv-number {
+        margin-top: 1.5mm;
+        font-size: 10pt;
+        font-variant-numeric: tabular-nums;
       }
 
       .parties {
@@ -2386,7 +2394,10 @@ $html$),
           <p class="brand-name">{{company_name}}</p>
           <p class="tagline">Professional &bull; Reliable &bull; Insured</p>
         </div>
-        <h1 class="doc-title">Invoice</h1>
+        <div class="title">
+          <h1 class="doc-title">Invoice</h1>
+          <p class="inv-number"><strong>Invoice #:</strong> {{#invoice_number}}{{invoice_number}}{{/invoice_number}}{{^invoice_number}}Assigned on save{{/invoice_number}}</p>
+        </div>
       </header>
 
       <section class="parties">
@@ -2412,9 +2423,6 @@ $html$),
           <p>{{invoice_email}}</p>
           {{/invoice_email}}
           <div class="meta">
-            {{#invoice_number}}
-            <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
-            {{/invoice_number}}
             <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
             {{#due_date}}
             <p><span>Due date:</span> <span>{{due_date}}</span></p>
