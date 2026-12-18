@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { MemoryRouter, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleaningJobsFeature } from '@/features/cleaning-jobs/routes'
@@ -36,7 +36,9 @@ vi.mock('@/features/cleaning-jobs/pages/CleaningJobEdit', () => ({
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>{cleaningJobsFeature.routes}</Routes>
+      <Suspense fallback={null}>
+        <Routes>{cleaningJobsFeature.routes}</Routes>
+      </Suspense>
     </MemoryRouter>,
   )
 }
@@ -52,30 +54,32 @@ describe('cleaning jobs routes: create page access', () => {
     expect(access.calls).toContainEqual({ resource: 'cleaning_jobs', action: 'create' })
   })
 
-  it('shows the form to someone who may create jobs', () => {
+  it('shows the form to someone who may create jobs', async () => {
     access.allowed = true
     renderAt('/cleaning-jobs/create')
-    expect(screen.getByRole('heading', { name: 'Create cleaning job form' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Create cleaning job form' }),
+    ).toBeInTheDocument()
   })
 
-  it('sends someone who may not create jobs back to the list, without showing the form', () => {
+  it('sends someone who may not create jobs back to the list, without showing the form', async () => {
     access.allowed = false
     renderAt('/cleaning-jobs/create')
+    expect(await screen.findByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Create cleaning job form' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
   })
 
-  it('leaves the list itself open to everyone', () => {
+  it('leaves the list itself open to everyone', async () => {
     access.allowed = false
     renderAt('/cleaning-jobs')
-    expect(screen.getByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Cleaning Jobs list' })).toBeInTheDocument()
   })
 })
 
 describe('cleaning jobs routes: show page', () => {
-  it('shows one job to a User, who may not edit it', () => {
+  it('shows one job to a User, who may not edit it', async () => {
     access.allowed = false
     renderAt('/cleaning-jobs/show/x')
-    expect(screen.getByRole('heading', { name: 'Show cleaning job' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Show cleaning job' })).toBeInTheDocument()
   })
 })

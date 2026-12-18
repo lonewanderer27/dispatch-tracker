@@ -1,7 +1,11 @@
+import { lazy } from 'react'
 import { DashboardOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
+
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
 
 export const dashboardFeature: FeatureModule = {
   resource: {

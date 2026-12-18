@@ -1,9 +1,17 @@
+import { lazy } from 'react'
 import { EnvironmentOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { AreaList } from '@/features/areas/pages/AreaList'
-import { AreaCreate } from '@/features/areas/pages/AreaCreate'
-import { AreaEdit } from '@/features/areas/pages/AreaEdit'
+
+const AreaList = lazy(() =>
+  import('@/features/areas/pages/AreaList').then((m) => ({ default: m.AreaList })),
+)
+const AreaCreate = lazy(() =>
+  import('@/features/areas/pages/AreaCreate').then((m) => ({ default: m.AreaCreate })),
+)
+const AreaEdit = lazy(() =>
+  import('@/features/areas/pages/AreaEdit').then((m) => ({ default: m.AreaEdit })),
+)
 
 export const areasFeature: FeatureModule = {
   resource: {

@@ -1,9 +1,15 @@
+import { lazy } from 'react'
 import { TeamOutlined } from '@ant-design/icons'
 import { CanAccess } from '@refinedev/core'
 import { Navigate, Outlet, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { UserEdit } from '@/features/users/pages/UserEdit'
-import { UserList } from '@/features/users/pages/UserList'
+
+const UserEdit = lazy(() =>
+  import('@/features/users/pages/UserEdit').then((m) => ({ default: m.UserEdit })),
+)
+const UserList = lazy(() =>
+  import('@/features/users/pages/UserList').then((m) => ({ default: m.UserList })),
+)
 
 export const usersFeature: FeatureModule = {
   resource: {

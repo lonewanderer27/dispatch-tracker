@@ -488,7 +488,7 @@ The following is on the working tree and has not been committed. Each group need
 - Migrations `0058` to `0061` and their pgTAP tests (`set_cleaning_job_status.test.sql`, `set_cleaning_job_cleaners.test.sql`, `set_cleaning_job_cleaning_types.test.sql`), with `database.types.ts`, `db.ts`, and the `get_cleaning_jobs.test.sql` expectations.
 - The status, assignee and cleaning-type API, hook, component and tests, and the list changes that wire them in.
 - The clients link, `ClientList.tsx` and its test, `AddressLink`, the column reorder, the performance changes (`authProvider.ts` and its test, `CleaningJobList.tsx`), the seeds and their tests, and `0006-Local-Seed-Data.md`.
-- The route-code-splitting plan `T3C-NNN-Route-Code-Splitting.md` is a separate draft for a separate PR. It is not part of this branch.
+- The route-code-splitting plan `T3C-P69-Code-Split-Optimization.md` is a separate draft for a separate PR. It is not part of this branch.
 
 ### Verification (last full run)
 

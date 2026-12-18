@@ -1,11 +1,21 @@
+import { lazy } from 'react'
 import { FileTextOutlined } from '@ant-design/icons'
 import { CanAccess } from '@refinedev/core'
 import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { InvoiceCreate } from '@/features/invoices/pages/InvoiceCreate'
-import { InvoiceEdit } from '@/features/invoices/pages/InvoiceEdit'
-import { InvoiceList } from '@/features/invoices/pages/InvoiceList'
-import { InvoiceShow } from '@/features/invoices/pages/InvoiceShow'
+
+const InvoiceCreate = lazy(() =>
+  import('@/features/invoices/pages/InvoiceCreate').then((m) => ({ default: m.InvoiceCreate })),
+)
+const InvoiceEdit = lazy(() =>
+  import('@/features/invoices/pages/InvoiceEdit').then((m) => ({ default: m.InvoiceEdit })),
+)
+const InvoiceList = lazy(() =>
+  import('@/features/invoices/pages/InvoiceList').then((m) => ({ default: m.InvoiceList })),
+)
+const InvoiceShow = lazy(() =>
+  import('@/features/invoices/pages/InvoiceShow').then((m) => ({ default: m.InvoiceShow })),
+)
 
 export const invoicesFeature: FeatureModule = {
   resource: {

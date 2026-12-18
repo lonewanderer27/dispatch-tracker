@@ -93,6 +93,10 @@ export default defineConfig([
     },
   })),
   {
+    files: ['src/features/*/routes.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['*.config.{js,ts}', 'e2e/**/*.ts', 'tests/**/*.ts'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },

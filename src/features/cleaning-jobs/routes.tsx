@@ -1,11 +1,29 @@
+import { lazy } from 'react'
 import { CalendarOutlined } from '@ant-design/icons'
 import { CanAccess } from '@refinedev/core'
 import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
-import { CleaningJobEdit } from '@/features/cleaning-jobs/pages/CleaningJobEdit'
-import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
-import { CleaningJobShow } from '@/features/cleaning-jobs/pages/CleaningJobShow'
+
+const CleaningJobCreate = lazy(() =>
+  import('@/features/cleaning-jobs/pages/CleaningJobCreate').then((m) => ({
+    default: m.CleaningJobCreate,
+  })),
+)
+const CleaningJobEdit = lazy(() =>
+  import('@/features/cleaning-jobs/pages/CleaningJobEdit').then((m) => ({
+    default: m.CleaningJobEdit,
+  })),
+)
+const CleaningJobList = lazy(() =>
+  import('@/features/cleaning-jobs/pages/CleaningJobList').then((m) => ({
+    default: m.CleaningJobList,
+  })),
+)
+const CleaningJobShow = lazy(() =>
+  import('@/features/cleaning-jobs/pages/CleaningJobShow').then((m) => ({
+    default: m.CleaningJobShow,
+  })),
+)
 
 export const cleaningJobsFeature: FeatureModule = {
   resource: {

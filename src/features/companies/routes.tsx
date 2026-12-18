@@ -1,9 +1,17 @@
+import { lazy } from 'react'
 import { ShopOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { CompanyList } from '@/features/companies/pages/CompanyList'
-import { CompanyCreate } from '@/features/companies/pages/CompanyCreate'
-import { CompanyEdit } from '@/features/companies/pages/CompanyEdit'
+
+const CompanyList = lazy(() =>
+  import('@/features/companies/pages/CompanyList').then((m) => ({ default: m.CompanyList })),
+)
+const CompanyCreate = lazy(() =>
+  import('@/features/companies/pages/CompanyCreate').then((m) => ({ default: m.CompanyCreate })),
+)
+const CompanyEdit = lazy(() =>
+  import('@/features/companies/pages/CompanyEdit').then((m) => ({ default: m.CompanyEdit })),
+)
 
 export const companiesFeature: FeatureModule = {
   resource: {
