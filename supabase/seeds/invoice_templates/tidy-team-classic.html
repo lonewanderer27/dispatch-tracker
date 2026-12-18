@@ -79,7 +79,7 @@
       .logo {
         display: block;
         max-width: 60mm;
-        max-height: 16mm;
+        max-height: 22mm;
       }
 
       .label {
@@ -276,10 +276,13 @@
       }
 
       .sender {
-        margin-top: 2mm;
         color: var(--accent);
         font-size: 13pt;
         font-weight: 600;
+      }
+
+      .logo + .sender {
+        margin-top: 2mm;
       }
 
       .title {
@@ -384,7 +387,9 @@
     <main class="sheet">
       <header class="head">
         <div>
+          {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+          {{/has_logo}}
           <p class="sender">{{company_name}}</p>
         </div>
         <div class="title">

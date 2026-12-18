@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(17);
 
 select is(
   (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP')),
@@ -102,6 +102,38 @@ select throws_ok(
   '23505',
   null,
   'a second modern version 1 for The Tidy Team is rejected'
+);
+
+select is(
+  (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id
+    where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP')
+      and t.template like '%{{#has_logo}}%<img class="logo" src="{{assets_url}}/logo.png"%{{/has_logo}}%'),
+  6::bigint,
+  'every seeded template wraps its company logo image in {{#has_logo}}'
+);
+
+select is(
+  (select array_agg(name order by name) from storage.objects
+    where bucket_id = 'invoice-assets'
+      and name in (
+        'b0000000-0000-0000-0000-000000000001/Figtree-Variable.woff2',
+        'b0000000-0000-0000-0000-000000000001/logo.png',
+        'b0000000-0000-0000-0000-000000000003/logo.png'
+      )),
+  array[
+    'b0000000-0000-0000-0000-000000000001/Figtree-Variable.woff2',
+    'b0000000-0000-0000-0000-000000000001/logo.png',
+    'b0000000-0000-0000-0000-000000000003/logo.png'
+  ],
+  'db reset seeds The Tidy Team logo and font and Maids in Pink logo into invoice-assets'
+);
+
+select is(
+  (select count(*) from storage.objects
+    where bucket_id = 'invoice-assets'
+      and name like 'b0000000-0000-0000-0000-000000000004/%'),
+  0::bigint,
+  'Diamond MIP has no seeded icon file in invoice-assets'
 );
 
 select * from finish();

@@ -7,6 +7,10 @@ import { renderInvoice } from './render.ts'
 import type { RenderInput, RenderLine } from './view.ts'
 
 const VARIANTS = ['classic', 'modern', 'two-tone', 'bold-header']
+const OTHER_COMPANIES: Array<[string, string]> = [
+  ['Maids in Pink', 'maids-in-pink'],
+  ['Diamond MIP', 'diamond-mip'],
+]
 const SEEDS = new URL('../../seeds/', import.meta.url)
 const ASSETS = 'https://assets.example.test/invoice-assets/b0000000-0000-0000-0000-000000000001'
 
@@ -240,3 +244,58 @@ Deno.test('the seed holds every page unchanged', async () => {
     assert(blocks.get(variant) === (await readPage(variant)), `${variant} differs from its file`)
   }
 })
+
+for (const variant of VARIANTS) {
+  Deno.test(`${variant}: omits the logo image when hasLogo is false`, async () => {
+    const page = await readPage(variant)
+    assertStringIncludes(renderInvoice(page, input({ hasLogo: true })), '<img class="logo"')
+    const withoutLogo = renderInvoice(page, input({ hasLogo: false }))
+    assert(!withoutLogo.includes('<img'), 'an img element is left when the company has no logo')
+    assert(!withoutLogo.includes('{{') && !withoutLogo.includes('}}'), 'a placeholder is left')
+    assertStringIncludes(text(withoutLogo), 'The Tidy Team')
+  })
+}
+
+for (const [companyName, slug] of OTHER_COMPANIES) {
+  Deno.test(
+    `${slug}: shows the logo only when hasLogo is true and keeps seed 21 in sync`,
+    async () => {
+      const page = await Deno.readTextFile(new URL(`invoice_templates/${slug}.html`, SEEDS))
+      const withLogo = renderInvoice(
+        page,
+        input({ issuer: { ...input().issuer, name: companyName }, hasLogo: true }),
+      )
+      assert(!withLogo.includes('{{') && !withLogo.includes('}}'), 'a placeholder is left')
+      assertStringIncludes(withLogo, '<img class="logo"')
+      assertStringIncludes(text(withLogo), companyName)
+
+      const withoutLogo = renderInvoice(
+        page,
+        input({ issuer: { ...input().issuer, name: companyName }, hasLogo: false }),
+      )
+      assert(!withoutLogo.includes('{{') && !withoutLogo.includes('}}'), 'a placeholder is left')
+      assert(!withoutLogo.includes('<img'), 'an img element is left when the company has no logo')
+      assertStringIncludes(text(withoutLogo), companyName)
+      if (slug === 'diamond-mip') {
+        assert(!withLogo.includes('&#9670;'), 'diamond fallback shows alongside the logo')
+        assertStringIncludes(withoutLogo, '&#9670;')
+      }
+
+      for (const [, url] of page.matchAll(/\s(?:src|href)="([^"]*)"/g)) {
+        assert(
+          /^(\{\{assets_url\}\}\/|mailto:\{\{invoice_email\}\}$)/.test(url),
+          `${url} leaves the folder`,
+        )
+      }
+
+      const sql = await Deno.readTextFile(new URL('21_invoice_templates.sql', SEEDS))
+      const blocks = new Map(
+        [...sql.matchAll(/\('([^']+)', \$html\$([\s\S]*?)\$html\$\)/g)].map(([, name, html]) => [
+          name,
+          html,
+        ]),
+      )
+      assert(blocks.get(companyName) === page, `${slug} differs from 21_invoice_templates.sql`)
+    },
+  )
+}

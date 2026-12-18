@@ -93,7 +93,7 @@ from (values
       .logo {
         display: block;
         max-width: 60mm;
-        max-height: 16mm;
+        max-height: 22mm;
       }
 
       .label {
@@ -290,10 +290,13 @@ from (values
       }
 
       .sender {
-        margin-top: 2mm;
         color: var(--accent);
         font-size: 13pt;
         font-weight: 600;
+      }
+
+      .logo + .sender {
+        margin-top: 2mm;
       }
 
       .title {
@@ -398,7 +401,9 @@ from (values
     <main class="sheet">
       <header class="head">
         <div>
+          {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+          {{/has_logo}}
           <p class="sender">{{company_name}}</p>
         </div>
         <div class="title">
@@ -595,7 +600,7 @@ $html$),
       .logo {
         display: block;
         max-width: 60mm;
-        max-height: 16mm;
+        max-height: 22mm;
       }
 
       .label {
@@ -797,6 +802,10 @@ $html$),
         font-weight: 600;
       }
 
+      .logo + .sender {
+        margin-top: 2mm;
+      }
+
       .head h1 {
         font-size: 24pt;
         font-weight: 700;
@@ -902,7 +911,9 @@ $html$),
       <header>
         <div class="head">
           <div>
+            {{#has_logo}}
             <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+            {{/has_logo}}
             <p class="sender">{{company_name}}</p>
           </div>
           <h1>Invoice</h1>
@@ -1099,7 +1110,7 @@ $html$),
       .logo {
         display: block;
         max-width: 60mm;
-        max-height: 16mm;
+        max-height: 22mm;
       }
 
       .label {
@@ -1295,9 +1306,12 @@ $html$),
       }
 
       .sender {
-        margin-top: 2mm;
         font-size: 13pt;
         font-weight: 600;
+      }
+
+      .logo + .sender {
+        margin-top: 2mm;
       }
 
       .band .brand p:not(.sender) {
@@ -1400,7 +1414,9 @@ $html$),
     <main class="sheet">
       <header class="band">
         <div class="brand">
+          {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+          {{/has_logo}}
           <p class="sender">{{company_name}}</p>
           {{#company_address}}
           <p>{{company_address}}</p>
@@ -1594,7 +1610,7 @@ $html$),
       .logo {
         display: block;
         max-width: 60mm;
-        max-height: 16mm;
+        max-height: 22mm;
       }
 
       .label {
@@ -1791,14 +1807,18 @@ $html$),
       }
 
       .band .logo {
-        border-radius: 1.5mm;
+        padding: 1.5mm;
+        border-radius: 2mm;
         background: #fff;
       }
 
       .sender {
-        margin-top: 2mm;
         font-size: 13pt;
         font-weight: 600;
+      }
+
+      .logo + .sender {
+        margin-top: 2mm;
       }
 
       .band .right {
@@ -1931,7 +1951,9 @@ $html$),
     <main class="sheet">
       <header class="band">
         <div>
+          {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+          {{/has_logo}}
           <p class="sender">{{company_name}}</p>
           {{#company_contact_no}}
           <p>{{company_contact_no}}</p>

@@ -6,8 +6,9 @@
     <title>{{invoice_title}}</title>
     <style>
       /* Diamond MIP invoice (invented for local development, not Finance-approved).
-         Design: full-width navy header band with a diamond mark, two-column details, a navy total strip,
-         monospaced figures for amounts. No assets. Motif colour: blue. */
+         Design: full-width navy header band with an optional company logo (or diamond fallback mark
+         when no logo is uploaded), two-column details, a navy total strip, monospaced figures for
+         amounts. Motif colour: blue. */
 
       :root {
         --blue-800: #1e3a8a;
@@ -65,6 +66,15 @@
         font-size: 20px;
         font-weight: 700;
         letter-spacing: 0.02em;
+      }
+
+      .band .logo {
+        display: block;
+        max-width: 44px;
+        max-height: 44px;
+        padding: 3px;
+        border-radius: 6px;
+        background: #fff;
       }
 
       .band .diamond {
@@ -214,7 +224,14 @@
   <body>
     <main class="invoice">
       <header class="band">
-        <p class="mark"><span class="diamond" aria-hidden="true">&#9670;</span> {{company_name}}</p>
+        <div class="mark">
+          {{#has_logo}}
+          <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+          {{/has_logo}} {{^has_logo}}
+          <span class="diamond" aria-hidden="true">&#9670;</span>
+          {{/has_logo}}
+          <span>{{company_name}}</span>
+        </div>
         <p class="doc">Invoice # <strong>{{invoice_number}}</strong></p>
       </header>
 
@@ -232,7 +249,8 @@
       </section>
 
       <section class="services" aria-label="Services">
-        <p class="label">Services</p>{{line_items}}
+        <p class="label">Services</p>
+        {{line_items}}
       </section>
 
       <section class="totals">

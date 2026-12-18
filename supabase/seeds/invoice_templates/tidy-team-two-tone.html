@@ -79,7 +79,7 @@
       .logo {
         display: block;
         max-width: 60mm;
-        max-height: 16mm;
+        max-height: 22mm;
       }
 
       .label {
@@ -275,9 +275,12 @@
       }
 
       .sender {
-        margin-top: 2mm;
         font-size: 13pt;
         font-weight: 600;
+      }
+
+      .logo + .sender {
+        margin-top: 2mm;
       }
 
       .band .brand p:not(.sender) {
@@ -380,7 +383,9 @@
     <main class="sheet">
       <header class="band">
         <div class="brand">
+          {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+          {{/has_logo}}
           <p class="sender">{{company_name}}</p>
           {{#company_address}}
           <p>{{company_address}}</p>

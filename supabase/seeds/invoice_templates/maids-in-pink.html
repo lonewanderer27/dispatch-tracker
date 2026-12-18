@@ -6,8 +6,8 @@
     <title>{{invoice_title}}</title>
     <style>
       /* Maids in Pink invoice (invented for local development, not Finance-approved).
-         Design: centred letterhead, serif type, dotted rules, a soft pink ground and a boxed total.
-         No assets. Motif colour: magenta. */
+         Design: centred letterhead with optional company logo, serif type, dotted rules, a soft pink
+         ground and a boxed total. Motif colour: magenta. */
 
       :root {
         --magenta-700: #a21caf;
@@ -48,6 +48,13 @@
 
       .letterhead {
         text-align: center;
+      }
+
+      .letterhead .logo {
+        display: block;
+        max-width: 72px;
+        max-height: 72px;
+        margin: 0 auto 10px;
       }
 
       .letterhead .company {
@@ -185,6 +192,9 @@
   <body>
     <main class="invoice">
       <header class="letterhead">
+        {{#has_logo}}
+        <img class="logo" src="{{assets_url}}/logo.png" alt="" />
+        {{/has_logo}}
         <p class="company">{{company_name}}</p>
         <p class="tagline">Invoice</p>
       </header>
