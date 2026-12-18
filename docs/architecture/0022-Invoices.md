@@ -39,7 +39,7 @@ A **Done** cleaning job offers **Invoice** in place of Edit on the Cleaning Jobs
 
 ## Consequences
 
-- The local database needs `ASSETS_PUBLIC_URL` in `supabase/functions/.env` for the logo and font links in a rendered page.
+- Locally `render-invoice` rewrites `http://kong:8000` to `http://127.0.0.1:54321` for `{{assets_url}}`; set `ASSETS_PUBLIC_URL` in `supabase/functions/.env` only when serving Storage from a non-default origin.
 - `invoices.data` (the old JSON answers) is no longer used by new code.
 - Invoice numbers are unique across companies; companies whose names give the same initials share a counter for a day.
 - A template used by a sent invoice is locked; to change a look, add a new version of that variant.

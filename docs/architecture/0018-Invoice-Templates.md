@@ -1,8 +1,8 @@
 # 0018 Invoice templates
 
-- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function)
-- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`
-- Date: 2026-12-04, updated 2026-12-09
+- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function) and T3C-B82/F83 (company icons and missing-logo check)
+- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`, `.claude/plans/T3C-B82-F83-Company-Icon.md`
+- Date: 2026-12-04, updated 2026-12-18
 - Status: accepted
 
 ## Decision
@@ -47,6 +47,7 @@ The template is [Mustache](https://mustache.github.io/mustache.5.html) text, fil
 | `{{billing_email}}`                                                  | a billed company's invoice email (`company_billing_details.invoice_email`); empty for a client        |
 | `{{billing_contact_no}}`                                             | the billed contact number; see below, empty when none                                                 |
 | `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                     |
+| `{{#has_logo}} … {{/has_logo}}`                                      | shown only when `invoice-assets/<company id>/logo.png` exists in Storage (`{{^has_logo}}` otherwise)  |
 | `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}` |
 | `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                        |
 | `{{#terms_and_conditions}} … {{/terms_and_conditions}}`              | shown when the invoice has terms; `{{terms_and_conditions}}` is the text                              |
@@ -64,11 +65,13 @@ Older pages (the other companies' seeded templates) also use `{{line_items}}` (t
 
 ## What the database does not check
 
-There is no foreign key to `storage.objects`: nothing proves that an asset the page refers to exists. The code that renders an invoice must check.
+There is no foreign key to `storage.objects`: nothing proves that an asset the page refers to exists. `render-invoice` checks `invoice-assets/<company id>/` for `logo.png` through the Storage API and sets `has_logo` accordingly (falling back to `false` if absent or if Storage errors), so templates wrap `<img class="logo" src="{{assets_url}}/logo.png" alt="" />` in `{{#has_logo}}` and render cleanly with no broken image or 404 request when a company has no icon.
+
+Locally, `supabase/config.jsonc` seeds `invoice-assets` from `supabase/seeds/invoice_assets/<company id>/` on `supabase start` and `supabase db reset --yes` (The Tidy Team's `logo.png` and `Figtree-Variable.woff2`, plus Maids in Pink's `logo.png`; Diamond MIP is intentionally left without `logo.png`), and `render-invoice` maps the container-internal `http://kong:8000` `SUPABASE_URL` to `http://127.0.0.1:54321` when `ASSETS_PUBLIC_URL` is unset.
 
 ## Consequences
 
 - The HTML is trusted Admin input. Whatever renders it must sandbox it, and never with `allow-scripts`: the app shows it in an `iframe` with `sandbox="allow-modals"`, and prints it from a hidden `iframe` with `sandbox="allow-modals allow-same-origin"` (T3C-F75). Without `allow-same-origin` the browser refuses the app's `contentWindow.print()` call (SecurityError); without `allow-scripts` nothing in the page runs, so the two flags together cannot reach the app.
 - There is no editor or upload screen yet; Admins change `template` with SQL or the dashboard and load assets with the dashboard or Storage API.
 - Editing `template` changes how every invoice that uses it renders. Locking (when an invoice is sent) stops that for sent invoices; add a new version instead.
-- The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four styles (`tidy-team-<variant>.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when a copy differs from its file (T3C-F79).
+- The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four styles (`tidy-team-<variant>.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when any copy in seed 21 or seed 24 differs from its file (T3C-F79, T3C-F83).
