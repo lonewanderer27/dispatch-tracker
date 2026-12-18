@@ -53,7 +53,7 @@ The template is [Mustache](https://mustache.github.io/mustache.5.html) text, fil
 | `{{#terms_and_conditions}} … {{/terms_and_conditions}}`              | shown when the invoice has terms; `{{terms_and_conditions}}` is the text                                              |
 | `{{#voided}} … {{/voided}}`                                          | shown only when the invoice is void                                                                                   |
 
-There is no paid placeholder: whether an invoice is Paid, Sent or Draft never changes the printed invoice (no stamp, no "Paid on" line, and the Terms and Conditions block still shows). Only void changes it, through `{{#voided}}`. The payment date, method and reference stay on the invoice record and are not given to the template.
+The Tidy Team Classic and Maids in Pink billed-to templates show the invoice number under the `INVOICE` title, with `Invoice #: Assigned on save` in a draft preview until the number exists. There is no paid placeholder: whether an invoice is Paid, Sent or Draft never changes the printed invoice (no stamp, no "Paid on" line, and the Terms and Conditions block still shows). Only void changes it, through `{{#voided}}`. The payment date, method and reference stay on the invoice record and are not given to the template.
 
 The Tidy Team pages print a default note when the invoice has no notes: a closing line and the company's business and licence numbers (`{{^notes}}`). An invoice's own notes replace it. The form prefills the same wording in Notes on a new invoice (`DEFAULT_INVOICE_NOTES`), so it can be edited before saving; the template fallback covers invoices saved with no notes.
 
