@@ -166,12 +166,15 @@ Deno.test('hasUnescapedPlaceholder finds triple braces and ampersand tags', () =
 
 Deno.test('renderInvoice repeats the line section and escapes values', () => {
   const html = renderInvoice(
-    '<title>{{invoice_number}}</title>{{#lines}}<tr><td>{{description}}</td><td>{{quantity}}</td><td>{{unit_price}}</td><td>{{amount}}</td></tr>{{/lines}}',
+    '<title>{{invoice_number}}</title>{{#lines}}<tr><td>{{position}}</td><td>{{description}}</td><td>{{quantity}}</td><td>{{unit_price}}</td><td>{{amount}}</td></tr>{{/lines}}',
     input(),
   )
   assertStringIncludes(html, '<title>TT-20261201-01</title>')
-  assertStringIncludes(html, '<td>Regular clean</td><td>2</td><td>$100.00</td><td>$200.00</td>')
-  assertStringIncludes(html, '<td>Oven &lt;b&gt;</td><td>1.5</td>')
+  assertStringIncludes(
+    html,
+    '<td>1</td><td>Regular clean</td><td>2</td><td>$100.00</td><td>$200.00</td>',
+  )
+  assertStringIncludes(html, '<td>2</td><td>Oven &lt;b&gt;</td><td>1.5</td>')
   assertEquals(html.includes('{{'), false)
 })
 
