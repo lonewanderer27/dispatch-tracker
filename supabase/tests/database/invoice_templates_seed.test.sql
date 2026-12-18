@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 select is(
   (select count(*) from public.invoice_templates t join public.companies c on c.id = t.company_id where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP')),
@@ -14,6 +14,21 @@ select is(
   (select count(*) from public.companies c where c.name in ('The Tidy Team', 'Maids in Pink', 'Diamond MIP') and not exists (select 1 from public.invoice_templates t where t.company_id = c.id)),
   0::bigint,
   'every company has a template'
+);
+
+select is(
+  (select array_agg(id::text order by id) from public.invoice_templates
+    where company_id in ('b0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000004')),
+  array[
+    '21000000-0000-0000-0000-000000000001',
+    '21000000-0000-0000-0000-000000000002',
+    '21000000-0000-0000-0000-000000000003',
+    '21000000-0000-0000-0000-000000000004',
+    '21000000-0000-0000-0000-000000000005',
+    '21000000-0000-0000-0000-000000000006',
+    '21000000-0000-0000-0000-000000000007'
+  ],
+  'seeded templates have fixed ids so a db reset does not invalidate open tabs or seeded invoices'
 );
 
 select is(
