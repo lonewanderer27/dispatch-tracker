@@ -40,9 +40,26 @@ class HttpError extends Error {
 // deno-lint-ignore no-explicit-any
 type Db = SupabaseClient<any, 'public', any>
 
+const LOGO_FILE = 'logo.png'
+
 export function assetsBaseUrl(companyId: string): string {
-  const base = Deno.env.get('ASSETS_PUBLIC_URL') ?? Deno.env.get('SUPABASE_URL') ?? ''
-  return `${base.replace(/\/$/, '')}/storage/v1/object/public/invoice-assets/${companyId}`
+  const configured = Deno.env.get('ASSETS_PUBLIC_URL')?.trim()
+  const raw =
+    configured && configured.length > 0 ? configured : (Deno.env.get('SUPABASE_URL') ?? '')
+  // Inside the local edge-runtime container SUPABASE_URL is http://kong:8000, which the browser on
+  // the host cannot resolve; map it to the local API gateway (supabase/config.jsonc api.port).
+  const base = raw
+    .replace(/^http:\/\/kong:8000(?=\/|$)/, 'http://127.0.0.1:54321')
+    .replace(/\/$/, '')
+  return `${base}/storage/v1/object/public/invoice-assets/${companyId}`
+}
+
+async function hasCompanyLogo(db: Db, companyId: string): Promise<boolean> {
+  const { data, error } = await db.storage
+    .from('invoice-assets')
+    .list(companyId, { limit: 100, search: LOGO_FILE })
+  if (error) return false
+  return (data ?? []).some((file) => file.name === LOGO_FILE)
 }
 
 async function billingDetails(db: Db, companyId: string) {
@@ -159,6 +176,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
   const firstJobId = Array.isArray(linkedJobs) ? (linkedJobs[0]?.cleaning_job_id ?? null) : null
   const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id, firstJobId)
   const issuer = await companyContact(db, issuerId)
+  const hasLogo = await hasCompanyLogo(db, issuerId)
 
   const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
     .sort((a, b) => Number(a.position) - Number(b.position))
@@ -191,6 +209,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       total: Number(inv.total),
       lines,
       assetsUrl: assetsBaseUrl(issuerId),
+      hasLogo,
     },
   }
 }
@@ -200,6 +219,42 @@ function asId(value: unknown, field: string): string | null {
   if (typeof value !== 'string' || !UUID_PATTERN.test(value))
     throw new HttpError(400, `${field} must be a uuid`)
   return value
+}
+
+async function findDraftTemplate(
+  db: Db,
+  issuerId: string,
+  variant: string,
+  billToCompanyId: string | null,
+): Promise<string> {
+  if (billToCompanyId) {
+    const { data: specific, error: specificError } = await db
+      .from('invoice_templates')
+      .select('template')
+      .eq('company_id', issuerId)
+      .eq('company_billed_to_id', billToCompanyId)
+      .eq('variant', variant)
+      .eq('draft', false)
+      .order('version', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (specificError) throw new HttpError(500, specificError.message)
+    if (specific) return specific.template as string
+  }
+
+  const { data: fallback, error: fallbackError } = await db
+    .from('invoice_templates')
+    .select('template')
+    .eq('company_id', issuerId)
+    .is('company_billed_to_id', null)
+    .eq('variant', variant)
+    .eq('draft', false)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (fallbackError) throw new HttpError(500, fallbackError.message)
+  if (!fallback) throw new HttpError(404, 'no approved template for that company and variant')
+  return fallback.template as string
 }
 
 async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Rendered> {
@@ -228,24 +283,15 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   })
   if (priceError) throw new HttpError(priceError.code === '22023' ? 422 : 500, priceError.message)
 
-  const { data: tpl, error: tplError } = await db
-    .from('invoice_templates')
-    .select('template')
-    .eq('company_id', issuerId)
-    .eq('variant', draft.variant)
-    .eq('draft', false)
-    .order('version', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (tplError) throw new HttpError(500, tplError.message)
-  if (!tpl) throw new HttpError(404, 'no approved template for that company and variant')
+  const template = await findDraftTemplate(db, issuerId, draft.variant, billToCompanyId)
 
   const issuerBilling = await billingDetails(db, issuerId)
   const billTo = await loadBillTo(db, clientId, billToCompanyId)
   const issuer = await companyContact(db, issuerId)
+  const hasLogo = await hasCompanyLogo(db, issuerId)
 
   return {
-    template: tpl.template as string,
+    template,
     input: {
       // An edited draft already has its number (display only); a new one gets it on save.
       invoiceNumber:
@@ -276,6 +322,7 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
         amount: Number(l.amount),
       })),
       assetsUrl: assetsBaseUrl(issuerId),
+      hasLogo,
     },
   }
 }

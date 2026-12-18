@@ -153,6 +153,17 @@ describe('InvoiceShow', () => {
     expect(screen.queryByText('Please make the payment by the due date.')).toBeNull()
   })
 
+  it('shows Template default when a company_billed_to_id template has null notes or terms', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, invoice_templates: { variant: 'classic', company_billed_to_id: 'co2' } },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getAllByText('Template default')).toHaveLength(2)
+    expect(screen.queryByText(/It was great doing business with you!/)).toBeNull()
+  })
+
   it('renders the saved invoice in the sandboxed frame', () => {
     renderAt('/invoices/show/i1')
     expect(useRenderedInvoice).toHaveBeenCalledWith({ invoice_id: 'i1' })

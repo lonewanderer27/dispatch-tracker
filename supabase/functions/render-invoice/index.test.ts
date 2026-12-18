@@ -1,7 +1,7 @@
 // Run with: deno test --allow-env --allow-net supabase/functions/render-invoice/
 // No database: the handler is given a stub client.
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert@1'
-import { handler } from './index.ts'
+import { assetsBaseUrl, handler } from './index.ts'
 
 function post(
   body: unknown,
@@ -65,20 +65,55 @@ Deno.test('a draft that sets both a client and a company is refused', async () =
   assertEquals(res.status, 400)
 })
 
-function fakeDb(tables: Record<string, unknown>, rpcResult?: unknown) {
+function fakeDb(
+  tables: Record<string, unknown>,
+  rpcResult?: unknown,
+  storageList: (prefix: string) => {
+    data: Array<{ name: string }> | null
+    error: unknown
+  } = () => ({
+    data: [],
+    error: null,
+  }),
+) {
   return () =>
     ({
       from(table: string) {
+        const eqFilters: Record<string, unknown> = {}
+        const isFilters: Record<string, unknown> = {}
         const chain: any = {
           select: () => chain,
-          eq: () => chain,
+          eq: (col: string, val: unknown) => {
+            eqFilters[col] = val
+            return chain
+          },
+          is: (col: string, val: unknown) => {
+            isFilters[col] = val
+            return chain
+          },
           order: () => chain,
           limit: () => chain,
-          maybeSingle: async () => ({ data: tables[table] ?? null, error: null }),
+          maybeSingle: async () => {
+            const entry = tables[table] ?? null
+            if (!Array.isArray(entry)) return { data: entry, error: null }
+            const match = entry.find((row) => {
+              const record = row as Record<string, unknown>
+              return (
+                Object.entries(eqFilters).every(([col, val]) => record[col] === val) &&
+                Object.entries(isFilters).every(([col, val]) => record[col] === val)
+              )
+            })
+            return { data: match ?? null, error: null }
+          },
         }
         return chain
       },
       rpc: async () => ({ data: rpcResult, error: null }),
+      storage: {
+        from: () => ({
+          list: async (prefix: string) => storageList(prefix),
+        }),
+      },
     }) as never
 }
 
@@ -370,5 +405,142 @@ Deno.test(
       db,
     )
     assertEquals((await res.json()).html, '[][]')
+  },
+)
+
+Deno.test('assetsBaseUrl rewrites local kong:8000 and keeps hosted or configured URLs', () => {
+  const prevPublic = Deno.env.get('ASSETS_PUBLIC_URL')
+  const prevSupabase = Deno.env.get('SUPABASE_URL')
+  try {
+    Deno.env.delete('ASSETS_PUBLIC_URL')
+    Deno.env.set('SUPABASE_URL', 'http://kong:8000')
+    assertEquals(
+      assetsBaseUrl(ISSUER),
+      `http://127.0.0.1:54321/storage/v1/object/public/invoice-assets/${ISSUER}`,
+    )
+
+    Deno.env.set('SUPABASE_URL', 'https://proj.supabase.co/')
+    assertEquals(
+      assetsBaseUrl(ISSUER),
+      `https://proj.supabase.co/storage/v1/object/public/invoice-assets/${ISSUER}`,
+    )
+
+    Deno.env.set('ASSETS_PUBLIC_URL', 'http://custom.local:9000/')
+    assertEquals(
+      assetsBaseUrl(ISSUER),
+      `http://custom.local:9000/storage/v1/object/public/invoice-assets/${ISSUER}`,
+    )
+  } finally {
+    if (prevPublic === undefined) Deno.env.delete('ASSETS_PUBLIC_URL')
+    else Deno.env.set('ASSETS_PUBLIC_URL', prevPublic)
+    if (prevSupabase === undefined) Deno.env.delete('SUPABASE_URL')
+    else Deno.env.set('SUPABASE_URL', prevSupabase)
+  }
+})
+
+Deno.test('has_logo is true only when logo.png exists in the issuer folder', async () => {
+  const tables = {
+    invoice_templates: {
+      template: '{{#has_logo}}LOGO{{/has_logo}}{{^has_logo}}NONE{{/has_logo}}',
+    },
+    company_billing_details: { invoice_email: 'b@t.test' },
+    companies: { name: 'The Tidy Team', contact_no: null },
+    clients: { name: 'Ellen Park' },
+  }
+  const priced = { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] }
+  const body = {
+    draft: {
+      issued_by_company_id: ISSUER,
+      client_id: CLIENT,
+      variant: 'classic',
+      invoice_date: '2026-12-01',
+      lines: [],
+    },
+  }
+
+  const withLogo = await handler(
+    post(body),
+    fakeDb(tables, priced, (prefix) => ({
+      data: prefix === ISSUER ? [{ name: 'Figtree-Variable.woff2' }, { name: 'logo.png' }] : [],
+      error: null,
+    })),
+  )
+  assertEquals((await withLogo.json()).html, 'LOGO')
+
+  const withoutLogo = await handler(
+    post(body),
+    fakeDb(tables, priced, () => ({
+      data: [{ name: 'other-logo.png' }],
+      error: null,
+    })),
+  )
+  assertEquals((await withoutLogo.json()).html, 'NONE')
+
+  const onStorageError = await handler(
+    post(body),
+    fakeDb(tables, priced, () => ({ data: null, error: { message: 'unavailable' } })),
+  )
+  assertEquals(onStorageError.status, 200)
+  assertEquals((await onStorageError.json()).html, 'NONE')
+})
+
+Deno.test(
+  'a draft prefers the matching company_billed_to_id template over the default',
+  async () => {
+    const MIP = '00000000-0000-0000-0000-0000000000b1'
+    const OTHER = '00000000-0000-0000-0000-0000000000b2'
+    const db = fakeDb(
+      {
+        invoice_templates: [
+          {
+            company_id: ISSUER,
+            company_billed_to_id: null,
+            variant: 'classic',
+            draft: false,
+            template: 'DEFAULT:{{billing_name}}',
+          },
+          {
+            company_id: ISSUER,
+            company_billed_to_id: MIP,
+            variant: 'classic',
+            draft: false,
+            template: 'MIP:{{billing_name}}',
+          },
+        ],
+        company_billing_details: { invoice_email: 'b@t.test' },
+        companies: { name: 'Maids in Pink', contact_no: null },
+      },
+      { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
+    )
+
+    const matched = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: null,
+          bill_to_company_id: MIP,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          lines: [],
+        },
+      }),
+      db,
+    )
+    assertEquals((await matched.json()).html, 'MIP:Maids in Pink')
+
+    const fallback = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: null,
+          bill_to_company_id: OTHER,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          lines: [],
+        },
+      }),
+      db,
+    )
+    assertEquals((await fallback.json()).html, 'DEFAULT:Maids in Pink')
   },
 )

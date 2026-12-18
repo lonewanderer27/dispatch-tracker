@@ -106,7 +106,7 @@ jobs:
 
       - name: Reset DB and check generated types for drift
         run: |
-          supabase db reset
+          supabase db reset --yes
           supabase gen types typescript --local > src/types/database.types.ts
           git diff --exit-code -- src/types/database.types.ts
 

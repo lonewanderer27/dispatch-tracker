@@ -45,7 +45,8 @@ supabase/
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
                                19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details,
                                23_invoices, 24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
-                               invoice_templates/tidy-team-<variant>.html)
+                               invoice_templates/tidy-team-<variant>.html), plus invoice_assets/ (seeded into Storage bucket
+                               invoice-assets via config.jsonc objects_path)
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   functions/render-invoice/    edge function + Deno tests; fills an invoice template (Mustache) for the preview and the print (0022)
   tests/database/              pgTAP tests
@@ -147,7 +148,7 @@ Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: o
   - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`.
   - Scopes: `web` (`src/`), `db` (`supabase/migrations`, `supabase/seeds/`, `supabase/tests`), `functions` (`supabase/functions/`), `e2e` (`e2e/`), `agents` (`AGENTS.md`), `plans` (`.claude/plans/`).
 - One concern per commit. Code and its tests go in separate commits (a small pair may be squashed). Never mix code from different phases in one commit. Every commit leaves the suites green: no red commit in history (amend before pushing, or add a `fix(...)` commit).
-- Body is optional, wrapped at 72, and says why. Footer `Refs: <TICKET>[, <TICKET>]`, then the `Co-Authored-By` line on agent commits.
+- Body is optional, wrapped at 72, and says why. Footer `Refs: <TICKET>[, <TICKET>]`, then the `Co-Authored-By` line on agent commits. Name the model that actually wrote the commit, not the tool or harness: `Co-Authored-By: <model name> <vendor noreply address>`, for example `Claude Haiku 5.5 <noreply@anthropic.com>`, `DeepSeek V4.1 Flash <noreply@deepseek.com>`, or `Gemini 2.5 Pro <noreply@google.com>`.
 - Stage explicit paths, never `git add -A` (untracked plan files of other tickets may sit in the working tree).
 - Commit or push only when asked.
 - PR: title in the same format (72 characters or fewer), body from `.github/pull_request_template.md` once one exists, ending with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Merge with a normal merge commit; do not squash the commit list away.

@@ -44,12 +44,14 @@ const loaded = vi.hoisted(() => {
     billing: unknown
     maidsBilling: unknown
     templates: unknown
+    billedTemplates: Record<string, unknown> | undefined
     clientJob: unknown
   } = {
     clientJob: undefined,
     billing: undefined,
     maidsBilling: undefined,
     templates: undefined,
+    billedTemplates: undefined,
   }
   return state
 })
@@ -82,7 +84,13 @@ vi.mock('@/features/invoices/hooks/useClientJobContact', () => ({
   }),
 }))
 vi.mock('@/features/invoices/hooks/useIssuerTemplates', () => ({
-  useIssuerTemplates: () => ({ data: loaded.templates, isLoading: false }),
+  useIssuerTemplates: (_issuerId: string | undefined, billToCompanyId: string | undefined) => ({
+    data:
+      billToCompanyId && loaded.billedTemplates?.[billToCompanyId]
+        ? loaded.billedTemplates[billToCompanyId]
+        : loaded.templates,
+    isLoading: false,
+  }),
 }))
 vi.mock('@/features/invoices/hooks/useInvoiceJobOptions', () => ({
   useInvoiceJobOptions: () => ({
@@ -172,8 +180,13 @@ const MAIDS_BILLING = {
 }
 
 const TEMPLATES = [
-  { id: 't-classic', variant: 'classic', version: 1 },
-  { id: 't-modern', variant: 'modern', version: 2 },
+  { id: 't-classic', variant: 'classic', version: 1, company_billed_to_id: null },
+  { id: 't-modern', variant: 'modern', version: 2, company_billed_to_id: null },
+]
+
+const MAIDS_TEMPLATES = [
+  { id: 't-mip', variant: 'classic', version: 1, company_billed_to_id: MAIDS },
+  { id: 't-modern', variant: 'modern', version: 2, company_billed_to_id: null },
 ]
 
 function renderForm(
@@ -204,6 +217,7 @@ beforeEach(() => {
   loaded.billing = TIDY_BILLING
   loaded.maidsBilling = MAIDS_BILLING
   loaded.templates = TEMPLATES
+  loaded.billedTemplates = { [MAIDS]: MAIDS_TEMPLATES }
   loaded.clientJob = {
     contactNo: '403-555-0111',
     address: { ...TIDY_BILLING, address_line_1: '9 Elm St', city: 'Calgary' },
@@ -504,6 +518,48 @@ describe('InvoiceForm', () => {
           cleaningJobIds: ['j1', 'j2'],
         }),
       )
+    })
+  })
+
+  it('auto-selects a matching company_billed_to_id template and clears default notes/terms, then restores on switching back', async () => {
+    renderForm()
+    // User selects Modern first while on Client.
+    await userEvent.click(screen.getByRole('combobox', { name: 'Style' }))
+    await userEvent.click(await screen.findByTitle('Modern'))
+
+    // Switching to Company -> Maids in Pink picks its matching company_billed_to_id template.
+    await userEvent.click(screen.getByText('Company'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
+    await userEvent.type(screen.getByLabelText('Item 1 description'), 'Weekly clean')
+    await userEvent.type(screen.getByLabelText('Item 1 unit price'), '180')
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(saveInvoice).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          billToCompanyId: MAIDS,
+          templateId: 't-mip',
+          notes: null,
+          termsAndConditions: null,
+        }),
+      )
+    })
+  })
+
+  it('restores default notes and terms when switching from Maids in Pink back to Client', async () => {
+    renderForm()
+    await userEvent.click(screen.getByText('Company'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
+    await userEvent.click(await screen.findByTitle('Maids in Pink'))
+    await waitFor(() => {
+      expect(screen.getByLabelText('Notes')).toHaveValue('')
+    })
+
+    await userEvent.click(screen.getByText('Client'))
+    await waitFor(() => {
+      expect(screen.getByLabelText('Notes')).toHaveValue(DEFAULT_INVOICE_NOTES)
+      expect(screen.getByLabelText('Terms and conditions')).toHaveValue(DEFAULT_INVOICE_TERMS)
     })
   })
 })

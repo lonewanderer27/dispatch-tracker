@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(37);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -168,6 +168,50 @@ select is(
   (select max(version) from public.invoice_templates where company_id = 'c0000000-0000-0000-0000-000000000001' and not draft),
   2,
   'the current template is the highest non-draft version, locked or not'
+);
+
+-- company_billed_to_id constraints and uniqueness (T3C-B85).
+select is(
+  (select company_billed_to_id from public.invoice_templates where company_id = 'c0000000-0000-0000-0000-000000000001' and version = 1),
+  null::uuid,
+  'company_billed_to_id is null by default'
+);
+
+select throws_ok(
+  $$insert into public.invoice_templates (company_id, company_billed_to_id, template) values ('c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '<p>Self</p>')$$,
+  '23514',
+  null,
+  'company_billed_to_id cannot equal company_id'
+);
+
+select throws_ok(
+  $$insert into public.invoice_templates (company_id, company_billed_to_id, template) values ('c0000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999', '<p>Missing</p>')$$,
+  '23503',
+  null,
+  'company_billed_to_id must exist in companies'
+);
+
+select lives_ok(
+  $$insert into public.invoice_templates (company_id, company_billed_to_id, template, draft) values ('c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', '<p>Billed Co 2</p>', false)$$,
+  'a company can have a billed-to template alongside its general template of the same variant and version'
+);
+
+select throws_ok(
+  $$insert into public.invoice_templates (company_id, company_billed_to_id, template) values ('c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', '<p>Dup Billed Co 2</p>')$$,
+  '23505',
+  null,
+  'a company cannot have two templates with the same company_billed_to_id, variant and version'
+);
+
+select throws_ok(
+  $$insert into public.invoices (issued_by_company_id, bill_to_company_id, invoice_template_id, invoice_number)
+    select 'c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000003', t.id, 'TC-MISMATCH-01'
+      from public.invoice_templates t
+     where t.company_id = 'c0000000-0000-0000-0000-000000000001'
+       and t.company_billed_to_id = 'c0000000-0000-0000-0000-000000000002'$$,
+  '23514',
+  null,
+  'a billed-company template cannot be used for a different billed company'
 );
 
 select throws_ok(

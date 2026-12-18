@@ -42,6 +42,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
       { description: 'Oven <b>', quantity: 1.5, unit_price: 33.67, amount: 50.5 },
     ],
     assetsUrl: 'http://127.0.0.1:54321/storage/v1/object/public/invoice-assets/abc',
+    hasLogo: true,
     ...overrides,
   }
 }
@@ -75,7 +76,18 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals(view.terms_and_conditions, false)
   assertEquals('paid' in view, false)
   assertEquals(view.voided, false)
+  assertEquals(view.has_logo, true)
   assertEquals((view.lines as unknown[]).length, 2)
+})
+
+Deno.test('renderInvoice shows the logo section only when hasLogo is true', () => {
+  const tpl =
+    '{{#has_logo}}<img src="{{assets_url}}/logo.png" alt="" />{{/has_logo}}{{^has_logo}}[no-logo]{{/has_logo}}'
+  assertStringIncludes(
+    renderInvoice(tpl, input({ hasLogo: true })),
+    '<img src="http:&#x2F;&#x2F;127.0.0.1:54321&#x2F;storage&#x2F;v1&#x2F;object&#x2F;public&#x2F;invoice-assets&#x2F;abc/logo.png" alt="" />',
+  )
+  assertEquals(renderInvoice(tpl, input({ hasLogo: false })), '[no-logo]')
 })
 
 Deno.test('buildView fills the contact placeholders and leaves them empty when not set', () => {
@@ -154,12 +166,15 @@ Deno.test('hasUnescapedPlaceholder finds triple braces and ampersand tags', () =
 
 Deno.test('renderInvoice repeats the line section and escapes values', () => {
   const html = renderInvoice(
-    '<title>{{invoice_number}}</title>{{#lines}}<tr><td>{{description}}</td><td>{{quantity}}</td><td>{{unit_price}}</td><td>{{amount}}</td></tr>{{/lines}}',
+    '<title>{{invoice_number}}</title>{{#lines}}<tr><td>{{position}}</td><td>{{description}}</td><td>{{quantity}}</td><td>{{unit_price}}</td><td>{{amount}}</td></tr>{{/lines}}',
     input(),
   )
   assertStringIncludes(html, '<title>TT-20261201-01</title>')
-  assertStringIncludes(html, '<td>Regular clean</td><td>2</td><td>$100.00</td><td>$200.00</td>')
-  assertStringIncludes(html, '<td>Oven &lt;b&gt;</td><td>1.5</td>')
+  assertStringIncludes(
+    html,
+    '<td>1</td><td>Regular clean</td><td>2</td><td>$100.00</td><td>$200.00</td>',
+  )
+  assertStringIncludes(html, '<td>2</td><td>Oven &lt;b&gt;</td><td>1.5</td>')
   assertEquals(html.includes('{{'), false)
 })
 

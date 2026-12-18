@@ -17,14 +17,14 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('useIssuerTemplates', () => {
-  it("loads the company's styles", async () => {
-    const templates = [{ id: 't1', variant: 'classic', version: 1 }]
+  it("loads the company's styles for the issuer and optional billed company", async () => {
+    const templates = [{ id: 't1', variant: 'classic', version: 1, company_billed_to_id: 'co2' }]
     fetchIssuerTemplates.mockResolvedValue(templates)
-    const { result } = renderHook(() => useIssuerTemplates('co1'), { wrapper })
+    const { result } = renderHook(() => useIssuerTemplates('co1', 'co2'), { wrapper })
     await waitFor(() => {
       expect(result.current.data).toEqual(templates)
     })
-    expect(fetchIssuerTemplates).toHaveBeenCalledWith({}, 'co1')
+    expect(fetchIssuerTemplates).toHaveBeenCalledWith({}, 'co1', 'co2')
   })
 
   it('asks nothing until a company is chosen', () => {

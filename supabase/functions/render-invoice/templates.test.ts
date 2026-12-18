@@ -7,6 +7,10 @@ import { renderInvoice } from './render.ts'
 import type { RenderInput, RenderLine } from './view.ts'
 
 const VARIANTS = ['classic', 'modern', 'two-tone', 'bold-header']
+const OTHER_COMPANIES: Array<[string, string]> = [
+  ['Maids in Pink', 'maids-in-pink'],
+  ['Diamond MIP', 'diamond-mip'],
+]
 const SEEDS = new URL('../../seeds/', import.meta.url)
 const ASSETS = 'https://assets.example.test/invoice-assets/b0000000-0000-0000-0000-000000000001'
 
@@ -51,6 +55,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
     total: 126,
     lines: makeLines(1),
     assetsUrl: ASSETS,
+    hasLogo: true,
     ...overrides,
   }
 }
@@ -99,6 +104,7 @@ for (const variant of VARIANTS) {
       for (const absent of ['Due date', 'Paid', 'Void']) {
         assert(!shown.includes(absent), `"${absent}" is shown`)
       }
+      assertStringIncludes(shown, 'TT-20261201-01')
       assertStringIncludes(shown, 'It was great doing business with you!')
       assertStringIncludes(shown, 'Business No.: 750172363')
       assertStringIncludes(shown, 'License No.: 750172363-RT0001')
@@ -189,6 +195,9 @@ for (const variant of VARIANTS) {
   Deno.test(`${variant}: an unsaved draft is titled "Invoice #"`, async () => {
     const html = renderInvoice(await readPage(variant), input({ invoiceNumber: null }))
     assertStringIncludes(html, '<title>Invoice #</title>')
+    if (variant === 'classic') {
+      assertStringIncludes(text(html), 'Invoice #: Assigned on save')
+    }
   })
 
   Deno.test(`${variant}: values are escaped`, async () => {
@@ -228,14 +237,135 @@ for (const variant of VARIANTS) {
 
 Deno.test('the seed holds every page unchanged', async () => {
   const sql = await Deno.readTextFile(new URL('24_invoice_template_styles.sql', SEEDS))
-  const blocks = new Map(
-    [...sql.matchAll(/\('([a-z-]+)', \$html\$([\s\S]*?)\$html\$\)/g)].map(([, v, html]) => [
-      v,
-      html,
+  const entries = [
+    ...sql.matchAll(
+      /\('[0-9a-f-]+', '([a-z-]+)', (null::uuid|'[0-9a-f-]+'::uuid), \$html\$([\s\S]*?)\$html\$\)/g,
+    ),
+  ].map(([, variant, billedTo, html]) => ({
+    key: `${variant}:${billedTo === 'null::uuid' ? 'default' : billedTo}`,
+    html,
+  }))
+  const expectedFiles: Array<[string, string]> = [
+    ...VARIANTS.map((variant): [string, string] => [
+      `${variant}:default`,
+      `invoice_templates/tidy-team-${variant}.html`,
     ]),
+    [
+      "classic:'b0000000-0000-0000-0000-000000000003'::uuid",
+      'invoice_templates/tidy-team-to-maids-in-pink.html',
+    ],
+  ]
+  assertEquals(
+    entries.map((e) => e.key),
+    expectedFiles.map(([k]) => k),
   )
-  assertEquals([...blocks.keys()], VARIANTS)
-  for (const variant of VARIANTS) {
-    assert(blocks.get(variant) === (await readPage(variant)), `${variant} differs from its file`)
+  for (const [key, relPath] of expectedFiles) {
+    const entry = entries.find((e) => e.key === key)
+    assert(entry?.html === (await Deno.readTextFile(new URL(relPath, SEEDS))), `${relPath} differs`)
   }
 })
+
+Deno.test(
+  'tidy-team-to-maids-in-pink renders with 1, 8, and 40 lines and optional sections',
+  async () => {
+    const page = await Deno.readTextFile(
+      new URL('invoice_templates/tidy-team-to-maids-in-pink.html', SEEDS),
+    )
+    assert(!/paid|stamp/i.test(page), 'the template mentions paid or stamp')
+    assert(!/<script|<link|<iframe|@import|\son[a-z]+=/i.test(page), 'disallowed tag or handler')
+
+    const shortHtml = renderInvoice(
+      page,
+      input({
+        billTo: { name: 'Maids in Pink', address: null, email: null, contactNo: null },
+      }),
+    )
+    assert(!shortHtml.includes('{{') && !shortHtml.includes('}}'), 'a placeholder is left')
+    assertEquals(rowCount(shortHtml), 1)
+    assertStringIncludes(
+      shortHtml,
+      '<p class="inv-number"><strong>Invoice #:</strong> TT-20261201-01</p>',
+    )
+    const shortText = text(shortHtml)
+    assertStringIncludes(shortText, 'Maids in Pink')
+    assertStringIncludes(shortText, 'Payment is due upon receipt.')
+    assertStringIncludes(shortText, 'Please reference invoice TT-20261201-01 with payment.')
+    assertStringIncludes(shortText, 'Thank you for your business!')
+    assertStringIncludes(shortText, 'regular-cleaning partner rate of $30.00')
+
+    const draftHtml = renderInvoice(page, input({ invoiceNumber: null }))
+    assertStringIncludes(
+      draftHtml,
+      '<p class="inv-number"><strong>Invoice #:</strong> Assigned on save</p>',
+    )
+
+    const fullHtml = renderInvoice(page, input(FULL))
+    assertEquals(rowCount(fullHtml), 8)
+    const fullText = text(fullHtml)
+    assertStringIncludes(fullText, 'Gate code 1234.')
+    assertStringIncludes(fullText, 'Payment within 14 days.')
+    assert(
+      !fullText.includes('regular-cleaning partner rate'),
+      'default note shown with custom notes',
+    )
+
+    const voidHtml = renderInvoice(page, input({ lines: makeLines(40), voided: true }))
+    assertEquals(rowCount(voidHtml), 40)
+    assertMatch(voidHtml, /<p class="void">Void<\/p>/)
+    assert(!text(voidHtml).includes('Payment is due upon receipt'), 'void invoice shows terms')
+  },
+)
+
+for (const variant of VARIANTS) {
+  Deno.test(`${variant}: omits the logo image when hasLogo is false`, async () => {
+    const page = await readPage(variant)
+    assertStringIncludes(renderInvoice(page, input({ hasLogo: true })), '<img class="logo"')
+    const withoutLogo = renderInvoice(page, input({ hasLogo: false }))
+    assert(!withoutLogo.includes('<img'), 'an img element is left when the company has no logo')
+    assert(!withoutLogo.includes('{{') && !withoutLogo.includes('}}'), 'a placeholder is left')
+    assertStringIncludes(text(withoutLogo), 'The Tidy Team')
+  })
+}
+
+for (const [companyName, slug] of OTHER_COMPANIES) {
+  Deno.test(
+    `${slug}: shows the logo only when hasLogo is true and keeps seed 21 in sync`,
+    async () => {
+      const page = await Deno.readTextFile(new URL(`invoice_templates/${slug}.html`, SEEDS))
+      const withLogo = renderInvoice(
+        page,
+        input({ issuer: { ...input().issuer, name: companyName }, hasLogo: true }),
+      )
+      assert(!withLogo.includes('{{') && !withLogo.includes('}}'), 'a placeholder is left')
+      assertStringIncludes(withLogo, '<img class="logo"')
+      assertStringIncludes(text(withLogo), companyName)
+
+      const withoutLogo = renderInvoice(
+        page,
+        input({ issuer: { ...input().issuer, name: companyName }, hasLogo: false }),
+      )
+      assert(!withoutLogo.includes('{{') && !withoutLogo.includes('}}'), 'a placeholder is left')
+      assert(!withoutLogo.includes('<img'), 'an img element is left when the company has no logo')
+      assertStringIncludes(text(withoutLogo), companyName)
+      if (slug === 'diamond-mip') {
+        assert(!withLogo.includes('&#9670;'), 'diamond fallback shows alongside the logo')
+        assertStringIncludes(withoutLogo, '&#9670;')
+      }
+
+      for (const [, url] of page.matchAll(/\s(?:src|href)="([^"]*)"/g)) {
+        assert(
+          /^(\{\{assets_url\}\}\/|mailto:\{\{invoice_email\}\}$)/.test(url),
+          `${url} leaves the folder`,
+        )
+      }
+
+      const sql = await Deno.readTextFile(new URL('21_invoice_templates.sql', SEEDS))
+      const blocks = new Map(
+        [...sql.matchAll(/\('[0-9a-f-]+', '([^']+)', \$html\$([\s\S]*?)\$html\$\)/g)].map(
+          ([, name, html]) => [name, html],
+        ),
+      )
+      assert(blocks.get(companyName) === page, `${slug} differs from 21_invoice_templates.sql`)
+    },
+  )
+}

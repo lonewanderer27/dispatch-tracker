@@ -160,15 +160,24 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // Local seed files for the invoice-assets bucket (0055_invoice_templates.sql, 0018). Paths are
+    // relative to supabase/, so each <company uuid>/ folder under supabase/seeds/invoice_assets/ is
+    // uploaded to invoice-assets/<company uuid>/ on `supabase start` and `supabase db reset --yes`.
+    "buckets": {
+      "invoice-assets": {
+        "public": true,
+        "file_size_limit": "5MiB",
+        "allowed_mime_types": [
+          "image/png",
+          "image/jpeg",
+          "image/webp",
+          "image/gif",
+          "font/woff2",
+          "font/woff"
+        ],
+        "objects_path": "./seeds/invoice_assets"
+      }
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {
