@@ -104,6 +104,7 @@ for (const variant of VARIANTS) {
       for (const absent of ['Due date', 'Paid', 'Void']) {
         assert(!shown.includes(absent), `"${absent}" is shown`)
       }
+      assertStringIncludes(shown, 'TT-20261201-01')
       assertStringIncludes(shown, 'It was great doing business with you!')
       assertStringIncludes(shown, 'Business No.: 750172363')
       assertStringIncludes(shown, 'License No.: 750172363-RT0001')
@@ -194,6 +195,9 @@ for (const variant of VARIANTS) {
   Deno.test(`${variant}: an unsaved draft is titled "Invoice #"`, async () => {
     const html = renderInvoice(await readPage(variant), input({ invoiceNumber: null }))
     assertStringIncludes(html, '<title>Invoice #</title>')
+    if (variant === 'classic') {
+      assertStringIncludes(text(html), 'Invoice #: Assigned on save')
+    }
   })
 
   Deno.test(`${variant}: values are escaped`, async () => {
@@ -278,12 +282,22 @@ Deno.test(
     )
     assert(!shortHtml.includes('{{') && !shortHtml.includes('}}'), 'a placeholder is left')
     assertEquals(rowCount(shortHtml), 1)
+    assertStringIncludes(
+      shortHtml,
+      '<p class="inv-number"><strong>Invoice #:</strong> TT-20261201-01</p>',
+    )
     const shortText = text(shortHtml)
     assertStringIncludes(shortText, 'Maids in Pink')
     assertStringIncludes(shortText, 'Payment is due upon receipt.')
     assertStringIncludes(shortText, 'Please reference invoice TT-20261201-01 with payment.')
     assertStringIncludes(shortText, 'Thank you for your business!')
     assertStringIncludes(shortText, 'regular-cleaning partner rate of $30.00')
+
+    const draftHtml = renderInvoice(page, input({ invoiceNumber: null }))
+    assertStringIncludes(
+      draftHtml,
+      '<p class="inv-number"><strong>Invoice #:</strong> Assigned on save</p>',
+    )
 
     const fullHtml = renderInvoice(page, input(FULL))
     assertEquals(rowCount(fullHtml), 8)
