@@ -79,12 +79,32 @@ function fakeDb(
   return () =>
     ({
       from(table: string) {
+        const eqFilters: Record<string, unknown> = {}
+        const isFilters: Record<string, unknown> = {}
         const chain: any = {
           select: () => chain,
-          eq: () => chain,
+          eq: (col: string, val: unknown) => {
+            eqFilters[col] = val
+            return chain
+          },
+          is: (col: string, val: unknown) => {
+            isFilters[col] = val
+            return chain
+          },
           order: () => chain,
           limit: () => chain,
-          maybeSingle: async () => ({ data: tables[table] ?? null, error: null }),
+          maybeSingle: async () => {
+            const entry = tables[table] ?? null
+            if (!Array.isArray(entry)) return { data: entry, error: null }
+            const match = entry.find((row) => {
+              const record = row as Record<string, unknown>
+              return (
+                Object.entries(eqFilters).every(([col, val]) => record[col] === val) &&
+                Object.entries(isFilters).every(([col, val]) => record[col] === val)
+              )
+            })
+            return { data: match ?? null, error: null }
+          },
         }
         return chain
       },
@@ -463,3 +483,64 @@ Deno.test('has_logo is true only when logo.png exists in the issuer folder', asy
   assertEquals(onStorageError.status, 200)
   assertEquals((await onStorageError.json()).html, 'NONE')
 })
+
+Deno.test(
+  'a draft prefers the matching company_billed_to_id template over the default',
+  async () => {
+    const MIP = '00000000-0000-0000-0000-0000000000b1'
+    const OTHER = '00000000-0000-0000-0000-0000000000b2'
+    const db = fakeDb(
+      {
+        invoice_templates: [
+          {
+            company_id: ISSUER,
+            company_billed_to_id: null,
+            variant: 'classic',
+            draft: false,
+            template: 'DEFAULT:{{billing_name}}',
+          },
+          {
+            company_id: ISSUER,
+            company_billed_to_id: MIP,
+            variant: 'classic',
+            draft: false,
+            template: 'MIP:{{billing_name}}',
+          },
+        ],
+        company_billing_details: { invoice_email: 'b@t.test' },
+        companies: { name: 'Maids in Pink', contact_no: null },
+      },
+      { gst_percent: 5, subtotal: 0, gst_amount: 0, total: 0, lines: [] },
+    )
+
+    const matched = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: null,
+          bill_to_company_id: MIP,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          lines: [],
+        },
+      }),
+      db,
+    )
+    assertEquals((await matched.json()).html, 'MIP:Maids in Pink')
+
+    const fallback = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: null,
+          bill_to_company_id: OTHER,
+          variant: 'classic',
+          invoice_date: '2026-12-01',
+          lines: [],
+        },
+      }),
+      db,
+    )
+    assertEquals((await fallback.json()).html, 'DEFAULT:Maids in Pink')
+  },
+)
