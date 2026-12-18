@@ -5,11 +5,12 @@
 -- supabase/seeds/invoice_templates/. The Tidy Team page below is only the starting value of its classic
 -- row: 24_invoice_template_styles.sql replaces it with invoice_templates/tidy-team-classic.html.
 -- The Maids in Pink and Diamond MIP pages are invented for local development (not Finance-approved).
+-- Fixed ids keep open browser tabs and seeded invoices valid across `supabase db reset`.
 -- Safe to run more than once.
-insert into public.invoice_templates as t (company_id, template, draft, version)
-select c.id, v.template, false, 1
+insert into public.invoice_templates as t (id, company_id, template, draft, version)
+select v.id::uuid, c.id, v.template, false, 1
 from (values
-  ('The Tidy Team', $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000001', 'The Tidy Team', $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -286,7 +287,7 @@ from (values
   </body>
 </html>
 $html$),
-  ('Maids in Pink', $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000006', 'Maids in Pink', $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -529,7 +530,7 @@ $html$),
   </body>
 </html>
 $html$),
-  ('Diamond MIP', $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000007', 'Diamond MIP', $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -805,7 +806,7 @@ $html$),
   </body>
 </html>
 $html$)
-) as v (company_name, template)
+) as v (id, company_name, template)
 join public.companies c on c.name = v.company_name
 on conflict (company_id, company_billed_to_id, variant, version) do update
   set template = excluded.template

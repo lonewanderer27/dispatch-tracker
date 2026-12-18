@@ -235,7 +235,7 @@ Deno.test('the seed holds every page unchanged', async () => {
   const sql = await Deno.readTextFile(new URL('24_invoice_template_styles.sql', SEEDS))
   const entries = [
     ...sql.matchAll(
-      /\('([a-z-]+)', (null::uuid|'[0-9a-f-]+'::uuid), \$html\$([\s\S]*?)\$html\$\)/g,
+      /\('[0-9a-f-]+', '([a-z-]+)', (null::uuid|'[0-9a-f-]+'::uuid), \$html\$([\s\S]*?)\$html\$\)/g,
     ),
   ].map(([, variant, billedTo, html]) => ({
     key: `${variant}:${billedTo === 'null::uuid' ? 'default' : billedTo}`,
@@ -347,10 +347,9 @@ for (const [companyName, slug] of OTHER_COMPANIES) {
 
       const sql = await Deno.readTextFile(new URL('21_invoice_templates.sql', SEEDS))
       const blocks = new Map(
-        [...sql.matchAll(/\('([^']+)', \$html\$([\s\S]*?)\$html\$\)/g)].map(([, name, html]) => [
-          name,
-          html,
-        ]),
+        [...sql.matchAll(/\('[0-9a-f-]+', '([^']+)', \$html\$([\s\S]*?)\$html\$\)/g)].map(
+          ([, name, html]) => [name, html],
+        ),
       )
       assert(blocks.get(companyName) === page, `${slug} differs from 21_invoice_templates.sql`)
     },

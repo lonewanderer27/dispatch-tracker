@@ -6,11 +6,12 @@
 -- supabase/seeds/invoice_templates/*.html, which is the file to edit; the Deno test
 -- supabase/functions/render-invoice/templates.test.ts fails when a copy here differs from its file.
 -- Runs after 21_invoice_templates.sql and 23_invoices.sql. A locked row is left as it is.
+-- Fixed ids keep open browser tabs and seeded invoices valid across `supabase db reset`.
 -- Safe to run more than once.
-insert into public.invoice_templates as t (company_id, company_billed_to_id, variant, version, draft, template)
-select 'b0000000-0000-0000-0000-000000000001', v.company_billed_to_id, v.variant, 1, false, v.template
+insert into public.invoice_templates as t (id, company_id, company_billed_to_id, variant, version, draft, template)
+select v.id::uuid, 'b0000000-0000-0000-0000-000000000001', v.company_billed_to_id, v.variant, 1, false, v.template
 from (values
-  ('classic', null::uuid, $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000001', 'classic', null::uuid, $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -499,7 +500,7 @@ from (values
   </body>
 </html>
 $html$),
-  ('modern', null::uuid, $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000002', 'modern', null::uuid, $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -1009,7 +1010,7 @@ $html$),
   </body>
 </html>
 $html$),
-  ('two-tone', null::uuid, $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000003', 'two-tone', null::uuid, $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -1509,7 +1510,7 @@ $html$),
   </body>
 </html>
 $html$),
-  ('bold-header', null::uuid, $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000004', 'bold-header', null::uuid, $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -2042,7 +2043,7 @@ $html$),
   </body>
 </html>
 $html$),
-  ('classic', 'b0000000-0000-0000-0000-000000000003'::uuid, $html$<!doctype html>
+  ('21000000-0000-0000-0000-000000000005', 'classic', 'b0000000-0000-0000-0000-000000000003'::uuid, $html$<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -2498,7 +2499,7 @@ $html$),
   </body>
 </html>
 $html$)
-) as v (variant, company_billed_to_id, template)
+) as v (id, variant, company_billed_to_id, template)
 on conflict (company_id, company_billed_to_id, variant, version) do update
   set template = excluded.template
   where not t.locked and t.template is distinct from excluded.template;
