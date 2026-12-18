@@ -6,11 +6,10 @@
     <base href="{{assets_url}}/" />
     <title>{{invoice_title}}</title>
     <style>
-      /* The Tidy Team invoice, Classic style (T3C-F79). One standalone page: Mustache placeholders,
-         no scripts, no external files except the company asset folder (the base element below points at
-         it, so the font and the logo load from there). Colours are the brand tokens of
-         docs/architecture/0010-Branding.md. A missing font falls back to system fonts and a missing logo
-         leaves the company name. */
+      /* The Tidy Team invoice, Classic default style (T3C-S86). Matches the TTC client invoice
+         layout: crest logo and issuer block top-left, INVOICE title and number top-right, Bill To
+         and dates row, solid black line-item header bar, clean totals, stacked Notes and Terms and
+         Conditions. No scripts; font and logo load from {{assets_url}}. */
 
       @font-face {
         font-family: Figtree;
@@ -20,17 +19,13 @@
       }
 
       :root {
-        --accent: #b61f47;
-        --accent-dark: #79112d;
-        --tint: #f8e9ed;
-        --text: #3e2318;
-        --muted: #6b402f;
-        --rule: #e6d9d3;
-        --rule-strong: #cdb9b0;
+        --ink: #111111;
+        --muted: #555555;
+        --rule: #dcdcdc;
         --ground: #f7f7f7;
         --void: #b3260b;
         --pad: 16mm;
-        --gap: 8mm;
+        --gap: 7mm;
         --font: Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
       }
 
@@ -47,53 +42,105 @@
       body {
         margin: 0;
         background: var(--ground);
-        color: var(--text);
+        color: var(--ink);
         font-family: var(--font);
         font-size: 10pt;
-        line-height: 1.5;
+        line-height: 1.45;
       }
 
       p,
       h1,
-      h2,
-      dl,
-      dd {
+      h2 {
         margin: 0;
       }
 
-      a {
-        color: var(--accent);
-      }
-
-      /* The sheet: an A4 page on screen, the whole printable width in print. */
       .sheet {
         position: relative;
         width: 210mm;
         max-width: 100%;
         min-height: 297mm;
         margin: 24px auto;
+        padding: var(--pad);
         background: #fff;
-        box-shadow: 0 1px 4px rgba(62, 35, 24, 0.18);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+      }
+
+      .head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--gap);
+      }
+
+      .issuer-block {
+        max-width: 58%;
       }
 
       .logo {
         display: block;
-        max-width: 60mm;
-        max-height: 22mm;
+        max-width: 54mm;
+        max-height: 44mm;
       }
 
-      .label {
+      .sender {
+        color: var(--ink);
+        font-size: 10.5pt;
+        font-weight: 700;
+      }
+
+      .logo + .sender {
+        margin-top: 3mm;
+      }
+
+      .issuer-block p:not(.sender) {
         color: var(--muted);
-        font-size: 7.5pt;
-        font-weight: 600;
-        letter-spacing: 0.08em;
+        overflow-wrap: anywhere;
+      }
+
+      .title {
+        text-align: right;
+      }
+
+      .title h1 {
+        font-size: 28pt;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        line-height: 1.05;
         text-transform: uppercase;
       }
 
-      .name {
-        margin-top: 1mm;
-        font-size: 11pt;
-        font-weight: 600;
+      .inv-number {
+        margin-top: 1.5mm;
+        font-size: 10pt;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .inv-number strong {
+        font-weight: 700;
+      }
+
+      .details-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--gap);
+        margin-top: 9mm;
+      }
+
+      .party {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .party .label {
+        color: var(--muted);
+        font-size: 9.5pt;
+      }
+
+      .party .name {
+        margin-top: 0.5mm;
+        font-size: 12pt;
+        font-weight: 500;
       }
 
       .party p:not(.label):not(.name) {
@@ -101,24 +148,28 @@
         overflow-wrap: anywhere;
       }
 
+      .meta {
+        text-align: right;
+      }
+
       .meta p {
         display: flex;
-        gap: 3mm;
+        justify-content: flex-end;
+        gap: 4mm;
       }
 
       .meta span:first-child {
         color: var(--muted);
-        font-weight: 500;
       }
 
       .meta span:last-child {
+        min-width: 30mm;
         font-variant-numeric: tabular-nums;
       }
 
-      /* Invoice lines. The header row repeats on every printed page; a row never splits. */
       .lines {
         width: 100%;
-        margin-top: var(--gap);
+        margin-top: 6mm;
         border-collapse: collapse;
         table-layout: fixed;
       }
@@ -132,55 +183,57 @@
       }
 
       .lines th {
-        padding: 0 0 2mm;
-        color: var(--accent);
-        font-size: 7.5pt;
-        font-weight: 600;
-        letter-spacing: 0.08em;
+        padding: 2.2mm 2.5mm;
+        background: var(--ink);
+        color: #fff;
+        font-size: 9.5pt;
+        font-weight: 500;
         text-align: left;
-        text-transform: uppercase;
       }
 
       .lines td {
-        padding: 2.2mm 0;
+        padding: 3mm 2.5mm;
         border-bottom: 1px solid var(--rule);
         vertical-align: top;
       }
 
+      .lines tbody tr:last-child td {
+        border-bottom: 1.5px solid var(--ink);
+      }
+
+      .lines th.idx,
+      .lines td.idx {
+        width: 8%;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+
       .lines .desc {
-        padding-right: 4mm;
         overflow-wrap: anywhere;
         white-space: pre-line;
       }
 
       .lines .num {
-        width: 16%;
-        padding-left: 2mm;
+        width: 15%;
         text-align: right;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
 
-      .lines th.qty {
+      .lines th.qty,
+      .lines td.qty {
         width: 10%;
       }
 
-      .lines td.amount {
-        font-weight: 600;
-      }
-
-      /* Totals on the right. Never split across pages. */
       .summary {
         display: flex;
-        align-items: flex-start;
         justify-content: flex-end;
-        gap: var(--gap);
-        margin-top: var(--gap);
+        margin-top: 4mm;
         break-inside: avoid;
       }
 
-      .summary > div:last-child {
-        width: 50%;
+      .summary > div {
+        width: 44%;
       }
 
       .totals {
@@ -191,9 +244,12 @@
 
       .totals th,
       .totals td {
-        padding: 1mm 0;
-        color: var(--muted);
+        padding: 1.5mm 2.5mm;
         font-weight: 400;
+      }
+
+      .totals th {
+        color: var(--muted);
         text-align: left;
       }
 
@@ -205,48 +261,37 @@
       .totals .grand th,
       .totals .grand td {
         padding-top: 2.5mm;
-        color: var(--text);
-        font-weight: 600;
-      }
-
-      .totals .grand td {
-        font-size: 14pt;
+        color: var(--ink);
+        font-size: 11pt;
         font-weight: 700;
       }
 
-      /* Notes and terms and conditions. Each block brings its own top margin, so none leaves a gap. */
       .extras {
-        display: flex;
-        gap: var(--gap);
+        margin-top: 10mm;
+      }
+
+      .extras > div + div {
+        margin-top: 6mm;
       }
 
       .extras > div {
-        flex: 1 1 0;
-        min-width: 0;
-        margin-top: var(--gap);
         break-inside: avoid;
       }
 
-      .extras p:last-child {
-        margin-top: 1mm;
-        overflow-wrap: anywhere;
+      .extras .label {
+        color: var(--muted);
+        font-size: 10pt;
+        font-weight: 500;
       }
 
       .extras .text {
+        margin-top: 1.5mm;
+        color: var(--ink);
+        font-size: 9.5pt;
         white-space: pre-line;
+        overflow-wrap: anywhere;
       }
 
-      .foot {
-        margin-top: var(--gap);
-        padding-top: 4mm;
-        border-top: 1px solid var(--rule);
-        color: var(--muted);
-        font-size: 9pt;
-        text-align: center;
-        break-inside: avoid;
-      }
-
-      /* A void invoice carries a large mark on every printed page. */
       .void {
         position: fixed;
         top: 45%;
@@ -264,84 +309,12 @@
         text-transform: uppercase;
         transform: translate(-50%, -50%) rotate(-24deg);
       }
-      .sheet {
-        padding: var(--pad);
-      }
 
-      .head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: var(--gap);
-      }
-
-      .sender {
-        color: var(--accent);
-        font-size: 13pt;
-        font-weight: 600;
-      }
-
-      .logo + .sender {
-        margin-top: 2mm;
-      }
-
-      .title {
-        text-align: right;
-      }
-
-      .title h1 {
-        font-size: 22pt;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        line-height: 1.1;
-        text-transform: uppercase;
-      }
-
-      .title p {
-        margin-top: 1mm;
-        color: var(--muted);
-      }
-
-      .parties {
-        display: flex;
-        justify-content: space-between;
-        gap: var(--gap);
-        margin-top: var(--gap);
-      }
-
-      .party {
-        flex: 1 1 0;
-        min-width: 0;
-      }
-
-      .party-right {
-        text-align: right;
-      }
-
-      .meta {
-        margin-top: var(--gap);
-      }
-
-      .lines th {
-        border-bottom: 2px solid var(--rule-strong);
-      }
-
-      .totals .grand th,
-      .totals .grand td {
-        border-top: 2px solid var(--accent);
-      }
-
-      @media print {
-        .sheet {
-          padding: var(--pad) var(--pad) 0;
-        }
-      }
       @page {
         size: A4;
         margin: 14mm 0;
       }
 
-      /* The first page has no top margin, so a band at the top of the sheet reaches the paper edge. */
       @page :first {
         margin-top: 0;
       }
@@ -356,6 +329,7 @@
           max-width: none;
           min-height: 0;
           margin: 0;
+          padding: var(--pad) var(--pad) 0;
           box-shadow: none;
         }
       }
@@ -371,13 +345,26 @@
           margin: 0;
         }
 
-        .parties,
-        .extras,
-        .summary {
+        .head,
+        .details-row {
           flex-direction: column;
+          align-items: flex-start;
         }
 
-        .summary > div:last-child {
+        .issuer-block {
+          max-width: 100%;
+        }
+
+        .title,
+        .meta {
+          text-align: left;
+        }
+
+        .meta p {
+          justify-content: flex-start;
+        }
+
+        .summary > div {
           width: 100%;
         }
       }
@@ -386,21 +373,11 @@
   <body>
     <main class="sheet">
       <header class="head">
-        <div>
+        <div class="issuer-block">
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
           <p class="sender">{{company_name}}</p>
-        </div>
-        <div class="title">
-          <h1>Invoice</h1>
-        </div>
-      </header>
-
-      <section class="parties">
-        <div class="party">
-          <p class="label">From</p>
-          <p class="name">{{company_name}}</p>
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -409,8 +386,17 @@
           <p>{{company_contact_no}}</p>
           {{/company_contact_no}}
         </div>
-        <div class="party party-right">
-          <p class="label">Bill to</p>
+        <div class="title">
+          <h1>Invoice</h1>
+          {{#invoice_number}}
+          <p class="inv-number"><strong>Invoice#</strong> {{invoice_number}}</p>
+          {{/invoice_number}}
+        </div>
+      </header>
+
+      <section class="details-row">
+        <div class="party">
+          <p class="label">Bill To:</p>
           <p class="name">{{billing_name}}</p>
           {{#billing_address}}
           <p>{{billing_address}}</p>
@@ -420,20 +406,19 @@
           <p>{{billing_contact_no}}</p>
           {{/billing_contact_no}}
         </div>
-      </section>
-
-      <section class="meta">
-        <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
-        <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
-        {{#due_date}}
-        <p><span>Due date:</span> <span>{{due_date}}</span></p>
-        {{/due_date}}
+        <div class="meta">
+          <p><span>Invoice Date:</span> <span>{{date_today}}</span></p>
+          {{#due_date}}
+          <p><span>Due date:</span> <span>{{due_date}}</span></p>
+          {{/due_date}}
+        </div>
       </section>
 
       <table class="lines">
         <thead>
           <tr>
-            <th class="desc" scope="col">Description</th>
+            <th class="idx" scope="col">#</th>
+            <th class="desc" scope="col">Item Description</th>
             <th class="num qty" scope="col">Qty</th>
             <th class="num" scope="col">Rate</th>
             <th class="num" scope="col">Amount</th>
@@ -442,10 +427,11 @@
         <tbody>
           {{#lines}}
           <tr>
+            <td class="idx">{{position}}</td>
             <td class="desc">{{description}}</td>
-            <td class="num">{{quantity}}</td>
+            <td class="num qty">{{quantity}}</td>
             <td class="num">{{unit_price}}</td>
-            <td class="num amount">{{amount}}</td>
+            <td class="num">{{amount}}</td>
           </tr>
           {{/lines}}
         </tbody>
@@ -456,7 +442,7 @@
           <table class="totals">
             <tbody>
               <tr>
-                <th scope="row">Subtotal</th>
+                <th scope="row">Sub Total</th>
                 <td>{{subtotal}}</td>
               </tr>
               <tr>
@@ -464,7 +450,7 @@
                 <td>{{gst_amount}}</td>
               </tr>
               <tr class="grand">
-                <th scope="row">Total (CAD)</th>
+                <th scope="row">TOTAL</th>
                 <td>{{total_due}}</td>
               </tr>
             </tbody>
@@ -493,10 +479,6 @@
         </div>
         {{/voided}}
       </section>
-
-      <footer class="foot">
-        <p>Thank you for choosing {{company_name}}.</p>
-      </footer>
 
       {{#voided}}
       <p class="void">Void</p>

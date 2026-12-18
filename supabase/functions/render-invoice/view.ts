@@ -94,7 +94,8 @@ export function formatAddress(address: Address | null): string {
 // the templates of the other companies still use. Money and dates are already formatted. A section
 // ({{#notes}}) is false when there is nothing to show.
 export function buildView(input: RenderInput): Record<string, unknown> {
-  const lines = input.lines.map((line) => ({
+  const lines = input.lines.map((line, index) => ({
+    position: String(index + 1),
     description: line.description,
     quantity: formatQuantity(line.quantity),
     unit_price: formatMoney(line.unit_price),

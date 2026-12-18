@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="{{assets_url}}/" />
+    <title>{{invoice_title}}</title>
+    <style>
+      /* The Tidy Team -> Maids in Pink invoice template (T3C-S86). Matches the MIP partner
+         invoice layout: coral-pink wordmark and tagline top-left, bold INVOICE top-right, two-column
+         Billed To and From blocks, pink-header black-bordered line table, pink TOTAL DUE bar,
+         PAYMENT TERMS with invoice reference, and partner-rate notes. */
+
+      @font-face {
+        font-family: Figtree;
+        src: url('Figtree-Variable.woff2') format('woff2');
+        font-weight: 300 900;
+        font-display: swap;
+      }
+
+      :root {
+        --pink: #ed4b73;
+        --ink: #222222;
+        --border: #111111;
+        --muted: #4a4a4a;
+        --ground: #f7f7f7;
+        --void: #b3260b;
+        --pad: 16mm;
+        --gap: 7mm;
+        --font: Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 10pt;
+        line-height: 1.45;
+      }
+
+      p,
+      h1,
+      h2 {
+        margin: 0;
+      }
+
+      .sheet {
+        position: relative;
+        width: 210mm;
+        max-width: 100%;
+        min-height: 297mm;
+        margin: 24px auto;
+        padding: var(--pad);
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+      }
+
+      .head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--gap);
+      }
+
+      .brand-name {
+        color: var(--pink);
+        font-size: 14.5pt;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.25;
+        text-transform: uppercase;
+      }
+
+      .tagline {
+        margin-top: 1mm;
+        color: var(--muted);
+        font-size: 9pt;
+      }
+
+      .doc-title {
+        color: #2b2b2b;
+        font-size: 34pt;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .parties {
+        display: flex;
+        justify-content: space-between;
+        gap: 10mm;
+        margin-top: var(--gap);
+      }
+
+      .party {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .pink-label {
+        color: var(--pink);
+        font-size: 10pt;
+        font-weight: 500;
+      }
+
+      .bill-name {
+        margin-top: 1.5mm;
+        font-size: 16pt;
+        font-weight: 700;
+      }
+
+      .from-name {
+        margin-top: 1.5mm;
+        font-size: 11pt;
+        font-weight: 700;
+      }
+
+      .party p:not(.pink-label):not(.bill-name):not(.from-name) {
+        color: var(--muted);
+        font-size: 9.5pt;
+        overflow-wrap: anywhere;
+      }
+
+      .meta {
+        margin-top: 2mm;
+      }
+
+      .meta p {
+        color: var(--muted);
+        font-size: 9.5pt;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lines {
+        width: 100%;
+        margin-top: 6mm;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .lines thead {
+        display: table-header-group;
+      }
+
+      .lines tr {
+        break-inside: avoid;
+      }
+
+      .lines th {
+        padding: 2.5mm 3mm;
+        border: 1px solid var(--border);
+        background: var(--pink);
+        color: var(--border);
+        font-size: 9.5pt;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .lines td {
+        padding: 2.5mm 3mm;
+        border: 1px solid var(--border);
+        vertical-align: middle;
+      }
+
+      .lines .desc {
+        text-align: left;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+      }
+
+      .lines .num {
+        width: 15%;
+        text-align: center;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lines th.qty,
+      .lines td.qty {
+        width: 11%;
+      }
+
+      .summary {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 6mm;
+        break-inside: avoid;
+      }
+
+      .summary > div {
+        width: 48%;
+      }
+
+      .totals {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .totals th,
+      .totals td {
+        padding: 1.5mm 3mm;
+        font-weight: 400;
+      }
+
+      .totals th {
+        color: var(--ink);
+        text-align: left;
+      }
+
+      .totals td {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .totals .grand th,
+      .totals .grand td {
+        padding: 2mm 3mm;
+        background: var(--pink);
+        color: #fff;
+        font-size: 11.5pt;
+        font-weight: 700;
+      }
+
+      .extras {
+        margin-top: 9mm;
+      }
+
+      .extras > div + div {
+        margin-top: 6mm;
+      }
+
+      .extras > div {
+        break-inside: avoid;
+      }
+
+      .terms-heading {
+        color: var(--pink);
+        font-size: 10pt;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .thanks-heading {
+        color: var(--pink);
+        font-size: 13pt;
+        font-weight: 700;
+      }
+
+      .extras .text {
+        margin-top: 1.5mm;
+        font-size: 10pt;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+
+      .notes-body {
+        font-weight: 700;
+      }
+
+      .void {
+        position: fixed;
+        top: 45%;
+        left: 50%;
+        z-index: 1;
+        padding: 2mm 10mm;
+        border: 2mm solid var(--void);
+        border-radius: 4mm;
+        color: var(--void);
+        font-size: 72pt;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        opacity: 0.25;
+        pointer-events: none;
+        text-transform: uppercase;
+        transform: translate(-50%, -50%) rotate(-24deg);
+      }
+
+      @page {
+        size: A4;
+        margin: 14mm 0;
+      }
+
+      @page :first {
+        margin-top: 0;
+      }
+
+      @media print {
+        body {
+          background: #fff;
+        }
+
+        .sheet {
+          width: auto;
+          max-width: none;
+          min-height: 0;
+          margin: 0;
+          padding: var(--pad) var(--pad) 0;
+          box-shadow: none;
+        }
+      }
+
+      @media (max-width: 600px) {
+        :root {
+          --pad: 6mm;
+          --gap: 6mm;
+        }
+
+        .sheet {
+          min-height: 0;
+          margin: 0;
+        }
+
+        .head,
+        .parties {
+          flex-direction: column;
+        }
+
+        .summary > div {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <header class="head">
+        <div>
+          <p class="brand-name">{{company_name}}</p>
+          <p class="tagline">Professional &bull; Reliable &bull; Insured</p>
+        </div>
+        <h1 class="doc-title">Invoice</h1>
+      </header>
+
+      <section class="parties">
+        <div class="party">
+          <p class="pink-label">Billed To :</p>
+          <p class="bill-name">{{billing_name}}</p>
+          {{#billing_address}}
+          <p>{{billing_address}}</p>
+          {{/billing_address}} {{#billing_email}}
+          <p>{{billing_email}}</p>
+          {{/billing_email}} {{#billing_contact_no}}
+          <p>{{billing_contact_no}}</p>
+          {{/billing_contact_no}}
+        </div>
+        <div class="party">
+          <p class="pink-label">From :</p>
+          <p class="from-name">{{company_name}}</p>
+          {{#company_address}}
+          <p>{{company_address}}</p>
+          {{/company_address}} {{#company_contact_no}}
+          <p>{{company_contact_no}}</p>
+          {{/company_contact_no}} {{#invoice_email}}
+          <p>{{invoice_email}}</p>
+          {{/invoice_email}}
+          <div class="meta">
+            {{#invoice_number}}
+            <p><span>Invoice #:</span> <span>{{invoice_number}}</span></p>
+            {{/invoice_number}}
+            <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
+            {{#due_date}}
+            <p><span>Due date:</span> <span>{{due_date}}</span></p>
+            {{/due_date}}
+          </div>
+        </div>
+      </section>
+
+      <table class="lines">
+        <thead>
+          <tr>
+            <th class="desc" scope="col">Description</th>
+            <th class="num qty" scope="col">Qty</th>
+            <th class="num" scope="col">Rate</th>
+            <th class="num" scope="col">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#lines}}
+          <tr>
+            <td class="desc">{{description}}</td>
+            <td class="num qty">{{quantity}}</td>
+            <td class="num">{{unit_price}}</td>
+            <td class="num">{{amount}}</td>
+          </tr>
+          {{/lines}}
+        </tbody>
+      </table>
+
+      <section class="summary">
+        <div>
+          <table class="totals">
+            <tbody>
+              <tr>
+                <th scope="row">Subtotal</th>
+                <td>{{subtotal}}</td>
+              </tr>
+              <tr>
+                <th scope="row">GST {{gst_percent}}%</th>
+                <td>{{gst_amount}}</td>
+              </tr>
+              <tr class="grand">
+                <th scope="row">TOTAL DUE</th>
+                <td>{{total_due}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="extras">
+        {{^voided}}
+        <div class="terms_and_conditions">
+          <p class="terms-heading">Payment Terms</p>
+          {{#terms_and_conditions}}
+          <p class="text">{{terms_and_conditions}}</p>
+          {{/terms_and_conditions}} {{^terms_and_conditions}}
+          <p class="text">
+            Payment is due upon receipt.{{#invoice_number}} Please reference invoice
+            <strong>{{invoice_number}}</strong> with payment.{{/invoice_number}}
+          </p>
+          {{/terms_and_conditions}}
+        </div>
+        {{/voided}}
+        <div>
+          <p class="thanks-heading">Thank you for your business!</p>
+          {{#notes}}
+          <p class="text notes-body">{{notes}}</p>
+          {{/notes}} {{^notes}}
+          <p class="text notes-body">
+            This invoice reflects the regular-cleaning partner rate of $30.00 and move-in / move-out
+            cleaning partner rate of $32.00 per manpower hour. GST has been added.
+          </p>
+          {{/notes}}
+        </div>
+      </section>
+
+      {{#voided}}
+      <p class="void">Void</p>
+      {{/voided}}
+    </main>
+  </body>
+</html>
