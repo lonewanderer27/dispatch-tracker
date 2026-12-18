@@ -40,9 +40,26 @@ class HttpError extends Error {
 // deno-lint-ignore no-explicit-any
 type Db = SupabaseClient<any, 'public', any>
 
+const LOGO_FILE = 'logo.png'
+
 export function assetsBaseUrl(companyId: string): string {
-  const base = Deno.env.get('ASSETS_PUBLIC_URL') ?? Deno.env.get('SUPABASE_URL') ?? ''
-  return `${base.replace(/\/$/, '')}/storage/v1/object/public/invoice-assets/${companyId}`
+  const configured = Deno.env.get('ASSETS_PUBLIC_URL')?.trim()
+  const raw =
+    configured && configured.length > 0 ? configured : (Deno.env.get('SUPABASE_URL') ?? '')
+  // Inside the local edge-runtime container SUPABASE_URL is http://kong:8000, which the browser on
+  // the host cannot resolve; map it to the local API gateway (supabase/config.jsonc api.port).
+  const base = raw
+    .replace(/^http:\/\/kong:8000(?=\/|$)/, 'http://127.0.0.1:54321')
+    .replace(/\/$/, '')
+  return `${base}/storage/v1/object/public/invoice-assets/${companyId}`
+}
+
+async function hasCompanyLogo(db: Db, companyId: string): Promise<boolean> {
+  const { data, error } = await db.storage
+    .from('invoice-assets')
+    .list(companyId, { limit: 100, search: LOGO_FILE })
+  if (error) return false
+  return (data ?? []).some((file) => file.name === LOGO_FILE)
 }
 
 async function billingDetails(db: Db, companyId: string) {
@@ -159,6 +176,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
   const firstJobId = Array.isArray(linkedJobs) ? (linkedJobs[0]?.cleaning_job_id ?? null) : null
   const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id, firstJobId)
   const issuer = await companyContact(db, issuerId)
+  const hasLogo = await hasCompanyLogo(db, issuerId)
 
   const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
     .sort((a, b) => Number(a.position) - Number(b.position))
@@ -191,6 +209,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       total: Number(inv.total),
       lines,
       assetsUrl: assetsBaseUrl(issuerId),
+      hasLogo,
     },
   }
 }
@@ -243,6 +262,7 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   const issuerBilling = await billingDetails(db, issuerId)
   const billTo = await loadBillTo(db, clientId, billToCompanyId)
   const issuer = await companyContact(db, issuerId)
+  const hasLogo = await hasCompanyLogo(db, issuerId)
 
   return {
     template: tpl.template as string,
@@ -276,6 +296,7 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
         amount: Number(l.amount),
       })),
       assetsUrl: assetsBaseUrl(issuerId),
+      hasLogo,
     },
   }
 }

@@ -51,6 +51,7 @@ function input(overrides: Partial<RenderInput> = {}): RenderInput {
     total: 126,
     lines: makeLines(1),
     assetsUrl: ASSETS,
+    hasLogo: true,
     ...overrides,
   }
 }
