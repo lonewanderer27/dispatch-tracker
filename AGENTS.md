@@ -29,6 +29,7 @@ The local stack needs Docker (`pnpm db:start`). `supabase/functions/.env` and `.
 - Every new table gets RLS, explicit grants, policies that call `has_permission`, its own rows in `app_permissions`, and a pgTAP isolation test (see Adding a table).
 - **Every list keeps its filters, search text, sort and page in the URL query** ([0014](docs/architecture/0014-List-State-In-URL.md)). A Refine list calls `useTable` with `syncWithLocation: true` (the guard test `src/shared/url/listsSyncWithLocation.test.ts` checks it). A list with its own state uses `useSearchParams` and the helpers in `src/shared/url/`.
 - **Tests must not need `.env.local`.** `src/shared/supabase.ts` throws at import time when `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` is missing, and `.env.local` is git-ignored, so a fresh checkout fails any test that imports it. A test that imports a route, a page or a hook that reaches the client must mock the page (as `routes.test.tsx` does for list, create and edit) or `@/shared/supabase`. Check with `VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= pnpm exec vitest run`.
+- **Feature pages load on demand** ([0023](docs/architecture/0023-Route-Code-Splitting.md)). Each feature's `routes.tsx` imports its pages with `React.lazy`, keeping `resource` eager for the sidebar. A new page follows the same pattern.
 - Prettier and ESLint are the formatters; apply them only to files you touch (`pnpm format:check`), never reformat untouched files.
 - Update `README.md` when a script, a prerequisite or a setup step changes (it stays short: no layout, no checklists, no decision index). Update `AGENTS.md` when a convention, a command or the layout changes.
 
@@ -105,6 +106,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Invoices: [0018 Invoice templates](docs/architecture/0018-Invoice-Templates.md), [0020 Company billing details](docs/architecture/0020-Company-Billing-Details.md), [0022 Invoices](docs/architecture/0022-Invoices.md).
 - Cleaning job list edits: [0019 Compare-and-set updates](docs/architecture/0019-Compare-And-Set-Updates.md).
 - Clients list: [0021 Clients list function](docs/architecture/0021-Clients-List-Function.md) (server-side search, sort and paging).
+- Build: [0023 Route code splitting](docs/architecture/0023-Route-Code-Splitting.md) (feature pages load on demand).
 
 ## Adding a table
 
