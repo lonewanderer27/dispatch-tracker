@@ -12,7 +12,8 @@ export const invoiceKeys = {
   list: (query: InvoiceQuery) => [...invoiceKeys.all, 'list', query] as const,
   detail: (id: string) => [...invoiceKeys.all, 'detail', id] as const,
   render: (body: unknown) => [...invoiceKeys.all, 'render', body] as const,
-  templates: (companyId: string) => [...invoiceKeys.all, 'templates', companyId] as const,
+  templates: (companyId: string, billToCompanyId?: string) =>
+    [...invoiceKeys.all, 'templates', companyId, billToCompanyId ?? null] as const,
   billing: (companyId: string) => [...invoiceKeys.all, 'billing', companyId] as const,
   clientJob: (clientId: string) => [...invoiceKeys.all, 'client-job', clientId] as const,
   jobOptions: (

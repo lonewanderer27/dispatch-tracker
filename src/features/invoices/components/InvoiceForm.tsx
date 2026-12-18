@@ -33,6 +33,8 @@ import { useInvoiceJobOptions } from '@/features/invoices/hooks/useInvoiceJobOpt
 import { useIssuerTemplates } from '@/features/invoices/hooks/useIssuerTemplates'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
 import {
+  DEFAULT_INVOICE_NOTES,
+  DEFAULT_INVOICE_TERMS,
   DEFAULT_ISSUER_NAME,
   toDraft,
   toSaveInput,
@@ -146,12 +148,12 @@ export function InvoiceForm({
     onSearch: (text) => [{ field: 'name', operator: 'contains', value: text }],
   })
 
-  const templates = useIssuerTemplates(issuerId)
-  const billing = useBillingDetails(issuerId)
   const billToCompanyId =
     billToKind === 'company'
       ? (values?.bill_to_company_id ?? initialValues.bill_to_company_id)
       : undefined
+  const templates = useIssuerTemplates(issuerId, billToCompanyId)
+  const billing = useBillingDetails(issuerId)
   const billToBilling = useBillingDetails(billToCompanyId)
   const billedClientId =
     billToKind === 'client' ? (values?.client_id ?? initialValues.client_id) : undefined
@@ -200,15 +202,51 @@ export function InvoiceForm({
     }
   }, [form, defaultIssuerId])
 
-  // A style the issuer has no template for is replaced by the issuer's first style.
+  // Tracks which bill_to_company_id we last aligned the style/defaults with.
+  const appliedBillToRef = useRef<string | undefined>(initialValues.bill_to_company_id)
+
+  // Keep variant aligned with the issuer's templates and any matching company_billed_to_id override.
   useEffect(() => {
     const available = templates.data
     if (!available) return
-    const current: unknown = form.getFieldValue('variant')
-    if (!available.some((template) => template.variant === current)) {
-      form.setFieldValue('variant', available[0]?.variant)
+
+    const matching = billToCompanyId
+      ? available.find((template) => template.company_billed_to_id === billToCompanyId)
+      : undefined
+    const current = form.getFieldValue('variant') as string | undefined
+    const currentValid = current !== undefined && available.some((t) => t.variant === current)
+    const billToChanged = appliedBillToRef.current !== billToCompanyId
+
+    let nextVariant = current
+    if (!currentValid) {
+      nextVariant = matching?.variant ?? available[0]?.variant
+      form.setFieldValue('variant', nextVariant)
+    } else if (billToChanged) {
+      if (matching) {
+        nextVariant = matching.variant
+        form.setFieldValue('variant', nextVariant)
+      } else if (appliedBillToRef.current !== undefined) {
+        nextVariant = available[0]?.variant
+        form.setFieldValue('variant', nextVariant)
+      }
     }
-  }, [form, templates.data])
+
+    appliedBillToRef.current = billToCompanyId
+
+    if (invoiceId === null) {
+      const selected = available.find((template) => template.variant === nextVariant)
+      const usesBilledToTemplate = Boolean(selected?.company_billed_to_id)
+      const notes = form.getFieldValue('notes') as string | undefined
+      const terms = form.getFieldValue('terms_and_conditions') as string | undefined
+      if (usesBilledToTemplate) {
+        if (notes === DEFAULT_INVOICE_NOTES) form.setFieldValue('notes', '')
+        if (terms === DEFAULT_INVOICE_TERMS) form.setFieldValue('terms_and_conditions', '')
+      } else {
+        if (notes === '') form.setFieldValue('notes', DEFAULT_INVOICE_NOTES)
+        if (terms === '') form.setFieldValue('terms_and_conditions', DEFAULT_INVOICE_TERMS)
+      }
+    }
+  }, [form, templates.data, billToCompanyId, invoiceId])
 
   // The preview follows the form, once typing pauses.
   const draftKey = JSON.stringify(toDraft(values, invoiceNumber))
@@ -543,6 +581,22 @@ export function InvoiceForm({
                   value: template.variant,
                   label: variantLabel(template.variant),
                 }))}
+                onChange={(variantValue: string) => {
+                  if (invoiceId !== null) return
+                  const selected = (templates.data ?? []).find((t) => t.variant === variantValue)
+                  const notes = form.getFieldValue('notes') as string | undefined
+                  const terms = form.getFieldValue('terms_and_conditions') as string | undefined
+                  if (selected?.company_billed_to_id) {
+                    if (notes === DEFAULT_INVOICE_NOTES) form.setFieldValue('notes', '')
+                    if (terms === DEFAULT_INVOICE_TERMS) {
+                      form.setFieldValue('terms_and_conditions', '')
+                    }
+                  } else {
+                    if (notes === '') form.setFieldValue('notes', DEFAULT_INVOICE_NOTES)
+                    if (terms === '')
+                      form.setFieldValue('terms_and_conditions', DEFAULT_INVOICE_TERMS)
+                  }
+                }}
               />
             </Form.Item>
             <Form.Item

@@ -157,14 +157,20 @@ export function InvoiceShow() {
                 </Descriptions.Item>
                 <Descriptions.Item label="Notes">
                   <span style={{ whiteSpace: 'pre-line' }}>
-                    {invoice.notes?.trim() ? invoice.notes : DEFAULT_INVOICE_NOTES}
+                    {invoice.notes?.trim()
+                      ? invoice.notes
+                      : invoice.invoice_templates?.company_billed_to_id
+                        ? 'Template default'
+                        : DEFAULT_INVOICE_NOTES}
                   </span>
                 </Descriptions.Item>
                 <Descriptions.Item label="Terms and conditions">
                   <span style={{ whiteSpace: 'pre-line' }}>
                     {invoice.terms_and_conditions?.trim()
                       ? invoice.terms_and_conditions
-                      : DEFAULT_INVOICE_TERMS}
+                      : invoice.invoice_templates?.company_billed_to_id
+                        ? 'Template default'
+                        : DEFAULT_INVOICE_TERMS}
                   </span>
                 </Descriptions.Item>
               </Descriptions>
