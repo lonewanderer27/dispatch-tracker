@@ -1,7 +1,7 @@
 # 0018 Invoice templates
 
-- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function) and T3C-B82/F83 (company icons and missing-logo check)
-- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`, `.claude/plans/T3C-B82-F83-Company-Icon.md`
+- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function), T3C-B82/F83 (company icons and missing-logo check), and T3C-B85/S86/F87 (billed-to templates and redesigned defaults)
+- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`, `.claude/plans/T3C-B82-F83-Company-Icon.md`, `.claude/plans/T3C-B85-S86-F87-Billed-To-Templates.md`
 - Date: 2026-12-04, updated 2026-12-18
 - Status: accepted
 
@@ -20,38 +20,38 @@ invoice-assets/
 - A page refers to an asset as `{{assets_url}}/logo.png`. The code that renders the invoice fills `{{assets_url}}` with the location of the company's folder. That works in an HTML attribute (`src`, `href`) but **not inside the `<style>` block**: the value is HTML-escaped (`/` becomes `&#x2F;`) and a browser does not decode entities in CSS. A page that loads a font therefore sets `<base href="{{assets_url}}/" />` in its `<head>` and names the file relatively in CSS, `url('Figtree-Variable.woff2')`, as the Tidy Team pages do.
 - The bucket is public: anyone with a file's URL can read it, so nothing secret goes in it. Writing and listing through the API still need the permissions below. It is 5 MiB per file, and allows PNG, JPEG, WebP, GIF, WOFF and WOFF2. SVG is not allowed because it can carry scripts.
 - Assets follow the table's permissions (`app_permissions`, resource `invoice_templates`): Admin and Super Admin add, change and delete; User reads; anon gets nothing through the API.
-- **A template has a style, its `variant`** (`classic`, `modern`, `two-tone`, `bold-header`; any non-blank text is allowed, default `classic`). A company has one row per version of each variant (`version`, unique with `company_id` and `variant`), and a row is a `draft` (default true) until it is approved. The code that picks a template for an invoice uses the highest `version` with `draft = false` of the variant the user chose; an invoice keeps the row it used. `locked` (default false) is set by `issue_invoice` once an invoice is sent with the row, so it is final. Assets are shared by all variants and versions of a company: one asset folder per company.
+- **A template has a style, its `variant`, and an optional `company_billed_to_id`** (`classic`, `modern`, `two-tone`, `bold-header`; any non-blank text is allowed, default `classic`; `company_billed_to_id` is nullable and cannot equal `company_id`). A company has one row per `(company_id, company_billed_to_id, variant, version)` (`UNIQUE NULLS NOT DISTINCT`), and a row is a `draft` (default true) until it is approved. When `bill_to_company_id` is set and a non-draft template exists with `company_billed_to_id = bill_to_company_id`, both the Style picker and `render-invoice` prefer it over the `company_billed_to_id is null` default for that variant; an invoice keeps the row it used. `locked` (default false) is set by `issue_invoice` once an invoice is sent with the row, so it is final. Assets are shared by all variants and versions of a company: one asset folder per company.
 - **Lock rules, enforced by the database for every role:** a draft cannot be locked (check constraint `invoice_templates_locked_not_draft`), and a locked row cannot be updated, unlocked or deleted (trigger `invoice_templates_block_locked`, SQLSTATE `23001`). To change a locked template, add a new version.
-- **The current template** of a company and variant is its latest non-draft version, locked or not: the row with the highest `version` where `draft = false`. New invoices use it. A draft is never used for an invoice. As a query: `select * from invoice_templates where company_id = $1 and variant = $2 and not draft order by version desc limit 1`. The styles a company offers are its variants that have such a row.
+- **The current template** of a company, optional billed company, and variant is its latest non-draft version, locked or not: the row with `company_billed_to_id = $2` (if any), else `company_billed_to_id is null`, with the highest `version` where `draft = false`. A draft is never used for an invoice.
 - The invoice email and the GST rate are not part of the template: they are the columns `invoice_email` and `gst_percent` of `company_billing_details` ([0020](0020-Company-Billing-Details.md)).
 
 ## Placeholders
 
 The template is [Mustache](https://mustache.github.io/mustache.5.html) text, filled by the edge function `render-invoice` ([0022](0022-Invoices.md)) with the `mustache` package. `{{name}}` is replaced by an HTML-escaped value. `{{{name}}}` and `{{&name}}` print a value unescaped and are **not allowed**: the function refuses a template that has one. Money values are passed already formatted (for example `$239.00`, in CAD) and dates already written out (for example `December 1, 2026`). The Tidy Team templates in `supabase/seeds/invoice_templates/` are the reference.
 
-| Placeholder                                                          | Meaning                                                                                               |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `{{company_name}}`                                                   | the issuing company's name (`companies.name`)                                                         |
-| `{{company_address}}`                                                | its billing address on one line (`company_billing_details`)                                           |
-| `{{invoice_number}}`                                                 | for example `TT-20261201-01`: company prefix, date, then an incrementing number; empty for a draft    |
-| `{{invoice_title}}`                                                  | the invoice number, or `Invoice #` for a draft with no number yet: use it in the page `<title>`       |
-| `{{date_today}}`                                                     | the invoice date                                                                                      |
-| `{{due_date}}`                                                       | the due date, empty when there is none                                                                |
-| `{{client_full_name}}`                                               | who is billed: the client's name or the company's name                                                |
-| `{{bill_to_address}}`                                                | older name of `billing_address`                                                                       |
-| `{{subtotal}}`, `{{gst_percent}}`, `{{gst_amount}}`, `{{total_due}}` | the amounts the database computed (`price_invoice_lines`); `gst_percent` is for example `5`           |
-| `{{invoice_email}}`                                                  | `company_billing_details.invoice_email`, where payment is sent                                        |
-| `{{company_contact_no}}`                                             | the issuing company's contact number (`companies.contact_no`), empty when not set                     |
-| `{{billing_name}}`                                                   | the billed party's name (same as `client_full_name`): the client's or the company's                   |
-| `{{billing_address}}`                                                | the billed party's address on one line (same as `bill_to_address`); see below                         |
-| `{{billing_email}}`                                                  | a billed company's invoice email (`company_billing_details.invoice_email`); empty for a client        |
-| `{{billing_contact_no}}`                                             | the billed contact number; see below, empty when none                                                 |
-| `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                     |
-| `{{#has_logo}} … {{/has_logo}}`                                      | shown only when `invoice-assets/<company id>/logo.png` exists in Storage (`{{^has_logo}}` otherwise)  |
-| `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}` |
-| `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                        |
-| `{{#terms_and_conditions}} … {{/terms_and_conditions}}`              | shown when the invoice has terms; `{{terms_and_conditions}}` is the text                              |
-| `{{#voided}} … {{/voided}}`                                          | shown only when the invoice is void                                                                   |
+| Placeholder                                                          | Meaning                                                                                                               |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `{{company_name}}`                                                   | the issuing company's name (`companies.name`)                                                                         |
+| `{{company_address}}`                                                | its billing address on one line (`company_billing_details`)                                                           |
+| `{{invoice_number}}`                                                 | for example `TT-20261201-01`: company prefix, date, then an incrementing number; empty for a draft                    |
+| `{{invoice_title}}`                                                  | the invoice number, or `Invoice #` for a draft with no number yet: use it in the page `<title>`                       |
+| `{{date_today}}`                                                     | the invoice date                                                                                                      |
+| `{{due_date}}`                                                       | the due date, empty when there is none                                                                                |
+| `{{client_full_name}}`                                               | who is billed: the client's name or the company's name                                                                |
+| `{{bill_to_address}}`                                                | older name of `billing_address`                                                                                       |
+| `{{subtotal}}`, `{{gst_percent}}`, `{{gst_amount}}`, `{{total_due}}` | the amounts the database computed (`price_invoice_lines`); `gst_percent` is for example `5`                           |
+| `{{invoice_email}}`                                                  | `company_billing_details.invoice_email`, where payment is sent                                                        |
+| `{{company_contact_no}}`                                             | the issuing company's contact number (`companies.contact_no`), empty when not set                                     |
+| `{{billing_name}}`                                                   | the billed party's name (same as `client_full_name`): the client's or the company's                                   |
+| `{{billing_address}}`                                                | the billed party's address on one line (same as `bill_to_address`); see below                                         |
+| `{{billing_email}}`                                                  | a billed company's invoice email (`company_billing_details.invoice_email`); empty for a client                        |
+| `{{billing_contact_no}}`                                             | the billed contact number; see below, empty when none                                                                 |
+| `{{assets_url}}`                                                     | the location of the company's asset folder, for example `{{assets_url}}/logo.png`                                     |
+| `{{#has_logo}} … {{/has_logo}}`                                      | shown only when `invoice-assets/<company id>/logo.png` exists in Storage (`{{^has_logo}}` otherwise)                  |
+| `{{#lines}} … {{/lines}}`                                            | repeats for each invoice line, with `{{position}}`, `{{description}}`, `{{quantity}}`, `{{unit_price}}`, `{{amount}}` |
+| `{{#notes}} … {{/notes}}`                                            | shown only when the invoice has notes; `{{notes}}` is the text                                                        |
+| `{{#terms_and_conditions}} … {{/terms_and_conditions}}`              | shown when the invoice has terms; `{{terms_and_conditions}}` is the text                                              |
+| `{{#voided}} … {{/voided}}`                                          | shown only when the invoice is void                                                                                   |
 
 There is no paid placeholder: whether an invoice is Paid, Sent or Draft never changes the printed invoice (no stamp, no "Paid on" line, and the Terms and Conditions block still shows). Only void changes it, through `{{#voided}}`. The payment date, method and reference stay on the invoice record and are not given to the template.
 
@@ -74,4 +74,4 @@ Locally, `supabase/config.jsonc` seeds `invoice-assets` from `supabase/seeds/inv
 - The HTML is trusted Admin input. Whatever renders it must sandbox it, and never with `allow-scripts`: the app shows it in an `iframe` with `sandbox="allow-modals"`, and prints it from a hidden `iframe` with `sandbox="allow-modals allow-same-origin"` (T3C-F75). Without `allow-same-origin` the browser refuses the app's `contentWindow.print()` call (SecurityError); without `allow-scripts` nothing in the page runs, so the two flags together cannot reach the app.
 - There is no editor or upload screen yet; Admins change `template` with SQL or the dashboard and load assets with the dashboard or Storage API.
 - Editing `template` changes how every invoice that uses it renders. Locking (when an invoice is sent) stops that for sent invoices; add a new version instead.
-- The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four styles (`tidy-team-<variant>.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when any copy in seed 21 or seed 24 differs from its file (T3C-F79, T3C-F83).
+- The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four general styles (`tidy-team-<variant>.html`, with `classic` matching `TTC - Invoice.pdf`) and its Maids in Pink billed-to template (`tidy-team-to-maids-in-pink.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when any copy in seed 21 or seed 24 differs from its file (T3C-F79, T3C-F83, T3C-S86).
