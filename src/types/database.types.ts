@@ -449,17 +449,23 @@ isOneToOne: false
                   ]
                 },"invoice_templates": {
                   Row: {
-                    "company_id": string,"draft": boolean,"id": string,"locked": boolean,"template": string,"variant": string,"version": number
+                    "company_billed_to_id": string | null,"company_id": string,"draft": boolean,"id": string,"locked": boolean,"template": string,"variant": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template": string,"variant"?: string,"version"?: number
+                    "company_billed_to_id"?: string | null,"company_id": string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template": string,"variant"?: string,"version"?: number
                   }
                   Update: {
-                    "company_id"?: string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template"?: string,"variant"?: string,"version"?: number
+                    "company_billed_to_id"?: string | null,"company_id"?: string,"draft"?: boolean,"id"?: string,"locked"?: boolean,"template"?: string,"variant"?: string,"version"?: number
                   }
                   Relationships: [
                     {
+      foreignKeyName: "invoice_templates_company_billed_to_id_fkey"
+      columns: ["company_billed_to_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "invoice_templates_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false

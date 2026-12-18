@@ -26,7 +26,7 @@ from (values
    'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00)
 ) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount)
 join public.invoice_templates t
-  on t.company_id = 'b0000000-0000-0000-0000-000000000001' and t.variant = 'classic' and t.version = 1 and not t.draft
+  on t.company_id = 'b0000000-0000-0000-0000-000000000001' and t.company_billed_to_id is null and t.variant = 'classic' and t.version = 1 and not t.draft
 on conflict (id) do nothing;
 
 -- 2. Their lines. Only a draft takes lines, so a re-run adds none to an invoice that has moved on.

@@ -807,7 +807,7 @@ $html$),
 $html$)
 ) as v (company_name, template)
 join public.companies c on c.name = v.company_name
-on conflict (company_id, variant, version) do update
+on conflict (company_id, company_billed_to_id, variant, version) do update
   set template = excluded.template
   where not t.locked
     and t.company_id <> 'b0000000-0000-0000-0000-000000000001'

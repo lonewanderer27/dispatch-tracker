@@ -2063,6 +2063,6 @@ $html$),
 </html>
 $html$)
 ) as v (variant, template)
-on conflict (company_id, variant, version) do update
+on conflict (company_id, company_billed_to_id, variant, version) do update
   set template = excluded.template
   where not t.locked and t.template is distinct from excluded.template;
