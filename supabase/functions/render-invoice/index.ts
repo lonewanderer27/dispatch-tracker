@@ -221,6 +221,42 @@ function asId(value: unknown, field: string): string | null {
   return value
 }
 
+async function findDraftTemplate(
+  db: Db,
+  issuerId: string,
+  variant: string,
+  billToCompanyId: string | null,
+): Promise<string> {
+  if (billToCompanyId) {
+    const { data: specific, error: specificError } = await db
+      .from('invoice_templates')
+      .select('template')
+      .eq('company_id', issuerId)
+      .eq('company_billed_to_id', billToCompanyId)
+      .eq('variant', variant)
+      .eq('draft', false)
+      .order('version', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (specificError) throw new HttpError(500, specificError.message)
+    if (specific) return specific.template as string
+  }
+
+  const { data: fallback, error: fallbackError } = await db
+    .from('invoice_templates')
+    .select('template')
+    .eq('company_id', issuerId)
+    .is('company_billed_to_id', null)
+    .eq('variant', variant)
+    .eq('draft', false)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (fallbackError) throw new HttpError(500, fallbackError.message)
+  if (!fallback) throw new HttpError(404, 'no approved template for that company and variant')
+  return fallback.template as string
+}
+
 async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Rendered> {
   const issuerId = asId(draft.issued_by_company_id, 'issued_by_company_id')
   const clientId = asId(draft.client_id, 'client_id')
@@ -247,17 +283,7 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   })
   if (priceError) throw new HttpError(priceError.code === '22023' ? 422 : 500, priceError.message)
 
-  const { data: tpl, error: tplError } = await db
-    .from('invoice_templates')
-    .select('template')
-    .eq('company_id', issuerId)
-    .eq('variant', draft.variant)
-    .eq('draft', false)
-    .order('version', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (tplError) throw new HttpError(500, tplError.message)
-  if (!tpl) throw new HttpError(404, 'no approved template for that company and variant')
+  const template = await findDraftTemplate(db, issuerId, draft.variant, billToCompanyId)
 
   const issuerBilling = await billingDetails(db, issuerId)
   const billTo = await loadBillTo(db, clientId, billToCompanyId)
@@ -265,7 +291,7 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   const hasLogo = await hasCompanyLogo(db, issuerId)
 
   return {
-    template: tpl.template as string,
+    template,
     input: {
       // An edited draft already has its number (display only); a new one gets it on save.
       invoiceNumber:
