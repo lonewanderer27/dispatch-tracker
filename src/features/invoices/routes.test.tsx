@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { MemoryRouter, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoicesFeature } from '@/features/invoices/routes'
@@ -36,7 +36,9 @@ vi.mock('@/features/invoices/pages/InvoiceShow', () => ({
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>{invoicesFeature.routes}</Routes>
+      <Suspense fallback={null}>
+        <Routes>{invoicesFeature.routes}</Routes>
+      </Suspense>
     </MemoryRouter>,
   )
 }
@@ -57,40 +59,40 @@ describe('invoices routes', () => {
     })
   })
 
-  it('shows the create form to someone who may create invoices', () => {
+  it('shows the create form to someone who may create invoices', async () => {
     access.allowed = true
     renderAt('/invoices/create')
     expect(access.calls).toContainEqual({ resource: 'invoices', action: 'create' })
-    expect(screen.getByRole('heading', { name: 'Create invoice form' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Create invoice form' })).toBeInTheDocument()
   })
 
-  it('sends someone who may not create invoices back to the list', () => {
+  it('sends someone who may not create invoices back to the list', async () => {
     access.allowed = false
     renderAt('/invoices/create')
+    expect(await screen.findByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Create invoice form' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
   })
 
-  it('shows the edit form to someone who may edit invoices, and the list to anyone else', () => {
+  it('shows the edit form to someone who may edit invoices, and the list to anyone else', async () => {
     access.allowed = true
     const { unmount } = renderAt('/invoices/edit/i1')
     expect(access.calls).toContainEqual({ resource: 'invoices', action: 'edit' })
-    expect(screen.getByRole('heading', { name: 'Edit invoice form' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Edit invoice form' })).toBeInTheDocument()
     unmount()
     access.allowed = false
     renderAt('/invoices/edit/i1')
-    expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
   })
 
-  it('shows one invoice to anyone, a User included', () => {
+  it('shows one invoice to anyone, a User included', async () => {
     access.allowed = false
     renderAt('/invoices/show/i1')
-    expect(screen.getByRole('heading', { name: 'Invoice page' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Invoice page' })).toBeInTheDocument()
   })
 
-  it('opens the list to everyone', () => {
+  it('opens the list to everyone', async () => {
     access.allowed = false
     renderAt('/invoices')
-    expect(screen.getByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Invoices list' })).toBeInTheDocument()
   })
 })
