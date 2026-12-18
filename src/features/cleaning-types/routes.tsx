@@ -1,9 +1,23 @@
+import { lazy } from 'react'
 import { TagsOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { CleaningTypeList } from '@/features/cleaning-types/pages/CleaningTypeList'
-import { CleaningTypeCreate } from '@/features/cleaning-types/pages/CleaningTypeCreate'
-import { CleaningTypeEdit } from '@/features/cleaning-types/pages/CleaningTypeEdit'
+
+const CleaningTypeList = lazy(() =>
+  import('@/features/cleaning-types/pages/CleaningTypeList').then((m) => ({
+    default: m.CleaningTypeList,
+  })),
+)
+const CleaningTypeCreate = lazy(() =>
+  import('@/features/cleaning-types/pages/CleaningTypeCreate').then((m) => ({
+    default: m.CleaningTypeCreate,
+  })),
+)
+const CleaningTypeEdit = lazy(() =>
+  import('@/features/cleaning-types/pages/CleaningTypeEdit').then((m) => ({
+    default: m.CleaningTypeEdit,
+  })),
+)
 
 export const cleaningTypesFeature: FeatureModule = {
   resource: {

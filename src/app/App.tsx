@@ -6,8 +6,8 @@ import routerProvider, {
   DocumentTitleHandler,
   UnsavedChangesNotifier,
 } from '@refinedev/react-router'
-import { App as AntApp, ConfigProvider } from 'antd'
-import { Fragment } from 'react'
+import { App as AntApp, ConfigProvider, Spin } from 'antd'
+import { Fragment, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { features } from '@/app/features'
 import { RoleOutlet } from '@/app/RoleOutlet'
@@ -52,7 +52,15 @@ export default function App() {
                 >
                   <ThemedLayout Title={BrandTitle} Header={AppHeader}>
                     <div className="app-content">
-                      <RoleOutlet />
+                      <Suspense
+                        fallback={
+                          <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
+                            <Spin size="large" />
+                          </div>
+                        }
+                      >
+                        <RoleOutlet />
+                      </Suspense>
                     </div>
                   </ThemedLayout>
                 </Authenticated>

@@ -1,9 +1,23 @@
+import { lazy } from 'react'
 import { ClockCircleOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { CleaningStatusList } from '@/features/cleaning-statuses/pages/CleaningStatusList'
-import { CleaningStatusCreate } from '@/features/cleaning-statuses/pages/CleaningStatusCreate'
-import { CleaningStatusEdit } from '@/features/cleaning-statuses/pages/CleaningStatusEdit'
+
+const CleaningStatusList = lazy(() =>
+  import('@/features/cleaning-statuses/pages/CleaningStatusList').then((m) => ({
+    default: m.CleaningStatusList,
+  })),
+)
+const CleaningStatusCreate = lazy(() =>
+  import('@/features/cleaning-statuses/pages/CleaningStatusCreate').then((m) => ({
+    default: m.CleaningStatusCreate,
+  })),
+)
+const CleaningStatusEdit = lazy(() =>
+  import('@/features/cleaning-statuses/pages/CleaningStatusEdit').then((m) => ({
+    default: m.CleaningStatusEdit,
+  })),
+)
 
 export const cleaningStatusesFeature: FeatureModule = {
   resource: {

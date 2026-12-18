@@ -1,7 +1,11 @@
+import { lazy } from 'react'
 import { UserOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { ProfileShow } from '@/features/profile/pages/ProfileShow'
+
+const ProfileShow = lazy(() =>
+  import('@/features/profile/pages/ProfileShow').then((m) => ({ default: m.ProfileShow })),
+)
 
 // The signed-in user's own settings. Opened from the name in the top bar, so it is hidden from the sidebar.
 export const profileFeature: FeatureModule = {

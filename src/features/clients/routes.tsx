@@ -1,9 +1,17 @@
+import { lazy } from 'react'
 import { SolutionOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { ClientList } from '@/features/clients/pages/ClientList'
-import { ClientCreate } from '@/features/clients/pages/ClientCreate'
-import { ClientEdit } from '@/features/clients/pages/ClientEdit'
+
+const ClientList = lazy(() =>
+  import('@/features/clients/pages/ClientList').then((m) => ({ default: m.ClientList })),
+)
+const ClientCreate = lazy(() =>
+  import('@/features/clients/pages/ClientCreate').then((m) => ({ default: m.ClientCreate })),
+)
+const ClientEdit = lazy(() =>
+  import('@/features/clients/pages/ClientEdit').then((m) => ({ default: m.ClientEdit })),
+)
 
 export const clientsFeature: FeatureModule = {
   resource: {

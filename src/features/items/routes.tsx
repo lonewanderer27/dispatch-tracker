@@ -1,9 +1,17 @@
+import { lazy } from 'react'
 import { ToolOutlined } from '@ant-design/icons'
 import { Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
-import { ItemList } from '@/features/items/pages/ItemList'
-import { ItemCreate } from '@/features/items/pages/ItemCreate'
-import { ItemEdit } from '@/features/items/pages/ItemEdit'
+
+const ItemList = lazy(() =>
+  import('@/features/items/pages/ItemList').then((m) => ({ default: m.ItemList })),
+)
+const ItemCreate = lazy(() =>
+  import('@/features/items/pages/ItemCreate').then((m) => ({ default: m.ItemCreate })),
+)
+const ItemEdit = lazy(() =>
+  import('@/features/items/pages/ItemEdit').then((m) => ({ default: m.ItemEdit })),
+)
 
 export const itemsFeature: FeatureModule = {
   resource: {
