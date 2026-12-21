@@ -92,10 +92,11 @@ export function CompanyList() {
           }}
         />
       </Flex>
-      <Table<CompanyListRow> {...tableProps} size="small" rowKey="id">
+      <Table<CompanyListRow> {...tableProps} size="small" rowKey="id" scroll={{ x: 'max-content' }}>
         <Table.Column<CompanyListRow>
           dataIndex="name"
           title="Name"
+          fixed="left"
           sorter
           render={(_, record) => <CompanyTag company={record} />}
         />
@@ -118,7 +119,7 @@ export function CompanyList() {
             const parents = parentsBySubId.get(record.id) ?? []
             if (parents.length === 0) return NONE
             return (
-              <Space size={[4, 4]} wrap>
+              <Space direction="vertical" size={4}>
                 {parents.map((parent) => (
                   <CompanyTag key={parent.id} company={parent} />
                 ))}
@@ -165,7 +166,7 @@ export function CompanyList() {
         />
         <Table.Column<CompanyListRow>
           key="gst_percent"
-          title="GST Percent"
+          title="GST"
           render={(_, record) => {
             const gst = record.company_billing_details?.gst_percent
             return gst == null ? NOT_SET : `${String(gst)}%`
@@ -173,6 +174,7 @@ export function CompanyList() {
         />
         <Table.Column<CompanyListRow>
           title="Actions"
+          fixed="right"
           render={(_, record) => (
             <Space>
               <EditButton hideText size="small" recordItemId={record.id} />

@@ -175,9 +175,9 @@ describe('CompanyList billing details', () => {
     )
   })
 
-  it('has Email, Invoice, Address, Contact and GST Percent columns', () => {
+  it('has Email, Invoice, Address, Contact and GST columns', () => {
     render(<CompanyList />)
-    for (const name of ['Email', 'Invoice', 'Address', 'Contact', 'GST Percent']) {
+    for (const name of ['Email', 'Invoice', 'Address', 'Contact', 'GST']) {
       expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
     }
   })
