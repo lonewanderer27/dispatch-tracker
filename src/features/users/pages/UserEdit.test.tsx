@@ -13,15 +13,21 @@ const mocks = vi.hoisted(() => ({
   messageError: vi.fn(),
 }))
 
-const state = vi.hoisted(() => ({
-  id: 'u2',
-  identityId: 'u1',
-  values: {
-    display_name: 'Local User',
-    role_id: '30000000-0000-0000-0000-000000000002',
-    company_id: 'co1' as string | null,
-  },
-}))
+const state = vi.hoisted(
+  (): {
+    id: string
+    identityId: string
+    values: { display_name: string; role_id: string; company_id: string | null }
+  } => ({
+    id: 'u2',
+    identityId: 'u1',
+    values: {
+      display_name: 'Local User',
+      role_id: '30000000-0000-0000-0000-000000000002',
+      company_id: 'co1',
+    },
+  }),
+)
 
 vi.mock('@refinedev/antd', () => {
   function useForm() {
