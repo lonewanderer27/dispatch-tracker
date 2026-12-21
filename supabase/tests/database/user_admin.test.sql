@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(24);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 -- Alice is a User, Carol is an Admin, Sam is a Super Admin.
@@ -142,6 +142,47 @@ select throws_ok(
   '23503',
   null,
   'an unknown role is rejected'
+);
+
+-- 19-22: Super Admin sets and clears company_id (including on own profile); unknown company rejected.
+select lives_ok(
+  $$select public.admin_update_profile('aaaaaaaa-0000-0000-0000-00000000000a', 'Alice', '30000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000003')$$,
+  'a Super Admin can set a user company_id'
+);
+select is(
+  (select company_id from public.profiles where id = 'aaaaaaaa-0000-0000-0000-00000000000a'),
+  'b0000000-0000-0000-0000-000000000003'::uuid,
+  'the company_id was updated'
+);
+select lives_ok(
+  $$select public.admin_update_profile('dddddddd-0000-0000-0000-00000000000d', 'Sam Renamed', '30000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000004')$$,
+  'a Super Admin can change their own company_id'
+);
+select throws_ok(
+  $$select public.admin_update_profile('aaaaaaaa-0000-0000-0000-00000000000a', 'Alice', '30000000-0000-0000-0000-000000000002', '99999999-9999-9999-9999-999999999999')$$,
+  '23503',
+  null,
+  'an unknown company_id is rejected'
+);
+reset role;
+
+-- 23-24: a normal User and an Admin cannot write company_id directly.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+select throws_ok(
+  $$update public.profiles set company_id = 'b0000000-0000-0000-0000-000000000001' where id = 'aaaaaaaa-0000-0000-0000-00000000000a'$$,
+  '42501',
+  null,
+  'a User cannot write company_id directly'
+);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select throws_ok(
+  $$update public.profiles set company_id = 'b0000000-0000-0000-0000-000000000001' where id = 'cccccccc-0000-0000-0000-00000000000c'$$,
+  '42501',
+  null,
+  'an Admin cannot write company_id directly'
 );
 reset role;
 

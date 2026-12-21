@@ -1,7 +1,7 @@
 -- pgTAP: the local seed produces the expected test users and roles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 select is(
   (select count(*) from public.profiles where id in (
@@ -42,6 +42,18 @@ select is(
   (select count(*) from public.companies),
   3::bigint,
   'seeding twice creates no duplicate companies'
+);
+
+select is(
+  (select count(*) from public.profiles
+    where id in (
+      '11111111-1111-1111-1111-111111111111',
+      '22222222-2222-2222-2222-222222222222',
+      '33333333-3333-3333-3333-333333333333'
+    )
+      and company_id = 'b0000000-0000-0000-0000-000000000001'),
+  3::bigint,
+  'seeded profiles work for The Tidy Team'
 );
 
 select * from finish();

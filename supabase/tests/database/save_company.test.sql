@@ -4,7 +4,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 -- Alice is a User, Carol an Admin. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -124,7 +124,7 @@ select lives_ok(
   'an Admin can save the company and link a subcontractor in one call'
 );
 select is(
-  (select works_for_company_id from public.companies where id = 'b9400000-0000-0000-0000-000000000002'),
+  (select company_id from public.company_subcontractors where subcontractor_id = 'b9400000-0000-0000-0000-000000000002'),
   (select id from public.companies where name = 'Save Co Renamed'),
   'the subcontractor now works for the company'
 );
@@ -154,7 +154,35 @@ select is(
   'a failed call leaves the billing details as they were'
 );
 
--- 18: a name is required.
+-- 18: switching a parent company to work for another fails if subcontractors are still non-empty.
+select throws_ok(
+  $$select public.save_company(
+      p_company_id => (select id from public.companies where name = 'Save Co Renamed'),
+      p_name => 'Save Co Renamed', p_color_motif => 'blue', p_email => 'hello@save.test.local',
+      p_works_for_company_ids => array['b9400000-0000-0000-0000-000000000002']::uuid[],
+      p_invoice_email => 'accounts@save.test.local', p_gst_percent => 10,
+      p_address_line_1 => '1 Main Street', p_city => 'Edmonton',
+      p_province_state => 'AB', p_postal_code => 'T5J 0A1', p_country_code => 'CA')$$,
+  '23514',
+  null,
+  'a company with subcontractors cannot be assigned parents without clearing subcontractors'
+);
+
+-- 19: creating a subcontractor that works for two parents works in one call.
+select lives_ok(
+  $$select public.save_company(
+      p_name => 'Multi Sub Co', p_color_motif => 'green',
+      p_works_for_company_ids => array[
+        (select id from public.companies where name = 'Save Co Renamed'),
+        'b0000000-0000-0000-0000-000000000003'::uuid
+      ]::uuid[],
+      p_email => 'multi@save.test.local', p_invoice_email => 'accounts@multi.test.local',
+      p_gst_percent => 10, p_address_line_1 => '2 Main Street', p_city => 'Edmonton',
+      p_province_state => 'AB', p_postal_code => 'T5J 0A1', p_country_code => 'CA')$$,
+  'save_company accepts multiple works-for parent ids'
+);
+
+-- 20: a name is required.
 select throws_ok(
   $$select public.save_company(p_name => '   ', p_email => 'hello@save.test.local')$$,
   '22004',
@@ -168,7 +196,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-7100-0000-0000-00000000000a","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-7100-0000-0000-00000000000a', true);
 
--- 19-21: a User cannot save.
+-- 21-23: a User cannot save.
 select throws_ok(
   $$select public.save_company(p_name => 'Alice Co', p_email => 'alice@test.local', p_invoice_email => 'a@test.local',
       p_gst_percent => 10, p_address_line_1 => '1 Road', p_city => 'Edmonton', p_province_state => 'AB',
