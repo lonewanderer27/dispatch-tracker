@@ -85,6 +85,7 @@ describe('authProvider', () => {
       data: {
         display_name: 'Ada',
         role_id: '30000000-0000-0000-0000-000000000001',
+        company_id: 'b0000000-0000-0000-0000-000000000001',
         roles: { name: 'Admin' },
       },
       error: null,
@@ -96,6 +97,7 @@ describe('authProvider', () => {
       name: 'Ada',
       role: 'Admin',
       roleId: '30000000-0000-0000-0000-000000000001',
+      companyId: 'b0000000-0000-0000-0000-000000000001',
     })
   })
 
@@ -104,7 +106,7 @@ describe('authProvider', () => {
       data: { user: { id: 'u2', email: 'n@b.co' } },
     })
     maybeSingle.mockResolvedValue({
-      data: { display_name: '', role_id: null, roles: null },
+      data: { display_name: '', role_id: null, company_id: null, roles: null },
       error: null,
     })
     expect(await authProvider.getIdentity()).toEqual({
@@ -113,6 +115,7 @@ describe('authProvider', () => {
       name: 'n@b.co',
       role: null,
       roleId: null,
+      companyId: null,
     })
   })
 
@@ -121,7 +124,11 @@ describe('authProvider', () => {
       data: { user: { id: 'u3', email: 'm@b.co' } },
     })
     maybeSingle.mockResolvedValue({ data: null, error: null })
-    expect(await authProvider.getIdentity()).toMatchObject({ role: null, roleId: null })
+    expect(await authProvider.getIdentity()).toMatchObject({
+      role: null,
+      roleId: null,
+      companyId: null,
+    })
   })
 
   it('getIdentity returns null when signed out', async () => {

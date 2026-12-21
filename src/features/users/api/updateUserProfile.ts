@@ -4,6 +4,7 @@ export interface UpdateUserInput {
   id: string
   displayName: string
   roleId: string
+  companyId: string | null
 }
 
 /** Calls the admin_update_profile function. The database rejects anyone who is not a Super Admin. */
@@ -15,6 +16,7 @@ export async function updateUserProfile(
     p_user_id: input.id,
     p_display_name: input.displayName,
     p_role_id: input.roleId,
+    p_company_id: input.companyId ?? undefined,
   })
   if (error) throw new Error(error.message)
 }
