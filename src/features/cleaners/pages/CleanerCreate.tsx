@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
-import { App, Col, Form, Input, Row, Select } from 'antd'
+import { App, Col, Divider, Form, Input, Row, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
 import { createCleanerWithCompanies } from '@/features/cleaners/api/createCleanerWithCompanies'
@@ -67,6 +67,7 @@ export function CleanerCreate() {
       <Form
         form={form}
         layout="vertical"
+        style={{ maxWidth: 1600 }}
         initialValues={{
           effective_from: dayjs(todayInTimeZone(timeZone)),
           effective_to: null,
@@ -75,8 +76,11 @@ export function CleanerCreate() {
           void save(values)
         }}
       >
-        <Row gutter={24}>
+        <Row gutter={[24, 0]}>
           <Col xs={24} lg={12}>
+            <Divider orientation="left" orientationMargin={0}>
+              Cleaner details
+            </Divider>
             <Row gutter={12}>
               <Col xs={24} sm={8}>
                 <Form.Item
@@ -118,7 +122,10 @@ export function CleanerCreate() {
             </Form.Item>
           </Col>
           <Col xs={24} lg={12}>
-            <CapacityHoursFields required={false} hoursLabel="Capacity hours" />
+            <Divider orientation="left" orientationMargin={0}>
+              Capacity hours
+            </Divider>
+            <CapacityHoursFields required />
           </Col>
         </Row>
       </Form>
