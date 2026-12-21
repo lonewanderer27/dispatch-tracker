@@ -107,6 +107,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Cleaning job list edits: [0019 Compare-and-set updates](docs/architecture/0019-Compare-And-Set-Updates.md).
 - Clients list: [0021 Clients list function](docs/architecture/0021-Clients-List-Function.md) (server-side search, sort and paging).
 - Build: [0023 Route code splitting](docs/architecture/0023-Route-Code-Splitting.md) (feature pages load on demand).
+- Subcontractors & profile company: [0024 Subcontractor relationship and profile company](docs/architecture/0024-Subcontractor-Relationship-And-Profile-Company.md).
 
 ## Adding a table
 
