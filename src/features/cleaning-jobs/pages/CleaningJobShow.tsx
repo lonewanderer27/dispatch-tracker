@@ -20,6 +20,7 @@ import { formatCad } from '@/shared/invoice-check/invoiceFormat'
 import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
 import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
 import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
+import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { AddressLink } from '@/shared/maps/AddressLink'
 import { supabase } from '@/shared/supabase'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
@@ -66,6 +67,7 @@ export function CleaningJobShow() {
   const { timeZone } = usePreferredTimeZone()
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
   const invoiceCheck = useInvoiceCreationCheck()
+  const jobPrefillOptions = useJobInvoicePrefillOptions()
   const { result: job, query } = useOne<ShowJobRow>({
     resource: 'cleaning_jobs',
     id,
@@ -119,16 +121,19 @@ export function CleaningJobShow() {
               if (!job.clients) return
               void invoiceCheck.checkAndProceed({
                 cleaningJobIds: [job.id],
-                createUrl: invoiceCreateUrl({
-                  id: job.id,
-                  company_id: job.clients.company_id,
-                  client_id: job.client_id,
-                  description: job.description ?? '',
-                  rate: job.rate,
-                  cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
-                    row.cleaning_types ? [row.cleaning_types] : [],
-                  ),
-                }),
+                createUrl: invoiceCreateUrl(
+                  {
+                    id: job.id,
+                    company_id: job.clients.company_id,
+                    client_id: job.client_id,
+                    description: job.description ?? '',
+                    rate: job.rate,
+                    cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
+                      row.cleaning_types ? [row.cleaning_types] : [],
+                    ),
+                  },
+                  jobPrefillOptions,
+                ),
                 jobLabels: buildInvoiceJobLabels(
                   [
                     {

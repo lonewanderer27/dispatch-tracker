@@ -14,6 +14,10 @@ import { RpcError } from '@/features/invoices/utils/rpcError'
 // These tests type through a whole form, which takes longer than the 5s default under load.
 vi.setConfig({ testTimeout: 20_000 })
 
+vi.mock('@/shared/auth/useUserCompany', () => ({
+  useUserCompany: () => ({ isLoaded: true, companyId: TIDY }),
+}))
+
 const {
   navigate,
   setWarnWhen,

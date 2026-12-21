@@ -76,6 +76,7 @@ import { formatCad } from '@/shared/invoice-check/invoiceFormat'
 import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
 import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
 import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
+import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { supabase } from '@/shared/supabase'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { CompanyTag } from '@/shared/company/CompanyTag'
@@ -113,6 +114,7 @@ function isSortKey(key: unknown): key is CleaningJobSortKey {
 export function CleaningJobList() {
   const { timeZone, isLoaded } = usePreferredTimeZone()
   const invoiceCheck = useInvoiceCreationCheck()
+  const jobPrefillOptions = useJobInvoicePrefillOptions()
   // The filters, sort and page live in the URL (T3C-F38), so refresh, Back and shared links work.
   const [query, setQuery] = useCleaningJobUrlQuery()
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
@@ -307,8 +309,10 @@ export function CleaningJobList() {
       : undefined
   const selectedTotal = selectedJobs.reduce((sum, item) => sum + item.rate, 0)
   const uniqueSelectedClients = new Set(selectedJobs.map((item) => item.client_id)).size
-  const needsClientWarning =
-    sameCompany && uniqueSelectedClients > 1 && !selectedCompany?.works_for_company_id
+  const isParentCompanyOfUser =
+    selectedCompanyId !== undefined &&
+    jobPrefillOptions.worksForCompanyIds.includes(selectedCompanyId)
+  const needsClientWarning = sameCompany && uniqueSelectedClients > 1 && !isParentCompanyOfUser
   const visibleDoneCompanies = new Set(
     (data?.rows ?? [])
       .filter((row) => row.status_name === DONE_STATUS_NAME)
@@ -723,7 +727,7 @@ export function CleaningJobList() {
                       onClick={() => {
                         void invoiceCheck.checkAndProceed({
                           cleaningJobIds: [record.id],
-                          createUrl: invoiceCreateUrl(record),
+                          createUrl: invoiceCreateUrl(record, jobPrefillOptions),
                           jobLabels: buildInvoiceJobLabels([record], timeZone),
                         })
                       }}
@@ -753,6 +757,7 @@ export function CleaningJobList() {
     invoiceCheck.checkingJobIds,
     invoiceCheck.isChecking,
     invoicesByJobId,
+    jobPrefillOptions,
     preferredPairs,
     query.sortBy,
     query.sortDir,
@@ -797,14 +802,13 @@ export function CleaningJobList() {
                       selectedJobIds.every((id) => invoiceCheck.checkingJobIds.includes(id))
                     }
                     onClick={() => {
-                      const opts = { worksForCompanyId: selectedCompany?.works_for_company_id }
                       void invoiceCheck.checkAndProceed({
                         cleaningJobIds: selectedJobIds,
-                        createUrl: invoiceCreateUrl(selectedJobs, opts),
+                        createUrl: invoiceCreateUrl(selectedJobs, jobPrefillOptions),
                         buildUrlForJobIds: (ids) =>
                           invoiceCreateUrl(
                             selectedJobs.filter((item) => ids.includes(item.id)),
-                            opts,
+                            jobPrefillOptions,
                           ),
                         jobLabels: buildInvoiceJobLabels(selectedJobs, timeZone),
                       })

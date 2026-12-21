@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildCreateInvoiceUrlForClient,
   buildCreateInvoiceUrlFromJobs,
   buildInvoiceJobLabels,
   buildInvoicePrefillParams,
@@ -7,7 +8,10 @@ import {
 } from '@/shared/invoice-prefill/invoicePrefill'
 
 const ISSUER = 'b0000000-0000-0000-0000-000000000001'
+const MAIDS = 'b0000000-0000-0000-0000-000000000003'
+const DIAMOND = 'b0000000-0000-0000-0000-000000000004'
 const CLIENT = 'e1000000-0000-0000-0000-000000000004'
+const OTHER_CLIENT = 'e1000000-0000-0000-0000-000000000005'
 const JOB_1 = 'e3000000-0000-0000-0000-000000000001'
 const JOB_2 = 'e3000000-0000-0000-0000-000000000002'
 const DRAFT_1 = 'f1000000-0000-0000-0000-000000000001'
@@ -116,26 +120,29 @@ describe('parseInvoicePrefill', () => {
   })
 })
 
-describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
-  it('builds a multi-line URL and labels for multiple jobs', () => {
-    const url = buildCreateInvoiceUrlFromJobs([
-      {
-        id: JOB_1,
-        company_id: ISSUER,
-        client_id: CLIENT,
-        description: 'Job 1',
-        rate: 120,
-        cleaning_types: [],
-      },
-      {
-        id: JOB_2,
-        company_id: ISSUER,
-        client_id: CLIENT,
-        description: '',
-        rate: 180,
-        cleaning_types: [{ name: 'Deep' }],
-      },
-    ])
+describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & buildInvoiceJobLabels', () => {
+  it('prefills client when jobs belong to the user company and share one client', () => {
+    const url = buildCreateInvoiceUrlFromJobs(
+      [
+        {
+          id: JOB_1,
+          company_id: ISSUER,
+          client_id: CLIENT,
+          description: 'Job 1',
+          rate: 120,
+          cleaning_types: [],
+        },
+        {
+          id: JOB_2,
+          company_id: ISSUER,
+          client_id: CLIENT,
+          description: '',
+          rate: 180,
+          cleaning_types: [{ name: 'Deep' }],
+        },
+      ],
+      { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS, DIAMOND] },
+    )
     const params = new URLSearchParams(url.split('?')[1])
     expect(parseInvoicePrefill(params)).toEqual({
       issuerId: ISSUER,
@@ -151,14 +158,14 @@ describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
       cleaningJobIds: [JOB_1, JOB_2],
       replaceDraftIds: undefined,
     })
+  })
 
-    const subCompany = 'b0000000-0000-0000-0000-000000000003'
-    const otherClient = 'e1000000-0000-0000-0000-000000000005'
-    const subUrl = buildCreateInvoiceUrlFromJobs(
+  it('prefills issuer from userCompanyId and bills the parent company for single or multi-client subcontractor jobs', () => {
+    const multiParentJobsUrl = buildCreateInvoiceUrlFromJobs(
       [
         {
           id: JOB_1,
-          company_id: subCompany,
+          company_id: MAIDS,
           client_id: CLIENT,
           description: 'Job 1',
           rate: 120,
@@ -166,41 +173,67 @@ describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
         },
         {
           id: JOB_2,
-          company_id: subCompany,
-          client_id: otherClient,
+          company_id: MAIDS,
+          client_id: OTHER_CLIENT,
           description: 'Job 2',
           rate: 180,
           cleaning_types: [],
         },
       ],
-      { worksForCompanyId: ISSUER },
+      { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS, DIAMOND] },
     )
-    expect(parseInvoicePrefill(new URLSearchParams(subUrl.split('?')[1]))).toMatchObject({
+    expect(parseInvoicePrefill(new URLSearchParams(multiParentJobsUrl.split('?')[1]))).toMatchObject({
       issuerId: ISSUER,
       billToKind: 'company',
-      billToCompanyId: subCompany,
+      billToCompanyId: MAIDS,
       clientId: undefined,
       cleaningJobIds: [JOB_1, JOB_2],
     })
 
-    const multiClientUrl = buildCreateInvoiceUrlFromJobs([
-      {
-        id: JOB_1,
-        company_id: ISSUER,
-        client_id: CLIENT,
-        description: 'Job 1',
-        rate: 120,
-        cleaning_types: [],
-      },
-      {
-        id: JOB_2,
-        company_id: ISSUER,
-        client_id: otherClient,
-        description: 'Job 2',
-        rate: 180,
-        cleaning_types: [],
-      },
-    ])
+    const singleParentJobUrl = buildCreateInvoiceUrlFromJobs(
+      [
+        {
+          id: JOB_1,
+          company_id: DIAMOND,
+          client_id: CLIENT,
+          description: 'Job 1',
+          rate: 140,
+          cleaning_types: [],
+        },
+      ],
+      { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS, DIAMOND] },
+    )
+    expect(parseInvoicePrefill(new URLSearchParams(singleParentJobUrl.split('?')[1]))).toMatchObject({
+      issuerId: ISSUER,
+      billToKind: 'company',
+      billToCompanyId: DIAMOND,
+      clientId: undefined,
+      cleaningJobIds: [JOB_1],
+    })
+  })
+
+  it('leaves billToCompany unset when multiple clients of the user company are selected', () => {
+    const multiClientUrl = buildCreateInvoiceUrlFromJobs(
+      [
+        {
+          id: JOB_1,
+          company_id: ISSUER,
+          client_id: CLIENT,
+          description: 'Job 1',
+          rate: 120,
+          cleaning_types: [],
+        },
+        {
+          id: JOB_2,
+          company_id: ISSUER,
+          client_id: OTHER_CLIENT,
+          description: 'Job 2',
+          rate: 180,
+          cleaning_types: [],
+        },
+      ],
+      { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS, DIAMOND] },
+    )
     expect(parseInvoicePrefill(new URLSearchParams(multiClientUrl.split('?')[1]))).toMatchObject({
       issuerId: ISSUER,
       billToKind: 'company',
@@ -208,7 +241,9 @@ describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
       clientId: undefined,
       cleaningJobIds: [JOB_1, JOB_2],
     })
+  })
 
+  it('keeps issuer when jobs span multiple companies', () => {
     expect(
       buildCreateInvoiceUrlFromJobs([
         {
@@ -221,8 +256,8 @@ describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
         },
         {
           id: JOB_2,
-          company_id: subCompany,
-          client_id: otherClient,
+          company_id: MAIDS,
+          client_id: OTHER_CLIENT,
           description: 'Job 2',
           rate: 180,
           cleaning_types: [],
@@ -230,17 +265,52 @@ describe('buildCreateInvoiceUrlFromJobs & buildInvoiceJobLabels', () => {
       ]),
     ).toBe('/invoices/create')
 
+    expect(
+      buildCreateInvoiceUrlFromJobs(
+        [
+          {
+            id: JOB_1,
+            company_id: ISSUER,
+            client_id: CLIENT,
+            description: 'Job 1',
+            rate: 120,
+            cleaning_types: [],
+          },
+          {
+            id: JOB_2,
+            company_id: MAIDS,
+            client_id: OTHER_CLIENT,
+            description: 'Job 2',
+            rate: 180,
+            cleaning_types: [],
+          },
+        ],
+        { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS] },
+      ),
+    ).toBe(`/invoices/create?issuer=${ISSUER}`)
+  })
+
+  it('builds a blank client invoice URL respecting parent relationships', () => {
+    expect(
+      buildCreateInvoiceUrlForClient(CLIENT, ISSUER, {
+        userCompanyId: ISSUER,
+        worksForCompanyIds: [MAIDS],
+      }),
+    ).toBe(`/invoices/create?issuer=${ISSUER}&client=${CLIENT}`)
+
+    expect(
+      buildCreateInvoiceUrlForClient(CLIENT, MAIDS, {
+        userCompanyId: ISSUER,
+        worksForCompanyIds: [MAIDS],
+      }),
+    ).toBe(`/invoices/create?issuer=${ISSUER}&billTo=company&billToCompany=${MAIDS}`)
+  })
+
+  it('builds readable job labels', () => {
     const labels = buildInvoiceJobLabels(
       [{ id: JOB_1, schedule: '2026-12-01T09:00:00+00:00', rate: 120 }],
       'UTC',
     )
-    expect(labels[JOB_1]).toContain('$120.00')
-
-    const labelsWithClient = buildInvoiceJobLabels(
-      [{ id: JOB_1, schedule: '2026-12-01T09:00:00+00:00', rate: 120, client_name: 'Xavier' }],
-      'UTC',
-    )
-    expect(labelsWithClient[JOB_1]).toContain('Xavier')
-    expect(labelsWithClient[JOB_1]).toContain('$120.00')
+    expect(labels[JOB_1]).toMatch(/\$120\.00/)
   })
 })

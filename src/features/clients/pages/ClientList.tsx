@@ -27,11 +27,12 @@ import {
 } from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
 import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
 import {
+  buildCreateInvoiceUrlForClient,
   buildCreateInvoiceUrlFromJobs,
   buildInvoiceJobLabels,
-  buildInvoicePrefillParams,
   type InvoiceJobPrefillSource,
 } from '@/shared/invoice-prefill/invoicePrefill'
+import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { supabase } from '@/shared/supabase'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
@@ -55,6 +56,7 @@ export function ClientList() {
   const { timeZone } = usePreferredTimeZone()
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
   const invoiceCheck = useInvoiceCreationCheck()
+  const jobPrefillOptions = useJobInvoicePrefillOptions()
   const [invoicingClientId, setInvoicingClientId] = useState<string | null>(null)
   const [pickerState, setPickerState] = useState<{
     client: ClientListRow
@@ -162,11 +164,9 @@ export function ClientList() {
     try {
       const doneJobs = await fetchDoneJobsForClient(supabase, clientRow.id, clientRow.company_id)
       if (doneJobs.length === 0) {
-        const params = buildInvoicePrefillParams({
-          issuerId: clientRow.company_id,
-          clientId: clientRow.id,
-        }).toString()
-        void navigate(params === '' ? '/invoices/create' : `/invoices/create?${params}`)
+        void navigate(
+          buildCreateInvoiceUrlForClient(clientRow.id, clientRow.company_id, jobPrefillOptions),
+        )
         return
       }
       const existingInvoices = await fetchInvoicesForCleaningJobs(
@@ -347,12 +347,13 @@ export function ClientList() {
         }}
         onCreateBlank={() => {
           if (!pickerState) return
-          const params = buildInvoicePrefillParams({
-            issuerId: pickerState.client.company_id,
-            clientId: pickerState.client.id,
-          }).toString()
+          const url = buildCreateInvoiceUrlForClient(
+            pickerState.client.id,
+            pickerState.client.company_id,
+            jobPrefillOptions,
+          )
           setPickerState(null)
-          void navigate(params === '' ? '/invoices/create' : `/invoices/create?${params}`)
+          void navigate(url)
         }}
         onCreateForJobs={(selectedJobs) => {
           setPickerState(null)
