@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInvalidate, useOne } from '@refinedev/core'
 import { Edit, useSelect } from '@refinedev/antd'
-import { App, Col, Form, Input, Row, Select } from 'antd'
+import { App, Col, Divider, Form, Input, Row, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleanerWithCompanies } from '@/features/cleaners/api/updateCleanerWithCompanies'
@@ -50,6 +50,7 @@ export function CleanerEdit() {
     optionLabel: 'name',
     optionValue: 'id',
   })
+  const hasRecordedHours = (cleaner?.cleaners_hours.length ?? 0) > 0
 
   const save = async (values: FormValues) => {
     setSaving(true)
@@ -86,6 +87,7 @@ export function CleanerEdit() {
         <Form
           form={form}
           layout="vertical"
+          style={{ maxWidth: 1600 }}
           initialValues={{
             first_name: cleaner.first_name,
             middle_name: cleaner.middle_name,
@@ -99,8 +101,11 @@ export function CleanerEdit() {
             void save(values)
           }}
         >
-          <Row gutter={24}>
+          <Row gutter={[24, 0]}>
             <Col xs={24} lg={12}>
+              <Divider orientation="left" orientationMargin={0}>
+                Cleaner details
+              </Divider>
               <Row gutter={12}>
                 <Col xs={24} sm={8}>
                   <Form.Item
@@ -142,11 +147,14 @@ export function CleanerEdit() {
               </Form.Item>
             </Col>
             <Col xs={24} lg={12}>
+              <Divider orientation="left" orientationMargin={0}>
+                Capacity hours
+              </Divider>
               <CleanerHoursPeriods periods={cleaner.cleaners_hours} todayIso={todayIso} />
               <CapacityHoursFields
-                required={false}
-                hoursLabel="Change capacity hours"
-                hoursPlaceholder="Leave blank to keep current"
+                required={!hasRecordedHours}
+                hoursLabel={hasRecordedHours ? 'Change hours' : 'Hours'}
+                hoursPlaceholder={hasRecordedHours ? 'Leave blank to keep current' : 'e.g. 40'}
               />
             </Col>
           </Row>

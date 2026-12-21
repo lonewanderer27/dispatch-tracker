@@ -50,6 +50,14 @@ export type Area = Tables<'areas'>
 export type Item = Tables<'items'>
 type PublicFunctions = PublicSchema['Functions']
 export type JobCleaner = PublicFunctions['get_cleaners_for_cleaning_job_id']['Returns'][number]
+// get_cleaners_hours returns jsonb for hours_by_status and null utilization when a cleaner has no active cleaners_hours row.
+export type CleanerHoursUtilization = Omit<
+  PublicFunctions['get_cleaners_hours']['Returns'][number],
+  'hours_by_status' | 'utilization'
+> & {
+  hours_by_status: Record<string, number>
+  utilization: number | null
+}
 // The generated type says feedback is always text; the column is optional, so it can be null.
 export type ClientFeedback = Omit<
   PublicFunctions['get_client_feedbacks_for_cleaning_job_id']['Returns'][number],

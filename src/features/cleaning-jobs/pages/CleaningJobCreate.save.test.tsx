@@ -28,6 +28,10 @@ vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
     preferred ? <span aria-label="Preferred cleaner" /> : null,
 }))
 
+vi.mock('@/features/cleaning-jobs/hooks/useCleanersHours', () => ({
+  useCleanersHours: () => ({ data: undefined, isLoading: false }),
+}))
+
 vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
   const { default: dayjs } = await import('dayjs')

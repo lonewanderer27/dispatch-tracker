@@ -99,10 +99,17 @@ async function fillName() {
   await userEvent.type(screen.getByLabelText('Last name'), 'Moran')
 }
 
+async function fillRequired(hours = '40') {
+  await fillName()
+  await userEvent.type(screen.getByLabelText('Hours'), hours)
+}
+
 describe('CleanerCreate', () => {
   it('saves the cleaner and its companies in one call, then refreshes and returns to the list', async () => {
     render(<CleanerCreate />)
-    await fillName()
+    expect(screen.getByText('Cleaner details')).toBeInTheDocument()
+    expect(screen.getByText('Capacity hours')).toBeInTheDocument()
+    await fillRequired()
     await userEvent.click(screen.getByLabelText('Companies'))
     await userEvent.click(await screen.findByTitle('The Tidy Team'))
     await userEvent.click(await screen.findByTitle('Maids in Pink'))
@@ -118,6 +125,7 @@ describe('CleanerCreate', () => {
         first_name: 'Tina',
         last_name: 'Moran',
         company_ids: ['co1', 'co2'],
+        hours: 40,
       }),
     )
     expect(invalidate).toHaveBeenCalledWith({ resource: 'cleaners', invalidates: ['list'] })
@@ -125,7 +133,7 @@ describe('CleanerCreate', () => {
 
   it('saves a cleaner with no companies', async () => {
     render(<CleanerCreate />)
-    await fillName()
+    await fillRequired()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
@@ -135,8 +143,7 @@ describe('CleanerCreate', () => {
       {},
       expect.objectContaining({
         company_ids: [],
-        hours: null,
-        effectiveFrom: null,
+        hours: 40,
         effectiveTo: null,
       }),
     )
@@ -145,10 +152,9 @@ describe('CleanerCreate', () => {
   it('saves initial capacity hours and effective dates when entered', async () => {
     render(<CleanerCreate />)
     await fillName()
-    expect(screen.getByLabelText('Effective from')).toBeDisabled()
-
-    await userEvent.type(screen.getByLabelText('Capacity hours'), '40')
     expect(screen.getByLabelText('Effective from')).toBeEnabled()
+
+    await userEvent.type(screen.getByLabelText('Hours'), '40')
     await userEvent.clear(screen.getByLabelText('Effective from'))
     await userEvent.type(screen.getByLabelText('Effective from'), '2027-01-01')
     await userEvent.type(screen.getByLabelText('Effective until'), '2027-06-30')
@@ -167,12 +173,21 @@ describe('CleanerCreate', () => {
     )
   })
 
+  it('requires capacity hours before saving', async () => {
+    render(<CleanerCreate />)
+    await fillName()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Enter a whole number of hours (0 or more)')).toBeInTheDocument()
+    expect(createCleanerWithCompanies).not.toHaveBeenCalled()
+  })
+
   it('stays on the form and shows the error when the save is refused', async () => {
     createCleanerWithCompanies.mockRejectedValueOnce(
       new Error('new row violates row-level security'),
     )
     render(<CleanerCreate />)
-    await fillName()
+    await fillRequired()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {

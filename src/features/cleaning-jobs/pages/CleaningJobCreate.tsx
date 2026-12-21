@@ -35,6 +35,7 @@ export function CleaningJobCreate() {
   const formValues = Form.useWatch([], form)
   const formReady = useSaveReady(form, formValues)
   const canSave = formReady && isLoaded
+  const schedule = Form.useWatch('schedule', form)
   const companyId = Form.useWatch('company_id', form)
   const clientId = Form.useWatch('client_id', form)
   const { selectProps: companySelectProps } = useSelect<Company>({
@@ -144,6 +145,8 @@ export function CleaningJobCreate() {
             <JobCleanersFields
               companyId={companyId}
               clientId={clientId}
+              schedule={schedule}
+              timeZone={isLoaded ? timeZone : undefined}
               extra={
                 companyName ? (
                   <>

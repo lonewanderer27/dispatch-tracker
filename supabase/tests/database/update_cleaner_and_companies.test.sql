@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(11);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -22,9 +22,12 @@ update public.profiles set role_id = '30000000-0000-0000-0000-000000000001' wher
 insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000001', 'Test Co');
 insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000002', 'Test Co 2');
 insert into public.cleaners (id, first_name, last_name) values
-  ('c3000000-0000-0000-0000-000000000001', 'Edit', 'Me');
+  ('c3000000-0000-0000-0000-000000000001', 'Edit', 'Me'),
+  ('c3000000-0000-0000-0000-000000000002', 'Legacy', 'NoHours');
 insert into public.company_cleaners (cleaner_id, company_id) values
   ('c3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001');
+insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
+  ('c3000000-0000-0000-0000-000000000001', 40, daterange('2026-01-01', null, '[)'));
 
 -- anon has no execute grant.
 set local role anon;
@@ -97,6 +100,22 @@ select is(
   array['c0000000-0000-0000-0000-000000000002']::uuid[],
   'a failed call leaves the company links unchanged'
 );
+
+-- Updating a cleaner with no cleaners_hours row requires p_hours.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select throws_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000002', 'Legacy', 'Updated', null, '{}'::uuid[])$$,
+  '22004',
+  null,
+  'updating a cleaner without capacity hours requires p_hours'
+);
+select lives_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000002', 'Legacy', 'Updated', null, '{}'::uuid[], 32)$$,
+  'updating a cleaner without capacity hours succeeds once p_hours is provided'
+);
+reset role;
 
 select * from finish();
 rollback;

@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -38,7 +38,8 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
 select lives_ok(
   $$select public.create_and_assign_cleaners('Rhea', 'Stone', 'Q',
-      array['c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002']::uuid[])$$,
+      array['c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002']::uuid[],
+      40)$$,
   'an Admin can create a cleaner and assign two distinct companies'
 );
 reset role;
@@ -75,7 +76,8 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
 select throws_ok(
   $$select public.create_and_assign_cleaners('Rollback', 'Test', null,
-      array['c0000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999']::uuid[])$$,
+      array['c0000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999']::uuid[],
+      40)$$,
   '23503',
   null,
   'an unknown company id is rejected'
@@ -86,6 +88,24 @@ select is(
   (select count(*) from public.cleaners where first_name = 'Rollback'),
   0::bigint,
   'a failed call saves no cleaner, not even the valid links'
+);
+
+-- Calling without p_hours is rejected and rolls back the cleaner insert.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select throws_ok(
+  $$select public.create_and_assign_cleaners('NoHours', 'Test', null, '{}'::uuid[])$$,
+  '22004',
+  null,
+  'omitting p_hours is rejected'
+);
+reset role;
+
+select is(
+  (select count(*) from public.cleaners where first_name = 'NoHours'),
+  0::bigint,
+  'omitting p_hours saves no cleaner'
 );
 
 select * from finish();

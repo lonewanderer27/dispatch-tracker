@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   retries: process.env.CI ? 1 : 0,
+  // Lazy-loaded pages and multi-navigation journeys need >30s on 2-vCPU CI runners.
+  timeout: 60_000,
   expect: {
     // Lazy-loaded pages mount and fetch lookup lists after auth; 5s is too tight on CI runners.
     timeout: 10_000,
