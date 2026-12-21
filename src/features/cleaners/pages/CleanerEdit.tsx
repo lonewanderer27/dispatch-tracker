@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInvalidate, useOne } from '@refinedev/core'
 import { Edit, useSelect } from '@refinedev/antd'
-import { App, Form, Input, Select } from 'antd'
+import { App, Col, Form, Input, Row, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleanerWithCompanies } from '@/features/cleaners/api/updateCleanerWithCompanies'
@@ -99,43 +99,57 @@ export function CleanerEdit() {
             void save(values)
           }}
         >
-          <Form.Item
-            label="First name"
-            name="first_name"
-            rules={[
-              { required: true, whitespace: true, message: 'First name is required' },
-              { max: 100, message: 'Keep it under 100 characters' },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-          <Form.Item
-            label="Middle name"
-            name="middle_name"
-            normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
-            rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
-          >
-            <Input placeholder="Optional" />
-          </Form.Item>
-          <Form.Item
-            label="Last name"
-            name="last_name"
-            rules={[
-              { required: true, whitespace: true, message: 'Last name is required' },
-              { max: 100, message: 'Keep it under 100 characters' },
-            ]}
-          >
-            <Input />
-          </Form.Item>
-          <Form.Item label="Companies" name="company_ids">
-            <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
-          </Form.Item>
-          <CleanerHoursPeriods periods={cleaner.cleaners_hours} todayIso={todayIso} />
-          <CapacityHoursFields
-            required={false}
-            hoursLabel="Change capacity hours"
-            hoursPlaceholder="Leave blank to keep current"
-          />
+          <Row gutter={24}>
+            <Col xs={24} lg={12}>
+              <Row gutter={12}>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="First name"
+                    name="first_name"
+                    rules={[
+                      { required: true, whitespace: true, message: 'First name is required' },
+                      { max: 100, message: 'Keep it under 100 characters' },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Middle name"
+                    name="middle_name"
+                    normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
+                    rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
+                  >
+                    <Input placeholder="Optional" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Last name"
+                    name="last_name"
+                    rules={[
+                      { required: true, whitespace: true, message: 'Last name is required' },
+                      { max: 100, message: 'Keep it under 100 characters' },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item label="Companies" name="company_ids">
+                <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} lg={12}>
+              <CleanerHoursPeriods periods={cleaner.cleaners_hours} todayIso={todayIso} />
+              <CapacityHoursFields
+                required={false}
+                hoursLabel="Change capacity hours"
+                hoursPlaceholder="Leave blank to keep current"
+              />
+            </Col>
+          </Row>
         </Form>
       )}
     </Edit>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
-import { App, Form, Input, Select } from 'antd'
+import { App, Col, Form, Input, Row, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
 import { createCleanerWithCompanies } from '@/features/cleaners/api/createCleanerWithCompanies'
@@ -75,38 +75,52 @@ export function CleanerCreate() {
           void save(values)
         }}
       >
-        <Form.Item
-          label="First name"
-          name="first_name"
-          rules={[
-            { required: true, whitespace: true, message: 'First name is required' },
-            { max: 100, message: 'Keep it under 100 characters' },
-          ]}
-        >
-          <Input placeholder="First name" autoFocus />
-        </Form.Item>
-        <Form.Item
-          label="Middle name"
-          name="middle_name"
-          normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
-          rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
-        >
-          <Input placeholder="Optional" />
-        </Form.Item>
-        <Form.Item
-          label="Last name"
-          name="last_name"
-          rules={[
-            { required: true, whitespace: true, message: 'Last name is required' },
-            { max: 100, message: 'Keep it under 100 characters' },
-          ]}
-        >
-          <Input placeholder="Last name" />
-        </Form.Item>
-        <Form.Item label="Companies" name="company_ids">
-          <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
-        </Form.Item>
-        <CapacityHoursFields required={false} hoursLabel="Capacity hours" />
+        <Row gutter={24}>
+          <Col xs={24} lg={12}>
+            <Row gutter={12}>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  label="First name"
+                  name="first_name"
+                  rules={[
+                    { required: true, whitespace: true, message: 'First name is required' },
+                    { max: 100, message: 'Keep it under 100 characters' },
+                  ]}
+                >
+                  <Input placeholder="First name" autoFocus />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  label="Middle name"
+                  name="middle_name"
+                  normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
+                  rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
+                >
+                  <Input placeholder="Optional" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  label="Last name"
+                  name="last_name"
+                  rules={[
+                    { required: true, whitespace: true, message: 'Last name is required' },
+                    { max: 100, message: 'Keep it under 100 characters' },
+                  ]}
+                >
+                  <Input placeholder="Last name" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Form.Item label="Companies" name="company_ids">
+              <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} lg={12}>
+            <CapacityHoursFields required={false} hoursLabel="Capacity hours" />
+          </Col>
+        </Row>
       </Form>
     </Create>
   )
