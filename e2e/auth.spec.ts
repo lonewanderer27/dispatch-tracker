@@ -36,6 +36,7 @@ test('sign up, confirm by email, reset the password, and still have no role', as
   })
 
   await test.step('signing in before confirming is refused', async () => {
+    await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible()
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(oldPassword)
     await page.getByRole('button', { name: /sign in/i }).click()
