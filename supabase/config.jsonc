@@ -103,7 +103,8 @@
         "./seeds/21_invoice_templates.sql",
         "./seeds/22_company_billing_details.sql",
         "./seeds/23_invoices.sql",
-        "./seeds/24_invoice_template_styles.sql"
+        "./seeds/24_invoice_template_styles.sql",
+        "./seeds/25_cleaners_hours.sql"
       ]
     },
 
