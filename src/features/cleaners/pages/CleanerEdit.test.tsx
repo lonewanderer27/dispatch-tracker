@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleanerEdit } from '@/features/cleaners/pages/CleanerEdit'
@@ -16,6 +17,7 @@ const cleaner = {
   middle_name: null,
   last_name: 'Lovelace',
   company_cleaners: [{ company_id: 'co1' }],
+  cleaners_hours: [{ id: 'h1', hours: 40, effective_period: '[2020-01-01,)' }],
 }
 
 vi.mock('@/features/cleaners/api/updateCleanerWithCompanies', () => ({
@@ -23,9 +25,49 @@ vi.mock('@/features/cleaners/api/updateCleanerWithCompanies', () => ({
     updateCleanerWithCompanies(...args) as unknown,
 }))
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'America/Edmonton', isLoaded: true }),
+}))
 vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
-  return { ...antd, App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) } }
+  const { useState } = await import('react')
+  const { default: dayjs } = await import('dayjs')
+  return {
+    ...antd,
+    DatePicker: ({
+      id,
+      value,
+      onChange,
+      disabled,
+      placeholder,
+    }: {
+      id?: string
+      value?: Dayjs | null
+      onChange?: (value: Dayjs | null) => void
+      disabled?: boolean
+      placeholder?: string
+    }) => {
+      const [text, setText] = useState(value ? value.format('YYYY-MM-DD') : '')
+      return (
+        <input
+          id={id}
+          disabled={disabled}
+          placeholder={placeholder}
+          value={text}
+          onChange={(event) => {
+            const raw = event.target.value.trim()
+            setText(raw)
+            if (!raw) {
+              onChange?.(null)
+            } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && dayjs(raw).isValid()) {
+              onChange?.(dayjs(raw))
+            }
+          }}
+        />
+      )
+    },
+    App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) },
+  }
 })
 vi.mock('@refinedev/antd', () => ({
   Edit: ({
@@ -94,6 +136,9 @@ describe('CleanerEdit', () => {
         first_name: 'Ada',
         last_name: 'Lovelace',
         company_ids: ['co2'],
+        hours: null,
+        effectiveFrom: null,
+        effectiveTo: null,
       }),
     )
     expect(invalidate).toHaveBeenCalledWith({
@@ -114,5 +159,29 @@ describe('CleanerEdit', () => {
     })
     expect(navigate).not.toHaveBeenCalled()
     expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('shows recorded periods and sends new capacity hours when entered', async () => {
+    render(<CleanerEdit />)
+    expect(screen.getByText('Recorded periods')).toBeInTheDocument()
+    expect(screen.getByText('40 hrs')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('Change capacity hours'), '32')
+    await userEvent.clear(screen.getByLabelText('Effective from'))
+    await userEvent.type(screen.getByLabelText('Effective from'), '2027-02-01')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(updateCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        id: 'k1',
+        hours: 32,
+        effectiveFrom: '2027-02-01',
+        effectiveTo: null,
+      }),
+    )
   })
 })

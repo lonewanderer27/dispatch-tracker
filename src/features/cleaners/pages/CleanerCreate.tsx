@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
-import { App, Form, Input, Select } from 'antd'
+import { App, Col, Form, Input, Row, Select } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
 import { createCleanerWithCompanies } from '@/features/cleaners/api/createCleanerWithCompanies'
+import { CapacityHoursFields } from '@/features/cleaners/components/CapacityHoursFields'
+import { toCapacityHoursPayload, todayInTimeZone } from '@/features/cleaners/utils/cleanerHours'
 import { supabase } from '@/shared/supabase'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Company } from '@/types/db'
 
 interface FormValues {
@@ -12,12 +16,16 @@ interface FormValues {
   middle_name?: string | null
   last_name: string
   company_ids?: string[]
+  hours?: number | null
+  effective_from?: Dayjs | null
+  effective_to?: Dayjs | null
 }
 
 export function CleanerCreate() {
   const [form] = Form.useForm<FormValues>()
   const navigate = useNavigate()
   const invalidate = useInvalidate()
+  const { timeZone } = usePreferredTimeZone()
   // Static message.error does not render under React 19 (see CleanerList for the same fix).
   const { message } = App.useApp()
   const [saving, setSaving] = useState(false)
@@ -35,6 +43,7 @@ export function CleanerCreate() {
         middle_name: values.middle_name,
         last_name: values.last_name,
         company_ids: values.company_ids ?? [],
+        ...toCapacityHoursPayload(values),
       })
       await invalidate({ resource: 'cleaners', invalidates: ['list'] })
       void navigate('/cleaners')
@@ -58,41 +67,60 @@ export function CleanerCreate() {
       <Form
         form={form}
         layout="vertical"
+        initialValues={{
+          effective_from: dayjs(todayInTimeZone(timeZone)),
+          effective_to: null,
+        }}
         onFinish={(values) => {
           void save(values)
         }}
       >
-        <Form.Item
-          label="First name"
-          name="first_name"
-          rules={[
-            { required: true, whitespace: true, message: 'First name is required' },
-            { max: 100, message: 'Keep it under 100 characters' },
-          ]}
-        >
-          <Input placeholder="First name" autoFocus />
-        </Form.Item>
-        <Form.Item
-          label="Middle name"
-          name="middle_name"
-          normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
-          rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
-        >
-          <Input placeholder="Optional" />
-        </Form.Item>
-        <Form.Item
-          label="Last name"
-          name="last_name"
-          rules={[
-            { required: true, whitespace: true, message: 'Last name is required' },
-            { max: 100, message: 'Keep it under 100 characters' },
-          ]}
-        >
-          <Input placeholder="Last name" />
-        </Form.Item>
-        <Form.Item label="Companies" name="company_ids">
-          <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
-        </Form.Item>
+        <Row gutter={24}>
+          <Col xs={24} lg={12}>
+            <Row gutter={12}>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  label="First name"
+                  name="first_name"
+                  rules={[
+                    { required: true, whitespace: true, message: 'First name is required' },
+                    { max: 100, message: 'Keep it under 100 characters' },
+                  ]}
+                >
+                  <Input placeholder="First name" autoFocus />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  label="Middle name"
+                  name="middle_name"
+                  normalize={(value: string | undefined) => (value?.trim() ? value.trim() : null)}
+                  rules={[{ max: 100, message: 'Keep it under 100 characters' }]}
+                >
+                  <Input placeholder="Optional" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  label="Last name"
+                  name="last_name"
+                  rules={[
+                    { required: true, whitespace: true, message: 'Last name is required' },
+                    { max: 100, message: 'Keep it under 100 characters' },
+                  ]}
+                >
+                  <Input placeholder="Last name" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Form.Item label="Companies" name="company_ids">
+              <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} lg={12}>
+            <CapacityHoursFields required={false} hoursLabel="Capacity hours" />
+          </Col>
+        </Row>
       </Form>
     </Create>
   )

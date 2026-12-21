@@ -12,6 +12,7 @@ const ADMIN_WRITE_ONLY = new Set([
   'clients',
   'contacts',
   'cleaners',
+  'cleaners_hours',
   'company_cleaners',
   'preferred_cleaners',
   'cleaning_types',

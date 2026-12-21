@@ -5,16 +5,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { CleanerList } from '@/features/cleaners/pages/CleanerList'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
-import type { CleanerWithCompanies } from '@/types/db'
+import type { CleanerListRow } from '@/types/db'
 
-const { confirm } = vi.hoisted(() => ({
+const { confirm, canState } = vi.hoisted(() => ({
   confirm: vi.fn<(options: { title: string; onOk?: () => void }) => void>(),
+  canState: { editHours: true },
 }))
 // The dialog comes from App.useApp(); the test checks what it is asked to show.
 vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
-  return { ...antd, App: { ...antd.App, useApp: () => ({ modal: { confirm } }) } }
+  return {
+    ...antd,
+    App: {
+      ...antd.App,
+      useApp: () => ({ modal: { confirm }, message: { success: vi.fn(), error: vi.fn() } }),
+    },
+  }
 })
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'America/Edmonton', isLoaded: true }),
+}))
 
 /** The list inside a router. The company filter reads its value from the URL. */
 function renderList(url = '/cleaners') {
@@ -43,6 +54,8 @@ vi.mock('@refinedev/antd', () => ({
   useTable: (options: unknown) => useTable(options) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
+  useCan: () => ({ data: { can: canState.editHours } }),
+  useInvalidate: () => vi.fn().mockResolvedValue(undefined),
   useList: () => ({ result: { data: [{ id: TIDY_TEAM_ID, name: 'The Tidy Team' }] } }),
   useDelete: () => ({ mutate: removeLink }),
 }))
@@ -50,7 +63,7 @@ vi.mock('@refinedev/core', () => ({
 // A uuid, because the company filter in the URL accepts only uuids (or 'none').
 const TIDY_TEAM_ID = '20000000-0000-0000-0000-00000000c001'
 
-const rows: CleanerWithCompanies[] = [
+const rows: CleanerListRow[] = [
   {
     id: 'k1',
     first_name: 'Zed',
@@ -70,12 +83,21 @@ const rows: CleanerWithCompanies[] = [
         companies: { name: 'Maids in Pink', color_motif: 'magenta' },
       },
     ],
+    cleaners_hours: [{ id: 'h1', hours: 40, effective_period: '[2020-01-01,)' }],
   },
-  { id: 'k2', first_name: 'Amy', middle_name: null, last_name: 'Brown', company_cleaners: [] },
+  {
+    id: 'k2',
+    first_name: 'Amy',
+    middle_name: null,
+    last_name: 'Brown',
+    company_cleaners: [],
+    cleaners_hours: [],
+  },
 ]
 
 beforeEach(() => {
   vi.clearAllMocks()
+  canState.editHours = true
   useTable.mockReturnValue({
     tableProps: { dataSource: rows, pagination: false },
     searchFormProps: {},
@@ -83,12 +105,15 @@ beforeEach(() => {
 })
 
 describe('CleanerList', () => {
-  it('asks for the company name and colour with each link', () => {
+  it('asks for company links and capacity hours with each cleaner', () => {
     renderList()
     expect(useTable).toHaveBeenCalledWith(
       expect.objectContaining({
         resource: 'cleaners',
-        meta: { select: '*, company_cleaners(id, company_id, companies(name, color_motif))' },
+        meta: {
+          select:
+            '*, company_cleaners(id, company_id, companies(name, color_motif)), cleaners_hours(id, hours, effective_period)',
+        },
       }),
     )
   })
@@ -164,6 +189,30 @@ describe('CleanerList', () => {
     renderList(`/cleaners?company=${TIDY_TEAM_ID}`)
     expect(screen.getByRole('row', { name: /Zed Adams/ })).toBeInTheDocument()
     expect(screen.queryByRole('row', { name: /Amy Brown/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the Hours column as a button and opens the capacity hours modal on click', async () => {
+    renderList()
+    expect(screen.getByRole('columnheader', { name: 'Hours' })).toBeInTheDocument()
+
+    const zedRow = screen.getByRole('row', { name: /Zed Adams/ })
+    const zedButton = within(zedRow).getByRole('button', { name: '40 hrs' })
+    expect(zedButton).toBeEnabled()
+
+    const amyRow = screen.getByRole('row', { name: /Amy Brown/ })
+    expect(within(amyRow).getByRole('button', { name: 'Set hours' })).toBeEnabled()
+
+    await userEvent.click(zedButton)
+    expect(await screen.findByText('Capacity hours')).toBeInTheDocument()
+  })
+
+  it('disables the Hours button for read-only users', () => {
+    canState.editHours = false
+    renderList()
+    const zedRow = screen.getByRole('row', { name: /Zed Adams/ })
+    expect(within(zedRow).getByRole('button', { name: '40 hrs' })).toBeDisabled()
+    const amyRow = screen.getByRole('row', { name: /Amy Brown/ })
+    expect(within(amyRow).getByRole('button', { name: 'Not set' })).toBeDisabled()
   })
 })
 

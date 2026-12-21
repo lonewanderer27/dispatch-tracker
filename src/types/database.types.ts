@@ -71,6 +71,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"cleaners_hours": {
+                  Row: {
+                    "cleaner_id": string,"effective_period": unknown,"hours": number,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaner_id": string,"effective_period": unknown,"hours": number,"id"?: string
+                  }
+                  Update: {
+                    "cleaner_id"?: string,"effective_period"?: unknown,"hours"?: number,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cleaners_hours_cleaner_id_fkey"
+      columns: ["cleaner_id"]
+isOneToOne: false
+      referencedRelation: "cleaners"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cleaning_feedbacks": {
                   Row: {
                     "cleaning_job_id": string,"created_at": string,"feedback": string | null,"id": string,"rating": number
@@ -679,7 +699,7 @@ isOneToOne: false
 { Args: { "c": Omit<Database["public"]['Tables']["clients"]['Row'], Database["public"]['Tables']["clients"]['ComputedFields']> }; Returns: string
                            },
 "create_and_assign_cleaners":
-{ Args: { "p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: string
+{ Args: { "p_company_ids"?: (string)[],"p_effective_from"?: string,"p_effective_to"?: string,"p_first_name": string,"p_hours"?: number,"p_last_name": string,"p_middle_name"?: string }; Returns: string
                            },
 "create_cleaning_job":
 { Args: { "p_payload": Json }; Returns: string
@@ -749,6 +769,9 @@ isOneToOne: false
 "issue_invoice":
 { Args: { "p_invoice_id": string }; Returns: undefined
                            },
+"link_cleaner_companies":
+{ Args: { "p_cleaner_id": string,"p_company_ids": (string)[],"p_effective_from"?: string,"p_effective_to"?: string,"p_hours"?: number }; Returns: undefined
+                           },
 "mark_invoice_paid":
 { Args: { "p_expected_status_id": string,"p_invoice_id": string,"p_paid_on": string,"p_payment_method"?: string,"p_payment_reference"?: string }; Returns: undefined
                            },
@@ -766,6 +789,9 @@ isOneToOne: false
                            },
 "save_invoice":
 { Args: { "p_bill_to_company_id": string,"p_cleaning_job_ids"?: (string)[],"p_client_id": string,"p_due_date": string,"p_expected_updated_at": string,"p_invoice_date": string,"p_invoice_id": string,"p_invoice_template_id": string,"p_issued_by_company_id": string,"p_lines": Json,"p_notes": string,"p_replace_draft_invoice_ids"?: (string)[],"p_terms_and_conditions"?: string }; Returns: string
+                           },
+"set_cleaner_hours":
+{ Args: { "p_cleaner_id": string,"p_effective_from": string,"p_effective_to"?: string,"p_hours": number }; Returns: string
                            },
 "set_cleaning_job_cleaners":
 { Args: { "p_cleaner_ids": (string)[],"p_expected_cleaner_ids": (string)[],"p_job_id": string }; Returns: undefined
@@ -786,7 +812,7 @@ isOneToOne: false
 { Args: { "p_expected_status_id": string,"p_invoice_id": string }; Returns: undefined
                            },
 "update_cleaner_and_companies":
-{ Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_first_name": string,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
+{ Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_effective_from"?: string,"p_effective_to"?: string,"p_first_name": string,"p_hours"?: number,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
                            },
 "update_cleaning_job":
 { Args: { "p_job_id": string,"p_payload": Json }; Returns: string

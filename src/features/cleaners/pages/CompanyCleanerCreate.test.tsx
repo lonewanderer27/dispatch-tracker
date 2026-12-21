@@ -1,13 +1,64 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CompanyCleanerCreate } from '@/features/cleaners/pages/CompanyCleanerCreate'
 
-const createLinks = vi.fn()
+const linkCleanerCompanies = vi.fn()
+const invalidate = vi.fn()
 const navigate = vi.fn()
 const useSelect = vi.fn()
+const { messageError } = vi.hoisted(() => ({ messageError: vi.fn() }))
 
+vi.mock('@/features/cleaners/api/linkCleanerCompanies', () => ({
+  linkCleanerCompanies: (...args: unknown[]) => linkCleanerCompanies(...args) as unknown,
+}))
+vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'America/Edmonton', isLoaded: true }),
+}))
+vi.mock('antd', async (importOriginal) => {
+  const antd = await importOriginal<typeof import('antd')>()
+  const { useState } = await import('react')
+  const { default: dayjs } = await import('dayjs')
+  return {
+    ...antd,
+    DatePicker: ({
+      id,
+      value,
+      onChange,
+      disabled,
+      placeholder,
+    }: {
+      id?: string
+      value?: Dayjs | null
+      onChange?: (value: Dayjs | null) => void
+      disabled?: boolean
+      placeholder?: string
+    }) => {
+      const [text, setText] = useState(value ? value.format('YYYY-MM-DD') : '')
+      return (
+        <input
+          id={id}
+          disabled={disabled}
+          placeholder={placeholder}
+          value={text}
+          onChange={(event) => {
+            const raw = event.target.value.trim()
+            setText(raw)
+            if (!raw) {
+              onChange?.(null)
+            } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && dayjs(raw).isValid()) {
+              onChange?.(dayjs(raw))
+            }
+          }}
+        />
+      )
+    },
+    App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) },
+  }
+})
 vi.mock('@refinedev/antd', () => ({
   Create: ({
     children,
@@ -24,7 +75,7 @@ vi.mock('@refinedev/antd', () => ({
   useSelect: (options: { resource: string }) => useSelect(options) as unknown,
 }))
 vi.mock('@refinedev/core', () => ({
-  useCreateMany: () => ({ mutate: createLinks, mutation: { isPending: false } }),
+  useInvalidate: () => invalidate,
 }))
 vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 
@@ -38,6 +89,8 @@ const options = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  invalidate.mockResolvedValue(undefined)
+  linkCleanerCompanies.mockResolvedValue(undefined)
   useSelect.mockImplementation((args: { resource: 'cleaners' | 'companies' }) => ({
     selectProps: { options: options[args.resource] },
   }))
@@ -62,7 +115,7 @@ describe('CompanyCleanerCreate', () => {
     ])
   })
 
-  it('saves one link per chosen company in a single request, then returns to the list', async () => {
+  it('links chosen companies in one call without changing hours when blank', async () => {
     render(<CompanyCleanerCreate />)
 
     await userEvent.click(screen.getByLabelText('Cleaner'))
@@ -73,24 +126,55 @@ describe('CompanyCleanerCreate', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
-      expect(createLinks).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
     })
-    const [request, callbacks] = createLinks.mock.calls[0] as [unknown, { onSuccess: () => void }]
-    expect(request).toEqual({
-      resource: 'company_cleaners',
-      values: [
-        { cleaner_id: 'k1', company_id: 'co1' },
-        { cleaner_id: 'k1', company_id: 'co2' },
-      ],
+    expect(linkCleanerCompanies).toHaveBeenCalledWith(
+      {},
+      {
+        cleanerId: 'k1',
+        companyIds: ['co1', 'co2'],
+        hours: null,
+        effectiveFrom: null,
+        effectiveTo: null,
+      },
+    )
+    expect(invalidate).toHaveBeenCalledWith({
+      resource: 'cleaners',
+      invalidates: ['list', 'detail'],
     })
-    callbacks.onSuccess()
-    expect(navigate).toHaveBeenCalledWith('/cleaners')
+  })
+
+  it('saves optional capacity hours and effective dates alongside company links', async () => {
+    render(<CompanyCleanerCreate />)
+
+    await userEvent.click(screen.getByLabelText('Cleaner'))
+    await userEvent.click(await screen.findByTitle('Tina Moran'))
+    await userEvent.click(screen.getByLabelText('Companies'))
+    await userEvent.click(await screen.findByTitle('The Tidy Team'))
+    await userEvent.type(screen.getByLabelText('Capacity hours'), '30')
+    await userEvent.clear(screen.getByLabelText('Effective from'))
+    await userEvent.type(screen.getByLabelText('Effective from'), '2027-03-01')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(linkCleanerCompanies).toHaveBeenCalledWith(
+      {},
+      {
+        cleanerId: 'k1',
+        companyIds: ['co1'],
+        hours: 30,
+        effectiveFrom: '2027-03-01',
+        effectiveTo: null,
+      },
+    )
   })
 
   it('does not save until a company is chosen', async () => {
     render(<CompanyCleanerCreate />)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Choose at least one company')).toBeInTheDocument()
-    expect(createLinks).not.toHaveBeenCalled()
+    expect(linkCleanerCompanies).not.toHaveBeenCalled()
   })
 })

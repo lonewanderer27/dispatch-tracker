@@ -33,6 +33,11 @@ export type UserRow = Profile & {
   companies?: { name: string; color_motif: string } | null
 }
 export type Cleaner = Tables<'cleaners'>
+// The generated type says daterange is unknown; the REST API returns its text form (e.g. "[2026-01-01,)").
+export type CleanerHours = Omit<Tables<'cleaners_hours'>, 'effective_period'> & {
+  effective_period: string
+}
+export type CleanerHoursSummary = Pick<CleanerHours, 'id' | 'hours' | 'effective_period'>
 export type CompanyCleaner = Tables<'company_cleaners'>
 export type PreferredCleaner = Tables<'preferred_cleaners'>
 export type CleanerCompanyLink = CompanyCleaner & {
@@ -85,3 +90,6 @@ export type CleaningJobListRow = Omit<
   feedbacks: { rating: number; feedback: string | null; created_at: string }[]
 }
 export type CleanerWithCompanies = Cleaner & { company_cleaners: CleanerCompanyLink[] }
+export type CleanerListRow = CleanerWithCompanies & {
+  cleaners_hours: CleanerHoursSummary[]
+}

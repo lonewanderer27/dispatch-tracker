@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleanerCreate } from '@/features/cleaners/pages/CleanerCreate'
@@ -12,8 +13,48 @@ const { messageError } = vi.hoisted(() => ({ messageError: vi.fn() }))
 // The error toast comes from App.useApp(); the test checks what it is asked to show.
 vi.mock('antd', async (importOriginal) => {
   const antd = await importOriginal<typeof import('antd')>()
-  return { ...antd, App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) } }
+  const { useState } = await import('react')
+  const { default: dayjs } = await import('dayjs')
+  return {
+    ...antd,
+    DatePicker: ({
+      id,
+      value,
+      onChange,
+      disabled,
+      placeholder,
+    }: {
+      id?: string
+      value?: Dayjs | null
+      onChange?: (value: Dayjs | null) => void
+      disabled?: boolean
+      placeholder?: string
+    }) => {
+      const [text, setText] = useState(value ? value.format('YYYY-MM-DD') : '')
+      return (
+        <input
+          id={id}
+          disabled={disabled}
+          placeholder={placeholder}
+          value={text}
+          onChange={(event) => {
+            const raw = event.target.value.trim()
+            setText(raw)
+            if (!raw) {
+              onChange?.(null)
+            } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && dayjs(raw).isValid()) {
+              onChange?.(dayjs(raw))
+            }
+          }}
+        />
+      )
+    },
+    App: { ...antd.App, useApp: () => ({ message: { error: messageError } }) },
+  }
 })
+vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
+  usePreferredTimeZone: () => ({ timeZone: 'America/Edmonton', isLoaded: true }),
+}))
 
 vi.mock('@/features/cleaners/api/createCleanerWithCompanies', () => ({
   createCleanerWithCompanies: (...args: unknown[]) =>
@@ -92,7 +133,37 @@ describe('CleanerCreate', () => {
     })
     expect(createCleanerWithCompanies).toHaveBeenCalledWith(
       {},
-      expect.objectContaining({ company_ids: [] }),
+      expect.objectContaining({
+        company_ids: [],
+        hours: null,
+        effectiveFrom: null,
+        effectiveTo: null,
+      }),
+    )
+  })
+
+  it('saves initial capacity hours and effective dates when entered', async () => {
+    render(<CleanerCreate />)
+    await fillName()
+    expect(screen.getByLabelText('Effective from')).toBeDisabled()
+
+    await userEvent.type(screen.getByLabelText('Capacity hours'), '40')
+    expect(screen.getByLabelText('Effective from')).toBeEnabled()
+    await userEvent.clear(screen.getByLabelText('Effective from'))
+    await userEvent.type(screen.getByLabelText('Effective from'), '2027-01-01')
+    await userEvent.type(screen.getByLabelText('Effective until'), '2027-06-30')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(createCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        hours: 40,
+        effectiveFrom: '2027-01-01',
+        effectiveTo: '2027-06-30',
+      }),
     )
   })
 
