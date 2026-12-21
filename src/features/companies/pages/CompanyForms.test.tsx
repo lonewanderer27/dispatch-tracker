@@ -4,6 +4,7 @@ import { Form } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CompanyCreate } from '@/features/companies/pages/CompanyCreate'
+import type { Company, CompanySubcontractor } from '@/types/db'
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -13,7 +14,32 @@ const mocks = vi.hoisted(() => ({
   messageError: vi.fn(),
 }))
 
-// Refine's useForm, reduced to a real antd form. Save submits it; the page's own onFinish runs.
+const dataState = vi.hoisted((): { companies: Company[]; links: CompanySubcontractor[] } => ({
+  companies: [
+    {
+      id: 'p1',
+      name: 'Parent Co',
+      color_motif: 'magenta',
+      default: false,
+      email: null,
+      contact_no: null,
+      messenger_link: null,
+      whatsapp: null,
+    },
+    {
+      id: 'p2',
+      name: 'Other Co',
+      color_motif: 'blue',
+      default: false,
+      email: null,
+      contact_no: null,
+      messenger_link: null,
+      whatsapp: null,
+    },
+  ],
+  links: [],
+}))
+
 vi.mock('@refinedev/antd', () => {
   function useForm() {
     const [form] = Form.useForm()
@@ -22,24 +48,6 @@ vi.mock('@refinedev/antd', () => {
       saveButtonProps: {
         onClick: () => {
           form.submit()
-        },
-      },
-    }
-  }
-  function useSelect() {
-    return {
-      selectProps: {
-        options: [
-          { label: 'Parent Co', value: 'p1' },
-          { label: 'Other Co', value: 'p2' },
-        ],
-      },
-      query: {
-        data: {
-          data: [
-            { id: 'p1', name: 'Parent Co', color_motif: 'default' },
-            { id: 'p2', name: 'Other Co', color_motif: 'default' },
-          ],
         },
       },
     }
@@ -54,9 +62,16 @@ vi.mock('@refinedev/antd', () => {
       </div>
     )
   }
-  return { useForm, useSelect, Create: Page }
+  return { useForm, Create: Page }
 })
-vi.mock('@refinedev/core', () => ({ useInvalidate: () => mocks.invalidate }))
+vi.mock('@refinedev/core', () => ({
+  useList: ({ resource }: { resource: string }) => ({
+    result: {
+      data: resource === 'company_subcontractors' ? dataState.links : dataState.companies,
+    },
+  }),
+  useInvalidate: () => mocks.invalidate,
+}))
 vi.mock('react-router', () => ({ useNavigate: () => mocks.navigate }))
 vi.mock('@/shared/supabase', () => ({ supabase: { tag: 'client' } }))
 vi.mock('@/features/companies/api/saveCompany', () => ({ saveCompany: mocks.save }))
@@ -73,7 +88,6 @@ function dropdown() {
   return element
 }
 
-// Fills every required field, so the form passes its rules and Save goes through.
 async function fillRequired(name = 'Sparkle Co') {
   await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), name)
   await userEvent.type(screen.getByRole('textbox', { name: 'Email' }), 'hello@sparkle.example')
@@ -93,7 +107,6 @@ async function save() {
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
 
-// Filling every required field types into nine inputs; under a full run that can pass the default 5 s.
 vi.setConfig({ testTimeout: 20_000 })
 
 beforeEach(() => {
@@ -114,7 +127,7 @@ describe('CompanyCreate', () => {
           companyId: null,
           name: 'Sparkle Co',
           colorMotif: 'default',
-          worksForCompanyId: null,
+          worksForCompanyIds: null,
           subcontractorIds: null,
         }),
       )
@@ -138,16 +151,17 @@ describe('CompanyCreate', () => {
     })
   })
 
-  it('saves the company it works for', async () => {
+  it('saves multiple parent companies it works for', async () => {
     render(<CompanyCreate />)
     await fillRequired('Sub Co')
-    await userEvent.click(screen.getByRole('combobox', { name: 'Works for company' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Works for companies' }))
     await userEvent.click(within(dropdown()).getByText('Parent Co'))
+    await userEvent.click(within(dropdown()).getByText('Other Co'))
     await save()
     await waitFor(() => {
       expect(mocks.save).toHaveBeenCalledWith(
         { tag: 'client' },
-        expect.objectContaining({ name: 'Sub Co', worksForCompanyId: 'p1' }),
+        expect.objectContaining({ name: 'Sub Co', worksForCompanyIds: ['p1', 'p2'] }),
       )
     })
   })

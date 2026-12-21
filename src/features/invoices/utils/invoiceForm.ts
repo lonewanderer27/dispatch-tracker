@@ -5,9 +5,6 @@ import type { InvoiceLineInput, RenderDraft } from '@/features/invoices/api/rend
 import type { SaveInvoiceInput } from '@/features/invoices/api/saveInvoice'
 import { toIsoDate } from '@/features/invoices/utils/invoiceFormat'
 
-/** The company that issues invoices unless the user picks another one (found by name). */
-export const DEFAULT_ISSUER_NAME = 'The Tidy Team'
-
 /**
  * The notes a new invoice starts with, editable before Save. The Tidy Team templates print the
  * same wording when an invoice has no notes (see supabase/seeds/invoice_templates/).

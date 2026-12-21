@@ -35,7 +35,6 @@ import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice
 import {
   DEFAULT_INVOICE_NOTES,
   DEFAULT_INVOICE_TERMS,
-  DEFAULT_ISSUER_NAME,
   toDraft,
   toSaveInput,
   type InvoiceFormValues,
@@ -46,6 +45,7 @@ import { variantLabel } from '@/features/invoices/utils/invoiceVariants'
 import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
 import { formatCad } from '@/features/invoices/utils/invoiceFormat'
 import { errorMessage } from '@/features/invoices/utils/rpcError'
+import { useUserCompany } from '@/shared/auth/useUserCompany'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { billingAddressSummary } from '@/shared/company/billingAddress'
 import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
@@ -194,8 +194,15 @@ export function InvoiceForm({
     setDirty(true)
   }
 
-  // A new invoice is issued by The Tidy Team unless the user picks another company.
-  const defaultIssuerId = companies.find((company) => company.name === DEFAULT_ISSUER_NAME)?.id
+  // A new invoice is issued by the signed-in user's company (profiles.company_id), falling back to
+  // the company marked default = true only once the profile has loaded with no company assigned.
+  const { companyId: profileCompanyId, isLoaded: profileCompanyLoaded } = useUserCompany()
+  const fallbackIssuerId = companies.find((company) => company.default)?.id
+  const defaultIssuerId = profileCompanyLoaded
+    ? profileCompanyId && companies.some((company) => company.id === profileCompanyId)
+      ? profileCompanyId
+      : fallbackIssuerId
+    : undefined
   useEffect(() => {
     if (defaultIssuerId && !form.getFieldValue('issued_by_company_id')) {
       form.setFieldValue('issued_by_company_id', defaultIssuerId)

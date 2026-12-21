@@ -5,11 +5,12 @@ import { Form, Input, Select, message } from 'antd'
 import { useNavigate } from 'react-router'
 import { updateUserProfile } from '@/features/users/api/updateUserProfile'
 import { supabase } from '@/shared/supabase'
-import type { Tables, UserRow } from '@/types/db'
+import type { Company, Tables, UserRow } from '@/types/db'
 
 interface FormValues {
   display_name: string
   role_id: string
+  company_id: string | null
 }
 
 export function UserEdit() {
@@ -28,6 +29,13 @@ export function UserEdit() {
     optionLabel: 'name',
     optionValue: 'id',
   })
+  const { selectProps: companySelectProps } = useSelect<Company>({
+    resource: 'companies',
+    optionLabel: 'name',
+    optionValue: 'id',
+    pagination: { mode: 'off' },
+    sorters: [{ field: 'name', order: 'asc' }],
+  })
 
   const isSelf = identity?.id === String(id)
 
@@ -39,6 +47,7 @@ export function UserEdit() {
         id: String(id),
         displayName: values.display_name,
         roleId: values.role_id,
+        companyId: values.company_id ?? null,
       })
       await invalidate({ resource: 'profiles', invalidates: ['list', 'detail'] })
       void message.success('User updated')
@@ -75,6 +84,13 @@ export function UserEdit() {
           extra={isSelf ? 'You cannot change your own role.' : undefined}
         >
           <Select {...selectProps} disabled={isSelf} />
+        </Form.Item>
+        <Form.Item
+          label="Company"
+          name="company_id"
+          normalize={(value: string | undefined) => value ?? null}
+        >
+          <Select {...companySelectProps} allowClear placeholder="None" />
         </Form.Item>
       </Form>
     </Edit>

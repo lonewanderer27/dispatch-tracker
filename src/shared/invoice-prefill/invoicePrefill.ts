@@ -14,13 +14,13 @@ export interface InvoicePrefillLine {
 }
 
 export interface InvoicePrefill {
-  /** The company that issues the invoice (cleaning_jobs.company_id or works_for_company_id). */
+  /** The company that issues the invoice (profiles.company_id or fallback). */
   issuerId?: string
   /** Whether the invoice bills a client or a company. */
   billToKind?: 'client' | 'company'
   /** Who is billed when `billToKind` is `'client'` (cleaning_jobs.client_id). */
   clientId?: string
-  /** Who is billed when `billToKind` is `'company'` (e.g. a subcontractor company). */
+  /** Who is billed when `billToKind` is `'company'` (e.g. a parent company we subcontract for). */
   billToCompanyId?: string
   /** Single line description (used when `lines` has at most 1 item). */
   description?: string
@@ -167,37 +167,74 @@ export function jobInvoiceLineDescription(
 }
 
 export interface BuildJobInvoiceUrlOptions {
-  /** When billing different clients of a subcontractor company, the parent company issues it. */
-  worksForCompanyId?: string | null
+  /** The signed-in user's company (profiles.company_id), used to prefill Issued by. */
+  userCompanyId?: string | null
+  /** Parent company ids that `userCompanyId` works for as a subcontractor. */
+  worksForCompanyIds?: readonly string[]
 }
 
 /**
  * Builds `/invoices/create?...` prefilled from one or more cleaning jobs within the same company.
- * Returns `'/invoices/create'` if jobs span multiple companies.
+ * Returns `'/invoices/create'` (or `'/invoices/create?issuer=...'` if userCompanyId is set) when
+ * jobs span multiple companies. When the user's company works for the jobs' company, bills that
+ * parent company; otherwise bills the client (if all jobs share one client) or leaves company blank.
  */
 export function buildCreateInvoiceUrlFromJobs(
   jobs: readonly InvoiceJobPrefillSource[],
   options: BuildJobInvoiceUrlOptions = {},
 ): string {
   const first = jobs[0]
-  if (!first) return '/invoices/create'
+  const explicitNoCompany = options.userCompanyId === null
+  const userCompanyId = options.userCompanyId ?? undefined
+  if (!first) {
+    const params = buildInvoicePrefillParams({ issuerId: userCompanyId })
+    const query = params.toString()
+    return query === '' ? '/invoices/create' : `/invoices/create?${query}`
+  }
+
   const allSameCompany = jobs.every((job) => job.company_id === first.company_id)
-  if (!allSameCompany) return '/invoices/create'
+  if (!allSameCompany) {
+    const params = buildInvoicePrefillParams({ issuerId: userCompanyId })
+    const query = params.toString()
+    return query === '' ? '/invoices/create' : `/invoices/create?${query}`
+  }
 
   const allSameClient = jobs.every((job) => job.client_id === first.client_id)
-  const billSubcontractor = !allSameClient && Boolean(options.worksForCompanyId)
+  const billParentCompany = Boolean(options.worksForCompanyIds?.includes(first.company_id))
+  const issuerId = explicitNoCompany ? undefined : (userCompanyId ?? first.company_id)
 
   const params = buildInvoicePrefillParams({
-    issuerId:
-      billSubcontractor && options.worksForCompanyId ? options.worksForCompanyId : first.company_id,
-    billToKind: allSameClient ? 'client' : 'company',
-    clientId: allSameClient ? first.client_id : undefined,
-    billToCompanyId: billSubcontractor ? first.company_id : undefined,
+    issuerId,
+    billToKind: billParentCompany ? 'company' : allSameClient ? 'client' : 'company',
+    clientId: !billParentCompany && allSameClient ? first.client_id : undefined,
+    billToCompanyId: billParentCompany ? first.company_id : undefined,
     lines: jobs.map((job) => ({
       description: jobInvoiceLineDescription(job),
       amount: job.rate,
     })),
     cleaningJobIds: jobs.map((job) => job.id),
+  })
+  const query = params.toString()
+  return query === '' ? '/invoices/create' : `/invoices/create?${query}`
+}
+
+/**
+ * Builds `/invoices/create?...` for a client with no selected Done jobs (e.g. blank invoice from
+ * Clients list). Bills the parent company when the user's company works for `clientCompanyId`.
+ */
+export function buildCreateInvoiceUrlForClient(
+  clientId: string,
+  clientCompanyId: string,
+  options: BuildJobInvoiceUrlOptions = {},
+): string {
+  const explicitNoCompany = options.userCompanyId === null
+  const userCompanyId = options.userCompanyId ?? undefined
+  const billParentCompany = Boolean(options.worksForCompanyIds?.includes(clientCompanyId))
+  const params = buildInvoicePrefillParams({
+    issuerId: explicitNoCompany ? undefined : (userCompanyId ?? clientCompanyId),
+    billToKind: billParentCompany ? 'company' : 'client',
+    clientId: billParentCompany ? undefined : clientId,
+    billToCompanyId: billParentCompany ? clientCompanyId : undefined,
   })
   const query = params.toString()
   return query === '' ? '/invoices/create' : `/invoices/create?${query}`

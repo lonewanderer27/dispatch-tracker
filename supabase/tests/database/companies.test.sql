@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(24);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 -- Alice is a normal user. Carol is promoted to admin below.
@@ -128,6 +128,63 @@ select is(
   (select count(*) from public.companies where name in ('Test Co B', 'Test Co C')),
   0::bigint,
   'the admin delete took effect'
+);
+reset role;
+
+-- 16-18: companies.default defaults to false, trigger blocks a second default = true, multiple false allowed.
+select is(
+  (select "default" from public.companies where name = 'Test Co A'),
+  false,
+  'a newly inserted company has default = false'
+);
+select throws_ok(
+  $$update public.companies set "default" = true where name = 'Test Co A'$$,
+  '23514',
+  null,
+  'trigger rejects setting a second company as default'
+);
+select lives_ok(
+  $$insert into public.companies (name, "default") values ('Test Co D', false)$$,
+  'multiple companies can have default = false'
+);
+
+-- 19-20: anon and User cannot call set_default_company.
+set local role anon;
+select throws_ok(
+  $$select public.set_default_company((select id from public.companies where name = 'Test Co A'))$$,
+  '42501', null, 'anon cannot call set_default_company'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-1111-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-1111-0000-0000-00000000000a', true);
+select throws_ok(
+  $$select public.set_default_company((select id from public.companies where name = 'Test Co A'))$$,
+  '42501', null, 'a User cannot call set_default_company'
+);
+reset role;
+
+-- 21-24: Admin switches default atomically; null and unknown id are rejected.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-1111-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-1111-0000-0000-00000000000c', true);
+select lives_ok(
+  $$select public.set_default_company((select id from public.companies where name = 'Test Co A'))$$,
+  'an Admin can switch the default company'
+);
+select is(
+  (select count(*) from public.companies where "default"),
+  1::bigint,
+  'still exactly one default company after switching'
+);
+select throws_ok(
+  $$select public.set_default_company(null)$$,
+  '22004', null, 'null company id is rejected'
+);
+select throws_ok(
+  $$select public.set_default_company('00000000-0000-0000-0000-00000000dead')$$,
+  '23503', null, 'unknown company id is rejected'
 );
 reset role;
 

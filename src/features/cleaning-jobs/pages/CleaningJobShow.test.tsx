@@ -12,6 +12,13 @@ const canMock = vi.hoisted(() => ({ canCreateInvoice: false }))
 const fetchInvoicesForCleaningJobs = vi.fn()
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
+vi.mock('@/shared/invoice-prefill/useJobInvoicePrefillOptions', () => ({
+  useJobInvoicePrefillOptions: () => ({
+    isLoaded: true,
+    userCompanyId: 'b0000000-0000-0000-0000-000000000001',
+    worksForCompanyIds: ['b0000000-0000-0000-0000-000000000003'],
+  }),
+}))
 vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
   fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
     fetchInvoicesForCleaningJobs(...args) as unknown,

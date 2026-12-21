@@ -25,6 +25,7 @@ export interface IdentityInfo {
   name: string | undefined
   role: string | null
   roleId: string | null
+  companyId: string | null
 }
 
 function cachedIdentity(): Promise<IdentityInfo | null> {
@@ -46,7 +47,7 @@ async function loadIdentity(): Promise<IdentityInfo | null> {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('display_name, role_id, roles(name)')
+    .select('display_name, role_id, company_id, roles(name)')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -58,6 +59,7 @@ async function loadIdentity(): Promise<IdentityInfo | null> {
     // No role (a new sign-up, or a profile that did not load) stays "no role": it never falls back to User.
     role: profile?.roles?.name ?? null,
     roleId: profile?.role_id ?? null,
+    companyId: profile?.company_id ?? null,
   }
 }
 
