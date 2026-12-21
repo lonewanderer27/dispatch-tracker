@@ -24,7 +24,7 @@ select is(
 
 -- Re-running the seed insert adds no duplicate rows and raises no overlap error.
 insert into public.cleaners_hours (cleaner_id, hours, effective_period)
-select c.id, v.hours, daterange('2026-01-01', null, '[)')
+select c.id, v.hours, daterange('2026-11-01', null, '[)')
 from (values
   ('Aimee',  'Calloway',    40),
   ('Jen',    'Ashdown',     40),
