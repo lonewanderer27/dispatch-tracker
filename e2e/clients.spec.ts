@@ -54,7 +54,6 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
 
   // Contact: the one made with the client is on its Edit page. Rename it, then add a second one.
-  await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
   await page.getByRole('row', { name: edited }).getByRole('button', { name: 'edit' }).click()
   await expect(textField(page, 'Last name')).toHaveValue(last)
   await textField(page, 'Last name').fill(lastEdited)
@@ -83,8 +82,7 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   await page.keyboard.press('Enter')
   await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
 
-  // Delete the client.
-  await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
+  // Delete the client directly from the filtered search results.
   await page.getByRole('row', { name: edited }).getByRole('button', { name: 'delete' }).click()
   await page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('cell', { name: edited, exact: true })).toHaveCount(0)

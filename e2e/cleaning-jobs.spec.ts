@@ -40,6 +40,7 @@ test.describe('Cleaning Jobs', () => {
     await page.reload()
     await expect(chips.getByText('Status: Done')).toBeVisible({ timeout: 15_000 })
     await expect(page).toHaveURL(/status=10000000-0000-0000-0000-000000000004/)
+    await expect(dataRows(page)).toHaveCount(10)
 
     // Going to the next page writes page=2; Back returns to page 1 without it.
     await page.locator('.ant-pagination-item-2').click()
@@ -129,16 +130,18 @@ test.describe('Edit cleaning job', () => {
     const notes = `Edited ${String(Date.now())}`
 
     await page.goto(EDIT_JOB)
-    await page.waitForLoadState('networkidle')
+    // Wait until the job is loaded and filled into the form before interacting.
+    await expect(page.getByLabel('Estimated hours')).toHaveValue('8')
     await page
       .locator('.ant-form-item', { has: page.getByLabel('Contact') })
       .locator('.ant-select-selector')
       .click()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
+    const saveButton = page.getByRole('button', { name: 'Save' })
+    await expect(saveButton).toBeEnabled()
     await page.getByLabel('Notes').fill(notes)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await saveButton.click()
 
     await expect(page).toHaveURL(/\/cleaning-jobs$/)
     await expect(page.getByText('Cleaning job saved')).toBeVisible()
@@ -146,9 +149,10 @@ test.describe('Edit cleaning job', () => {
 
     // Put the seeded notes back, so the next run starts from the same text.
     await page.goto(EDIT_JOB)
-    await page.waitForLoadState('networkidle')
+    await expect(page.getByLabel('Notes')).toHaveValue(notes)
+    await expect(saveButton).toBeEnabled()
     await page.getByLabel('Notes').fill(ORIGINAL_NOTES)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await saveButton.click()
     await expect(page.getByText('Cleaning job saved')).toBeVisible()
   })
 })
