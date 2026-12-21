@@ -1,4 +1,4 @@
-import { Authenticated, Refine } from '@refinedev/core'
+import { Refine } from '@refinedev/core'
 import { AuthPage, ThemedLayout, useNotificationProvider } from '@refinedev/antd'
 import '@refinedev/antd/dist/reset.css'
 import routerProvider, {
@@ -10,6 +10,7 @@ import { App as AntApp, ConfigProvider, Spin } from 'antd'
 import { Fragment, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { features } from '@/app/features'
+import { AuthGate } from '@/app/AuthGate'
 import { RoleOutlet } from '@/app/RoleOutlet'
 import { ThemeSync } from '@/app/ThemeSync'
 import { accessControlProvider } from '@/app/providers/accessControlProvider'
@@ -46,9 +47,9 @@ export default function App() {
           <Routes>
             <Route
               element={
-                <Authenticated
-                  key="authenticated-inner"
+                <AuthGate
                   fallback={<CatchAllNavigate to="/login" />}
+                  keepDuringRefetch="authenticated"
                 >
                   <ThemedLayout Title={BrandTitle} Header={AppHeader}>
                     <div className="app-content">
@@ -63,7 +64,7 @@ export default function App() {
                       </Suspense>
                     </div>
                   </ThemedLayout>
-                </Authenticated>
+                </AuthGate>
               }
             >
               {features.map((feature) => (
@@ -73,9 +74,9 @@ export default function App() {
 
             <Route
               element={
-                <Authenticated key="authenticated-outer" fallback={<Outlet />}>
+                <AuthGate fallback={<Outlet />} keepDuringRefetch="unauthenticated">
                   <Navigate to="/" replace />
-                </Authenticated>
+                </AuthGate>
               }
             >
               <Route
