@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleanerEdit } from '@/features/cleaners/pages/CleanerEdit'
 
 const updateCleanerWithCompanies = vi.fn()
+const useOne = vi.fn()
 const invalidate = vi.fn()
 const navigate = vi.fn()
 const { messageError } = vi.hoisted(() => ({ messageError: vi.fn() }))
@@ -92,7 +93,7 @@ vi.mock('@refinedev/antd', () => ({
   }),
 }))
 vi.mock('@refinedev/core', () => ({
-  useOne: () => ({ result: cleaner, query: { isLoading: false } }),
+  useOne: () => useOne() as unknown,
   useInvalidate: () => invalidate,
 }))
 vi.mock('react-router', () => ({
@@ -104,11 +105,14 @@ beforeEach(() => {
   vi.clearAllMocks()
   invalidate.mockResolvedValue(undefined)
   updateCleanerWithCompanies.mockResolvedValue(undefined)
+  useOne.mockReturnValue({ result: cleaner, query: { isLoading: false } })
 })
 
 describe('CleanerEdit', () => {
   it("shows the cleaner's current companies as selected", () => {
     render(<CleanerEdit />)
+    expect(screen.getByText('Cleaner details')).toBeInTheDocument()
+    expect(screen.getByText('Capacity hours')).toBeInTheDocument()
     expect(screen.getByTitle('The Tidy Team')).toBeInTheDocument()
     expect(screen.queryByTitle('Maids in Pink')).not.toBeInTheDocument()
   })
@@ -166,7 +170,7 @@ describe('CleanerEdit', () => {
     expect(screen.getByText('Recorded periods')).toBeInTheDocument()
     expect(screen.getByText('40 hrs')).toBeInTheDocument()
 
-    await userEvent.type(screen.getByLabelText('Change capacity hours'), '32')
+    await userEvent.type(screen.getByLabelText('Change hours'), '32')
     await userEvent.clear(screen.getByLabelText('Effective from'))
     await userEvent.type(screen.getByLabelText('Effective from'), '2027-02-01')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -181,6 +185,31 @@ describe('CleanerEdit', () => {
         hours: 32,
         effectiveFrom: '2027-02-01',
         effectiveTo: null,
+      }),
+    )
+  })
+
+  it('requires capacity hours when the cleaner has no recorded periods yet', async () => {
+    useOne.mockReturnValue({
+      result: { ...cleaner, cleaners_hours: [] },
+      query: { isLoading: false },
+    })
+    render(<CleanerEdit />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Enter a whole number of hours (0 or more)')).toBeInTheDocument()
+    expect(updateCleanerWithCompanies).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText('Hours'), '36')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(updateCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        id: 'k1',
+        hours: 36,
       }),
     )
   })
