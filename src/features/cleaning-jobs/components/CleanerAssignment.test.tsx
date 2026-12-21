@@ -1,11 +1,22 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleanerAssignment } from '@/features/cleaning-jobs/components/CleanerAssignment'
+import type { CleanerHoursUtilization } from '@/types/db'
 
 const useList = vi.fn()
 const usePreferredCleanerIds = vi.fn<(clientId?: string) => Set<string>>()
+const useCleanersHours =
+  vi.fn<
+    (
+      dateFrom: string | undefined,
+      dateTo: string | undefined,
+      timeZone: string,
+      enabled?: boolean,
+    ) => { data: CleanerHoursUtilization[] | undefined; isLoading: boolean }
+  >()
 
 vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
   PreferredStar: ({ preferred }: { preferred: boolean }) =>
@@ -16,12 +27,23 @@ vi.mock('@/features/cleaning-jobs/hooks/usePreferredCleanerIds', () => ({
   usePreferredCleanerIds: (clientId?: string) => usePreferredCleanerIds(clientId),
 }))
 
+vi.mock('@/features/cleaning-jobs/hooks/useCleanersHours', () => ({
+  useCleanersHours: (
+    dateFrom: string | undefined,
+    dateTo: string | undefined,
+    timeZone: string,
+    enabled?: boolean,
+  ) => useCleanersHours(dateFrom, dateTo, timeZone, enabled),
+}))
+
 vi.mock('@refinedev/core', () => ({ useList: (args: unknown) => useList(args) as unknown }))
 
 // Zed Adams is listed before Amy Brown, to check the list is sorted by first name.
 beforeEach(() => {
   usePreferredCleanerIds.mockReset()
   usePreferredCleanerIds.mockReturnValue(new Set())
+  useCleanersHours.mockReset()
+  useCleanersHours.mockReturnValue({ data: undefined, isLoading: false })
   useList.mockReturnValue({
     query: { isLoading: false },
     result: {
@@ -189,5 +211,89 @@ describe('CleanerAssignment', () => {
     render(<CleanerAssignment companyId="co1" value={['k1']} keptCleaners={[zed]} />)
     expect(screen.getAllByText('Zed Adams')).toHaveLength(1)
     expect(screen.queryByText('No longer with the company')).not.toBeInTheDocument()
+  })
+
+  it('shows a 0-100 utilization progress bar when schedule and time zone are set, and handles unset hours', async () => {
+    useCleanersHours.mockReturnValue({
+      data: [
+        {
+          cleaner_id: 'k2',
+          hours_by_status: { Booked: 6, Confirmed: 4, 'In Progress': 0, Done: 0 },
+          utilization: 25,
+        },
+        {
+          cleaner_id: 'k1',
+          hours_by_status: { Booked: 0, Confirmed: 4, 'In Progress': 0, Done: 0 },
+          utilization: null,
+        },
+      ],
+      isLoading: false,
+    })
+    render(
+      <CleanerAssignment
+        companyId="co1"
+        schedule={dayjs('2026-12-23T10:00:00')}
+        timeZone="America/Edmonton"
+      />,
+    )
+    expect(useCleanersHours).toHaveBeenCalledWith(
+      '2026-12-21',
+      '2026-12-27',
+      'America/Edmonton',
+      true,
+    )
+    const bar = screen.getByRole('progressbar', { name: 'Amy Lee Brown utilization' })
+    expect(bar).toHaveAttribute('aria-valuenow', '25')
+    expect(bar).toHaveAttribute('aria-valuemax', '100')
+    expect(bar).toHaveAttribute('aria-valuemin', '0')
+    expect(bar).toHaveStyle({ width: '25%', backgroundColor: 'rgba(82, 196, 26, 0.16)' })
+    expect(
+      screen.queryByText('25% utilized · 10h (Booked: 6h, Confirmed: 4h)'),
+    ).not.toBeInTheDocument()
+    await userEvent.hover(screen.getByText('Amy Lee Brown'))
+    expect(
+      await screen.findByText('25% utilized · 10h (Booked: 6h, Confirmed: 4h)'),
+    ).toBeInTheDocument()
+    await userEvent.hover(screen.getByText('Zed Adams'))
+    expect(await screen.findByText('Hours not set · 4h (Confirmed: 4h)')).toBeInTheDocument()
+  })
+
+  it('uses storage-analyzer colors as utilization climbs (amber at 50%+, red at 80%+)', () => {
+    useCleanersHours.mockReturnValue({
+      data: [
+        {
+          cleaner_id: 'k2',
+          hours_by_status: { Booked: 20, Confirmed: 0, 'In Progress': 0, Done: 0 },
+          utilization: 50,
+        },
+        {
+          cleaner_id: 'k1',
+          hours_by_status: { Booked: 0, Confirmed: 16, 'In Progress': 0, Done: 18 },
+          utilization: 85,
+        },
+      ],
+      isLoading: false,
+    })
+    render(
+      <CleanerAssignment
+        companyId="co1"
+        schedule={dayjs('2026-12-23T10:00:00')}
+        timeZone="America/Edmonton"
+      />,
+    )
+    expect(screen.getByRole('progressbar', { name: 'Amy Lee Brown utilization' })).toHaveStyle({
+      width: '50%',
+      backgroundColor: 'rgba(250, 173, 20, 0.2)',
+    })
+    expect(screen.getByRole('progressbar', { name: 'Zed Adams utilization' })).toHaveStyle({
+      width: '85%',
+      backgroundColor: 'rgba(255, 77, 79, 0.16)',
+    })
+  })
+
+  it('does not enable cleaner hours lookup before a schedule is picked', () => {
+    render(<CleanerAssignment companyId="co1" timeZone="America/Edmonton" />)
+    expect(useCleanersHours).toHaveBeenCalledWith(undefined, undefined, 'America/Edmonton', false)
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 })

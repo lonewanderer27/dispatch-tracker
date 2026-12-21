@@ -26,6 +26,10 @@ vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
     preferred ? <span aria-label="Preferred cleaner" /> : null,
 }))
 
+vi.mock('@/features/cleaning-jobs/hooks/useCleanersHours', () => ({
+  useCleanersHours: () => ({ data: undefined, isLoading: false }),
+}))
+
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 vi.mock('@/features/cleaning-jobs/api/updateCleaningJob', () => ({
   updateCleaningJob: vi.fn(),
