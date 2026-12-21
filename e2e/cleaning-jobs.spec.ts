@@ -23,11 +23,10 @@ test.describe('Cleaning Jobs', () => {
   test('keeps the filters, sort and page in the URL', async ({ page }) => {
     const done = '10000000-0000-0000-0000-000000000004'
     await page.goto(`/cleaning-jobs?status=${done}&sort=client&dir=asc`)
-    await page.waitForLoadState('networkidle')
 
     // The URL is the source of truth: the chip, the sort arrow and the rows follow it.
     const chips = page.getByRole('group', { name: 'Active filters' })
-    await expect(chips.getByText('Status: Done')).toBeVisible()
+    await expect(chips.getByText('Status: Done')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('columnheader', { name: 'Client Name' })).toHaveAttribute(
       'aria-sort',
       'ascending',
@@ -39,8 +38,7 @@ test.describe('Cleaning Jobs', () => {
 
     // A refresh keeps all of it.
     await page.reload()
-    await page.waitForLoadState('networkidle')
-    await expect(chips.getByText('Status: Done')).toBeVisible()
+    await expect(chips.getByText('Status: Done')).toBeVisible({ timeout: 15_000 })
     await expect(page).toHaveURL(/status=10000000-0000-0000-0000-000000000004/)
 
     // Going to the next page writes page=2; Back returns to page 1 without it.

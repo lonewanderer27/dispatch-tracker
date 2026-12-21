@@ -9,6 +9,10 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   retries: process.env.CI ? 1 : 0,
+  expect: {
+    // Lazy-loaded pages mount and fetch lookup lists after auth; 5s is too tight on CI runners.
+    timeout: 10_000,
+  },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
