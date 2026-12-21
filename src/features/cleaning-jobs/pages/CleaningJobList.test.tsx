@@ -9,7 +9,11 @@ import {
   type CleaningJobQuery,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
-import { DRAFT_STATUS_ID, SENT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
+import {
+  DRAFT_STATUS_ID,
+  PAID_STATUS_ID,
+  SENT_STATUS_ID,
+} from '@/shared/invoice-check/invoiceStatus'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { CleaningJobListRow } from '@/types/db'
 
@@ -787,7 +791,86 @@ describe('CleaningJobList invoice action', () => {
     )
   })
 
-  it('shows Sent badge and disables checkbox on mount, and blocks creation if Sent on click', async () => {
+  it('shows colored invoice icon buttons instead of status tags for Sent and Paid invoices and disables their checkboxes', async () => {
+    const SENT_ID = 'f1000000-0000-0000-0000-000000000002'
+    const PAID_ID = 'f1000000-0000-0000-0000-000000000003'
+    statusMock.canEdit = true
+    fetchInvoicesForCleaningJobs.mockResolvedValue([
+      {
+        id: SENT_ID,
+        invoice_number: 'TT-20261201-02',
+        invoice_date: '2026-12-01',
+        due_date: null,
+        bill_to_name: 'Xavier Ashby',
+        bill_to_kind: 'client' as const,
+        issued_by_name: 'The Tidy Team',
+        total: 150,
+        status_id: SENT_STATUS_ID,
+        status_name: 'Sent',
+        cleaning_job_ids: [JOB_1],
+        total_job_count: 1,
+      },
+      {
+        id: PAID_ID,
+        invoice_number: 'TT-20261201-03',
+        invoice_date: '2026-12-01',
+        due_date: null,
+        bill_to_name: 'Yara Bexley',
+        bill_to_kind: 'client' as const,
+        issued_by_name: 'The Tidy Team',
+        total: 180,
+        status_id: PAID_STATUS_ID,
+        status_name: 'Paid',
+        cleaning_job_ids: [JOB_2],
+        total_job_count: 1,
+      },
+    ])
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: JOB_1,
+            status_name: 'Done',
+            company_id: COMPANY,
+            client_id: CLIENT,
+            client_name: 'Xavier Ashby',
+          }),
+          job({
+            id: JOB_2,
+            status_name: 'Done',
+            company_id: COMPANY,
+            client_id: 'e1000000-0000-0000-0000-000000000005',
+            client_name: 'Yara Bexley',
+          }),
+        ],
+        total: 2,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+
+    const sentButton = await screen.findByRole('button', {
+      name: 'View sent invoice TT-20261201-02 for Xavier Ashby',
+    })
+    expect(sentButton).toHaveClass('ant-btn-color-blue', 'ant-btn-variant-filled')
+    expect(sentButton.closest('a')).toHaveAttribute('href', `/invoices/show/${SENT_ID}`)
+    expect(sentButton.closest('a')).toHaveAttribute('title', 'View TT-20261201-02 (Sent)')
+
+    const paidButton = screen.getByRole('button', {
+      name: 'View paid invoice TT-20261201-03 for Yara Bexley',
+    })
+    expect(paidButton).toHaveClass('ant-btn-color-green', 'ant-btn-variant-filled')
+    expect(paidButton.closest('a')).toHaveAttribute('href', `/invoices/show/${PAID_ID}`)
+    expect(paidButton.closest('a')).toHaveAttribute('title', 'View TT-20261201-03 (Paid)')
+
+    expect(screen.queryByText('Sent')).toBeNull()
+    expect(screen.queryByText('Paid')).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Select Xavier Ashby job' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Select Yara Bexley job' })).toBeDisabled()
+  })
+
+  it('blocks creation if Sent on click', async () => {
     statusMock.canEdit = true
     const sentMatch = {
       id: 'f1000000-0000-0000-0000-000000000002',

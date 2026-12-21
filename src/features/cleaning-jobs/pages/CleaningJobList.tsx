@@ -79,6 +79,7 @@ import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
 import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { supabase } from '@/shared/supabase'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
+import { toColorMotif } from '@/shared/color-motif/colorMotif'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
 import { FitTags } from '@/shared/ui/FitTags'
@@ -709,11 +710,15 @@ export function CleaningJobList() {
                       to={`/invoices/show/${lockedInvoice.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={`View ${lockedInvoice.invoice_number}`}
+                      title={`View ${lockedInvoice.invoice_number} (${lockedInvoice.status_name})`}
                     >
-                      <ColorMotifTag motif={invoiceStatus(lockedInvoice.status_id)?.motif}>
-                        {lockedInvoice.status_name}
-                      </ColorMotifTag>
+                      <Button
+                        size="small"
+                        color={toColorMotif(invoiceStatus(lockedInvoice.status_id)?.motif)}
+                        variant="filled"
+                        icon={<FileTextOutlined />}
+                        aria-label={`View ${lockedInvoice.status_name.toLowerCase()} invoice ${lockedInvoice.invoice_number} for ${record.client_name}`}
+                      />
                     </Link>
                   ) : (
                     // A finished job is invoiced instead of edited; check for existing invoices first.
