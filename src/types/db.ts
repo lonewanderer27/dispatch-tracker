@@ -9,6 +9,7 @@ export type TablesUpdate<T extends keyof PublicSchema['Tables']> =
   PublicSchema['Tables'][T]['Update']
 
 export type Company = Tables<'companies'>
+export type CompanySubcontractor = Tables<'company_subcontractors'>
 export type CompanyBillingDetails = Tables<'company_billing_details'>
 // A company in the companies list, with its billing details embedded (one row per company).
 export type CompanyListRow = Company & { company_billing_details?: CompanyBillingDetails | null }
@@ -27,7 +28,10 @@ export type ClientListRow = ClientRow & {
   contacts: ClientListContact[]
 }
 export type Profile = Tables<'profiles'>
-export type UserRow = Profile & { roles: { name: string } | null }
+export type UserRow = Profile & {
+  roles: { name: string } | null
+  companies?: { name: string; color_motif: string } | null
+}
 export type Cleaner = Tables<'cleaners'>
 export type CompanyCleaner = Tables<'company_cleaners'>
 export type PreferredCleaner = Tables<'preferred_cleaners'>

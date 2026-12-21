@@ -303,23 +303,17 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "color_motif": string,"contact_no": string | null,"email": string | null,"id": string,"messenger_link": string | null,"name": string,"whatsapp": string | null,"works_for_company_id": string | null
+                    "color_motif": string,"contact_no": string | null,"default": boolean,"email": string | null,"id": string,"messenger_link": string | null,"name": string,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_motif"?: string,"contact_no"?: string | null,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name": string,"whatsapp"?: string | null,"works_for_company_id"?: string | null
+                    "color_motif"?: string,"contact_no"?: string | null,"default"?: boolean,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name": string,"whatsapp"?: string | null
                   }
                   Update: {
-                    "color_motif"?: string,"contact_no"?: string | null,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name"?: string,"whatsapp"?: string | null,"works_for_company_id"?: string | null
+                    "color_motif"?: string,"contact_no"?: string | null,"default"?: boolean,"email"?: string | null,"id"?: string,"messenger_link"?: string | null,"name"?: string,"whatsapp"?: string | null
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "companies_works_for_company_id_fkey"
-      columns: ["works_for_company_id"]
-isOneToOne: false
-      referencedRelation: "companies"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"company_billing_details": {
                   Row: {
@@ -362,6 +356,32 @@ isOneToOne: false
     },{
       foreignKeyName: "company_cleaners_company_id_fkey"
       columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"company_subcontractors": {
+                  Row: {
+                    "company_id": string,"subcontractor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"subcontractor_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"subcontractor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_subcontractors_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_subcontractors_subcontractor_id_fkey"
+      columns: ["subcontractor_id"]
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
@@ -559,17 +579,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"preferred_theme": string,"preferred_time_zone": string,"role_id": string | null
+                    "company_id": string | null,"created_at": string,"display_name": string,"id": string,"preferred_theme": string,"preferred_time_zone": string,"role_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string,"id": string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null
+                    "company_id"?: string | null,"created_at"?: string,"display_name"?: string,"id": string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null
+                    "company_id"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "profiles_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "profiles_role_id_fkey"
       columns: ["role_id"]
 isOneToOne: false
@@ -638,10 +664,13 @@ isOneToOne: false
           }
           Functions: {
             "admin_update_profile":
-{ Args: { "p_display_name": string,"p_role_id": string,"p_user_id": string }; Returns: undefined
+{ Args: { "p_company_id"?: string,"p_display_name": string,"p_role_id": string,"p_user_id": string }; Returns: undefined
                            },
 "assign_subcontractor_company":
 { Args: { "p_child_company_ids": (string)[],"p_parent_company_id": string }; Returns: undefined
+                           },
+"assign_works_for_companies":
+{ Args: { "p_company_id": string,"p_parent_company_ids": (string)[] }; Returns: undefined
                            },
 "color_motifs":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -730,7 +759,7 @@ isOneToOne: false
 { Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
                            },
 "save_company":
-{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_color_motif"?: string,"p_company_id"?: string,"p_contact_no"?: string,"p_country_code"?: string,"p_email"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_messenger_link"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string,"p_subcontractor_ids"?: (string)[],"p_whatsapp"?: string,"p_works_for_company_id"?: string }; Returns: string
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_color_motif"?: string,"p_company_id"?: string,"p_contact_no"?: string,"p_country_code"?: string,"p_email"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_messenger_link"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string,"p_subcontractor_ids"?: (string)[],"p_whatsapp"?: string,"p_works_for_company_ids"?: (string)[] }; Returns: string
                            },
 "save_company_billing_details":
 { Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_company_id": string,"p_country_code"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_postal_code"?: string,"p_province_state"?: string }; Returns: undefined
@@ -749,6 +778,9 @@ isOneToOne: false
                            },
 "set_client_preferred_cleaner":
 { Args: { "p_cleaner_id": string,"p_client_id": string,"p_preferred"?: boolean }; Returns: undefined
+                           },
+"set_default_company":
+{ Args: { "p_company_id": string }; Returns: undefined
                            },
 "unmark_invoice_paid":
 { Args: { "p_expected_status_id": string,"p_invoice_id": string }; Returns: undefined
