@@ -31,7 +31,7 @@ const EDIT: SaveCompanyInput = {
   companyId: 'c1',
   name: 'Edited Co',
   colorMotif: 'red',
-  worksForCompanyId: null,
+  worksForCompanyIds: null,
   contact: CONTACT,
   billing: BILLING,
   subcontractorIds: ['b', 'a'],
@@ -59,21 +59,26 @@ describe('saveCompany', () => {
     })
   })
 
-  it('leaves out empty optional values and a null subcontractor list, so the database default applies', async () => {
+  it('leaves out empty optional values and null lists, so the database default applies', async () => {
     const { client, rpc } = fakeClient({ data: 'new-id', error: null })
     await saveCompany(client, { ...EDIT, companyId: null, subcontractorIds: null })
     const args: Record<string, unknown> = rpc.mock.calls[0]?.[1] ?? {}
     expect(args.p_company_id).toBeUndefined()
+    expect(args.p_works_for_company_ids).toBeUndefined()
     expect(args.p_subcontractor_ids).toBeUndefined()
     expect(args.p_address_line_2).toBeUndefined()
     expect(args.p_messenger_link).toBeUndefined()
     expect(args.p_whatsapp).toBeUndefined()
   })
 
-  it('sends a works-for company when one is picked', async () => {
+  it('sends works-for parent company ids when picked', async () => {
     const { client, rpc } = fakeClient({ data: 'c1', error: null })
-    await saveCompany(client, { ...EDIT, worksForCompanyId: 'p1', subcontractorIds: null })
-    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_works_for_company_id: 'p1' })
+    await saveCompany(client, {
+      ...EDIT,
+      worksForCompanyIds: ['p1', 'p2'],
+      subcontractorIds: null,
+    })
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_works_for_company_ids: ['p1', 'p2'] })
   })
 
   it('throws the database message when the save is refused', async () => {

@@ -1,26 +1,54 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CompanyList } from '@/features/companies/pages/CompanyList'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
-import type { Company, CompanyListRow } from '@/types/db'
+import type { Company, CompanyListRow, CompanySubcontractor } from '@/types/db'
 
 const useTable = vi.fn()
+const mocks = vi.hoisted(() => ({
+  setDefaultCompany: vi.fn(),
+  invalidate: vi.fn(),
+  messageSuccess: vi.fn(),
+  messageError: vi.fn(),
+}))
+const state = vi.hoisted((): { links: CompanySubcontractor[]; canEdit: boolean } => ({
+  links: [],
+  canEdit: true,
+}))
 
+vi.mock('@refinedev/core', () => ({
+  useList: () => ({ result: { data: state.links } }),
+  useCan: () => ({ data: { can: state.canEdit } }),
+  useInvalidate: () => mocks.invalidate,
+}))
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   EditButton: () => <button type="button">edit</button>,
   DeleteButton: () => <button type="button">delete</button>,
   useTable: (options: unknown) => useTable(options) as unknown,
 }))
+vi.mock('@/shared/supabase', () => ({ supabase: { tag: 'client' } }))
+vi.mock('@/features/companies/api/setDefaultCompany', () => ({
+  setDefaultCompany: (...args: unknown[]) => mocks.setDefaultCompany(...args) as unknown,
+}))
+vi.mock('antd', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('antd')>()
+  return { ...actual, message: { success: mocks.messageSuccess, error: mocks.messageError } }
+})
 
-function company(id: string, name: string, worksFor: string | null = null): Company {
+function company(
+  id: string,
+  name: string,
+  color_motif = 'default',
+  isDefault = false,
+): Company {
   return {
     id,
     name,
-    color_motif: 'default',
-    works_for_company_id: worksFor,
+    color_motif,
+    default: isDefault,
     email: null,
     contact_no: null,
     messenger_link: null,
@@ -28,14 +56,23 @@ function company(id: string, name: string, worksFor: string | null = null): Comp
   }
 }
 
-const ROWS = [company('p', 'Parent Co'), company('s', 'Sub Co', 'p'), company('x', 'Solo Co')]
+const ROWS = [
+  company('p1', 'Maids in Pink', 'magenta'),
+  company('p2', 'Diamond MIP', 'blue'),
+  company('s', 'The Tidy Team', 'red', true),
+  company('x', 'Solo Co'),
+]
 
-function rowsAre(dataSource: Company[]) {
+function rowsAre(dataSource: Company[], links: CompanySubcontractor[] = []) {
+  state.links = links
   useTable.mockReturnValue({ tableProps: { dataSource }, searchFormProps: {}, filters: [] })
 }
 
 beforeEach(() => {
-  useTable.mockReset()
+  vi.clearAllMocks()
+  state.canEdit = true
+  mocks.setDefaultCompany.mockResolvedValue(undefined)
+  mocks.invalidate.mockResolvedValue(undefined)
   rowsAre([])
 })
 
@@ -50,58 +87,67 @@ describe('CompanyList after a reload', () => {
 })
 
 describe('CompanyList subcontractors', () => {
-  it('asks for every company, so a parent and its subcontractors are on one page', () => {
+  it('asks for every company, so relationships across all companies resolve', () => {
     render(<CompanyList />)
     expect(useTable).toHaveBeenCalledWith(
       expect.objectContaining({ pagination: { mode: 'off' }, syncWithLocation: true }),
     )
   })
 
-  it('shows Yes for a subcontractor and No for the others', () => {
-    rowsAre(ROWS)
+  it('shows Yes for a subcontractor working for multiple parents and shows Works for & Sub-contractors tags', () => {
+    rowsAre(ROWS, [
+      { company_id: 'p1', subcontractor_id: 's' },
+      { company_id: 'p2', subcontractor_id: 's' },
+    ])
     render(<CompanyList />)
+    expect(screen.getByRole('columnheader', { name: 'Default' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Subcontractor' })).toBeInTheDocument()
-    expect(screen.getAllByText('Yes')).toHaveLength(1)
-    expect(screen.getAllByText('No')).toHaveLength(2)
-  })
+    expect(screen.getByRole('columnheader', { name: 'Works for' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Sub-contractors' })).toBeInTheDocument()
 
-  it('shows a subcontractor under its parent, expanded, and not twice', () => {
-    rowsAre(ROWS)
-    render(<CompanyList />)
-    expect(screen.getAllByText('Sub Co')).toHaveLength(1)
-    const rows = screen.getAllByRole('row').map((row) => row.textContent)
-    expect(rows.findIndex((text) => text.includes('Sub Co'))).toBe(
-      rows.findIndex((text) => text.includes('Parent Co')) + 1,
-    )
-  })
+    const tidyRow = screen.getByRole('row', { name: /^The Tidy Team/ })
+    expect(within(tidyRow).getByText('Default')).toBeInTheDocument()
+    expect(within(tidyRow).getByText('Yes')).toBeInTheDocument()
+    expect(within(tidyRow).getByText('Maids in Pink')).toHaveClass('ant-tag-magenta')
+    expect(within(tidyRow).getByText('Diamond MIP')).toHaveClass('ant-tag-blue')
 
-  it('expands a parent whose subcontractors arrive after the page opened', () => {
-    const view = render(<CompanyList />)
-    expect(screen.queryByText('Sub Co')).not.toBeInTheDocument()
-    rowsAre(ROWS)
-    view.rerender(<CompanyList />)
-    expect(screen.getByText('Sub Co')).toBeInTheDocument()
-  })
+    const maidsRow = screen.getByRole('row', { name: /^Maids in Pink/ })
+    expect(within(maidsRow).getAllByText('No')).toHaveLength(2)
+    expect(within(maidsRow).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
 
-  it('collapses and expands a parent when asked, and keeps the choice on a refetch', async () => {
-    rowsAre(ROWS)
-    const view = render(<CompanyList />)
-    await userEvent.click(screen.getByRole('button', { name: 'Collapse row' }))
-    await waitFor(() => {
-      expect(screen.queryByText('Sub Co')).not.toBeInTheDocument()
-    })
-
-    rowsAre([...ROWS])
-    view.rerender(<CompanyList />)
-    expect(screen.queryByText('Sub Co')).not.toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Expand row' }))
-    expect(screen.getByText('Sub Co')).toBeInTheDocument()
+    const soloRow = screen.getByRole('row', { name: /Solo Co/ })
+    expect(within(soloRow).getAllByText('No')).toHaveLength(2)
   })
 })
 
-// The contact details (email, contact number, messenger link, WhatsApp) are on the company; the
-// address and billing details are on its billing row.
+describe('CompanyList default company dropdown', () => {
+  it('lets an Admin switch the default company via setDefaultCompany', async () => {
+    rowsAre(ROWS)
+    render(<CompanyList />)
+    const combobox = screen.getByRole('combobox', { name: 'Default company' })
+    expect(combobox).toBeEnabled()
+    await userEvent.click(combobox)
+    const dropdown = document.querySelector<HTMLElement>(
+      '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+    )
+    if (!dropdown) throw new Error('dropdown not open')
+    await userEvent.click(within(dropdown).getByText('Maids in Pink'))
+
+    await waitFor(() => {
+      expect(mocks.setDefaultCompany).toHaveBeenCalledWith({ tag: 'client' }, 'p1')
+      expect(mocks.invalidate).toHaveBeenCalledWith({ resource: 'companies', invalidates: ['all'] })
+      expect(mocks.messageSuccess).toHaveBeenCalledWith('Default company updated')
+    })
+  })
+
+  it('disables the default company dropdown for users without edit permission', () => {
+    state.canEdit = false
+    rowsAre(ROWS)
+    render(<CompanyList />)
+    expect(screen.getByRole('combobox', { name: 'Default company' })).toBeDisabled()
+  })
+})
+
 const BILLED: CompanyListRow = {
   ...company('b', 'Billed Co'),
   email: 'hello@billed.example',

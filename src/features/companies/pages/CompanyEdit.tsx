@@ -4,7 +4,7 @@ import { useInvalidate, useList } from '@refinedev/core'
 import { Edit, useForm } from '@refinedev/antd'
 import { Col, Form, Input, Row, message } from 'antd'
 import { useNavigate } from 'react-router'
-import type { Company, CompanyListRow, TablesUpdate } from '@/types/db'
+import type { Company, CompanyListRow, CompanySubcontractor, TablesUpdate } from '@/types/db'
 import { saveCompany } from '@/features/companies/api/saveCompany'
 import { BillingDetailsFields } from '@/features/companies/components/BillingDetailsFields'
 import { CompanyContactFields } from '@/features/companies/components/CompanyContactFields'
@@ -15,17 +15,20 @@ import {
   sameIds,
   subcontractorIds,
   subcontractorOptions,
+  worksForCompanyIds,
+  worksForOptions,
 } from '@/features/companies/utils/subcontractorOptions'
 import { toBillingInput, type BillingFormValues } from '@/features/companies/utils/billingForm'
 import { ColorMotifSelect } from '@/shared/color-motif/ColorMotifSelect'
 import { supabase } from '@/shared/supabase'
 
 /**
- * The form values: the company's columns, the billing details (saved to their own row) and the
- * chosen subcontractors (not a column).
+ * The form values: the company's columns, the billing details (saved to their own row), the
+ * parent companies it works for, and the chosen subcontractors.
  */
 interface FormValues extends TablesUpdate<'companies'> {
   company_billing_details?: BillingFormValues
+  works_for_company_ids?: string[]
   subcontractor_ids?: string[]
 }
 
@@ -44,63 +47,89 @@ export function CompanyEdit() {
   const isLoading = query?.isLoading ?? false
   const companyId = id === undefined ? undefined : String(id)
 
-  // Every company, once. The options and the saved subcontractors are worked out from this list.
-  // The form already watches the companies resource live; a second live subscription to it throws.
-  const { result, query: listQuery } = useList<Company>({
+  // Every company and relationship link, once. Both lists use liveMode: 'off' because the form
+  // already watches the companies resource live; a second live subscription throws.
+  const { result: companiesResult, query: listQuery } = useList<Company>({
     resource: 'companies',
     liveMode: 'off',
     pagination: { mode: 'off' },
     sorters: [{ field: 'name', order: 'asc' }],
   })
-  const companies = result.data
-  const listLoaded = listQuery.isSuccess
-  const savedIds = useMemo(
-    () => (companyId ? subcontractorIds(companies, companyId) : []),
-    [companies, companyId],
+  const { result: linksResult, query: linksQuery } = useList<CompanySubcontractor>({
+    resource: 'company_subcontractors',
+    liveMode: 'off',
+    pagination: { mode: 'off' },
+  })
+  const companies = companiesResult.data
+  const links = linksResult.data
+  const listsLoaded = listQuery.isSuccess && linksQuery.isSuccess
+
+  const savedWorksForIds = useMemo(
+    () => (companyId ? worksForCompanyIds(companies, links, companyId) : []),
+    [companies, links, companyId],
   )
-  const options = useMemo(
+  const savedSubIds = useMemo(
+    () => (companyId ? subcontractorIds(companies, links, companyId) : []),
+    [companies, links, companyId],
+  )
+  const parentOptions = useMemo(
     () =>
-      (companyId ? subcontractorOptions(companies, companyId) : []).map((company) => ({
+      (companyId ? worksForOptions(companies, links, companyId) : []).map((company) => ({
         label: company.name,
         value: company.id,
         motif: company.color_motif,
       })),
-    [companies, companyId],
+    [companies, links, companyId],
+  )
+  const childOptions = useMemo(
+    () =>
+      (companyId ? subcontractorOptions(companies, links, companyId) : []).map((company) => ({
+        label: company.name,
+        value: company.id,
+        motif: company.color_motif,
+      })),
+    [companies, links, companyId],
   )
 
-  // The saved subcontractors, filled into the form once, when the list has loaded. Save waits for
-  // that: a save before then would send an empty list and unlink them all.
+  // The saved relationships, filled into the form once, when both lists and the record have loaded.
   const filled = useRef(false)
-  // Wait for the company to load too: the form is mounted only then, and a value set before that is lost.
   useEffect(() => {
-    if (!listLoaded || isLoading || filled.current) return
+    if (!listsLoaded || isLoading || filled.current) return
     filled.current = true
-    form.setFieldValue('subcontractor_ids', savedIds)
-  }, [listLoaded, isLoading, savedIds, form])
+    form.setFieldsValue({
+      works_for_company_ids: savedWorksForIds,
+      subcontractor_ids: savedSubIds,
+    })
+  }, [listsLoaded, isLoading, savedWorksForIds, savedSubIds, form])
 
   // A company with subcontractors cannot work for another, and the other way round.
-  const worksFor = Form.useWatch('works_for_company_id', form)
+  const worksFor = Form.useWatch('works_for_company_ids', form)
   const chosen = Form.useWatch('subcontractor_ids', form)
+  const hasWorksFor = (worksFor?.length ?? 0) > 0
   const hasSubcontractors = (chosen?.length ?? 0) > 0
 
-  // One save_company call writes the company, its billing details and its subcontractors, as one
-  // transaction: if any part is refused, nothing is saved. The subcontractors are sent only when the
-  // list changed, and never for a company that works for another.
-  async function onFinish({ subcontractor_ids, company_billing_details, ...fields }: FormValues) {
+  async function onFinish({
+    works_for_company_ids,
+    subcontractor_ids,
+    company_billing_details,
+    ...fields
+  }: FormValues) {
     if (companyId === undefined) return
     setSaving(true)
     try {
-      const ids = subcontractor_ids ?? []
-      const changed = !fields.works_for_company_id && !sameIds(ids, savedIds)
+      const nextWorksFor = works_for_company_ids ?? []
+      const nextSubs = subcontractor_ids ?? []
+      const worksForChanged = !sameIds(nextWorksFor, savedWorksForIds)
+      const subsChanged = !sameIds(nextSubs, savedSubIds)
       try {
         await saveCompany(supabase, {
           companyId,
           name: fields.name ?? '',
           colorMotif: fields.color_motif ?? '',
-          worksForCompanyId: fields.works_for_company_id ?? null,
+          worksForCompanyIds: worksForChanged ? nextWorksFor : null,
           contact: toContactInput(fields),
           billing: toBillingInput(company_billing_details),
-          subcontractorIds: changed ? ids : null,
+          subcontractorIds: subsChanged ? nextSubs : null,
         })
       } catch (err) {
         const reason = err instanceof Error ? err.message : 'Save failed'
@@ -108,7 +137,10 @@ export function CompanyEdit() {
         return
       }
 
-      await invalidate({ resource: 'companies', invalidates: ['all'] })
+      await Promise.all([
+        invalidate({ resource: 'companies', invalidates: ['all'] }),
+        invalidate({ resource: 'company_subcontractors', invalidates: ['all'] }),
+      ])
       void message.success('Company saved')
       void navigate('/companies')
     } finally {
@@ -118,7 +150,7 @@ export function CompanyEdit() {
 
   return (
     <Edit
-      saveButtonProps={{ ...saveButtonProps, loading: saving, disabled: !listLoaded }}
+      saveButtonProps={{ ...saveButtonProps, loading: saving, disabled: !listsLoaded }}
       isLoading={isLoading}
     >
       <Form
@@ -126,9 +158,6 @@ export function CompanyEdit() {
         layout="vertical"
         onFinish={(values: FormValues) => void onFinish(values)}
       >
-        {/* One row of four on a wide screen. A company with subcontractors cannot work for another, and the
-            other way round, so Works for and Sub-contractors hide each other. The hidden field stays mounted
-            and keeps its value; its column is hidden too, so the row keeps no gap. */}
         <Row gutter={16}>
           <Col xs={24} md={12} xl={6}>
             <Form.Item
@@ -152,14 +181,10 @@ export function CompanyEdit() {
             </Form.Item>
           </Col>
           <Col xs={24} md={12} xl={6} style={hasSubcontractors ? { display: 'none' } : undefined}>
-            <WorksForCompanyField
-              excludeId={companyId}
-              savedParentId={query?.data?.data.works_for_company_id}
-              hidden={hasSubcontractors}
-            />
+            <WorksForCompanyField options={parentOptions} hidden={hasSubcontractors} />
           </Col>
-          <Col xs={24} md={12} xl={6} style={worksFor ? { display: 'none' } : undefined}>
-            <SubcontractorsField options={options} hidden={Boolean(worksFor)} />
+          <Col xs={24} md={12} xl={6} style={hasWorksFor ? { display: 'none' } : undefined}>
+            <SubcontractorsField options={childOptions} hidden={hasWorksFor} />
           </Col>
         </Row>
         <CompanyContactFields />

@@ -7,7 +7,8 @@ export interface SaveCompanyInput {
   companyId: string | null
   name: string
   colorMotif: string
-  worksForCompanyId: string | null
+  /** The full list of parent companies this one works for. Null leaves existing links alone. */
+  worksForCompanyIds: string[] | null
   /** The company's own contact details (on companies). */
   contact: ContactInput
   /** The address and billing details (on company_billing_details). */
@@ -17,9 +18,9 @@ export interface SaveCompanyInput {
 }
 
 /**
- * Saves a company, its contact and billing details and its subcontractors in one call to save_company
- * (0072), which runs as one transaction: if any part is refused, none of it is saved. Returns the
- * company id. Throws the database message when the save is refused.
+ * Saves a company, its contact and billing details, its parent companies, and its subcontractors in
+ * one call to save_company (0083), which runs as one transaction: if any part is refused, none of it
+ * is saved. Returns the company id. Throws the database message when the save is refused.
  */
 export async function saveCompany(
   client: AppSupabaseClient,
@@ -30,7 +31,7 @@ export async function saveCompany(
     p_company_id: input.companyId ?? undefined,
     p_name: input.name,
     p_color_motif: input.colorMotif,
-    p_works_for_company_id: input.worksForCompanyId ?? undefined,
+    p_works_for_company_ids: input.worksForCompanyIds ?? undefined,
     p_email: contact.email ?? undefined,
     p_contact_no: contact.contact_no ?? undefined,
     p_messenger_link: contact.messenger_link ?? undefined,
