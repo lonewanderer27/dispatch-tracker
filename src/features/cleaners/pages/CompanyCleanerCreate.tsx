@@ -1,18 +1,31 @@
-import { useCreateMany } from '@refinedev/core'
+import { useState } from 'react'
+import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
-import { Form, Select } from 'antd'
+import { App, Form, Select } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
+import { linkCleanerCompanies } from '@/features/cleaners/api/linkCleanerCompanies'
+import { CapacityHoursFields } from '@/features/cleaners/components/CapacityHoursFields'
+import { toCapacityHoursPayload, todayInTimeZone } from '@/features/cleaners/utils/cleanerHours'
+import { supabase } from '@/shared/supabase'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Cleaner, Company } from '@/types/db'
 
 interface FormValues {
   cleaner_id: string
   company_ids: string[]
+  hours?: number | null
+  effective_from?: Dayjs | null
+  effective_to?: Dayjs | null
 }
 
 export function CompanyCleanerCreate() {
   const [form] = Form.useForm<FormValues>()
   const navigate = useNavigate()
-  const { mutate: createLinks, mutation } = useCreateMany()
+  const invalidate = useInvalidate()
+  const { timeZone } = usePreferredTimeZone()
+  const { message } = App.useApp()
+  const [saving, setSaving] = useState(false)
   const { selectProps: cleanerSelectProps } = useSelect<Cleaner>({
     resource: 'cleaners',
     optionLabel: (cleaner) => `${cleaner.first_name} ${cleaner.last_name}`,
@@ -39,6 +52,23 @@ export function CompanyCleanerCreate() {
     optionValue: 'id',
   })
 
+  const save = async (values: FormValues) => {
+    setSaving(true)
+    try {
+      await linkCleanerCompanies(supabase, {
+        cleanerId: values.cleaner_id,
+        companyIds: values.company_ids,
+        ...toCapacityHoursPayload(values),
+      })
+      await invalidate({ resource: 'cleaners', invalidates: ['list', 'detail'] })
+      void navigate('/cleaners')
+    } catch (err) {
+      void message.error(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <Create
       resource="cleaners"
@@ -47,24 +77,18 @@ export function CompanyCleanerCreate() {
         onClick: () => {
           form.submit()
         },
-        loading: mutation.isPending,
+        loading: saving,
       }}
     >
       <Form
         form={form}
         layout="vertical"
-        onFinish={({ cleaner_id, company_ids }) => {
-          createLinks(
-            {
-              resource: 'company_cleaners',
-              values: company_ids.map((company_id) => ({ cleaner_id, company_id })),
-            },
-            {
-              onSuccess: () => {
-                void navigate('/cleaners')
-              },
-            },
-          )
+        initialValues={{
+          effective_from: dayjs(todayInTimeZone(timeZone)),
+          effective_to: null,
+        }}
+        onFinish={(values) => {
+          void save(values)
         }}
       >
         <Form.Item
@@ -81,6 +105,7 @@ export function CompanyCleanerCreate() {
         >
           <Select {...companySelectProps} mode="multiple" placeholder="Companies" />
         </Form.Item>
+        <CapacityHoursFields required={false} hoursLabel="Capacity hours" />
       </Form>
     </Create>
   )

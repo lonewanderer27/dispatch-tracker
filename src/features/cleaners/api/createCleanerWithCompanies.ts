@@ -16,6 +16,9 @@ export async function createCleanerWithCompanies(
     // An omitted middle name becomes null in the database.
     p_middle_name: input.middle_name ?? undefined,
     p_company_ids: input.company_ids,
+    p_hours: input.hours ?? undefined,
+    p_effective_from: input.effectiveFrom ?? undefined,
+    p_effective_to: input.effectiveTo ?? undefined,
   })
   if (error) throw new Error(error.message)
   return data

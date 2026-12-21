@@ -2,33 +2,48 @@ import { useState } from 'react'
 import { useInvalidate, useOne } from '@refinedev/core'
 import { Edit, useSelect } from '@refinedev/antd'
 import { App, Form, Input, Select } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleanerWithCompanies } from '@/features/cleaners/api/updateCleanerWithCompanies'
+import { CapacityHoursFields } from '@/features/cleaners/components/CapacityHoursFields'
+import { CleanerHoursPeriods } from '@/features/cleaners/components/CleanerHoursPeriods'
+import { toCapacityHoursPayload, todayInTimeZone } from '@/features/cleaners/utils/cleanerHours'
 import { supabase } from '@/shared/supabase'
-import type { Cleaner, Company } from '@/types/db'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
+import type { Cleaner, CleanerHoursSummary, Company } from '@/types/db'
 
 interface FormValues {
   first_name: string
   middle_name?: string | null
   last_name: string
   company_ids?: string[]
+  hours?: number | null
+  effective_from?: Dayjs | null
+  effective_to?: Dayjs | null
 }
 
-// The cleaner with the ids of the companies they are linked to.
-type CleanerWithLinks = Cleaner & { company_cleaners: { company_id: string }[] }
+// The cleaner with their company links and capacity hours periods.
+type CleanerWithLinks = Cleaner & {
+  company_cleaners: { company_id: string }[]
+  cleaners_hours: CleanerHoursSummary[]
+}
 
 export function CleanerEdit() {
   const { id = '' } = useParams<{ id: string }>()
   const [form] = Form.useForm<FormValues>()
   const navigate = useNavigate()
   const invalidate = useInvalidate()
+  const { timeZone } = usePreferredTimeZone()
+  const todayIso = todayInTimeZone(timeZone)
   // Static message.error does not render under React 19 (see CleanerList for the same fix).
   const { message } = App.useApp()
   const [saving, setSaving] = useState(false)
   const { result: cleaner, query } = useOne<CleanerWithLinks>({
     resource: 'cleaners',
     id,
-    meta: { select: '*, company_cleaners(company_id)' },
+    meta: {
+      select: '*, company_cleaners(company_id), cleaners_hours(id, hours, effective_period)',
+    },
   })
   const { selectProps: companySelectProps } = useSelect<Company>({
     resource: 'companies',
@@ -45,6 +60,7 @@ export function CleanerEdit() {
         middle_name: values.middle_name,
         last_name: values.last_name,
         company_ids: values.company_ids ?? [],
+        ...toCapacityHoursPayload(values),
       })
       await invalidate({ resource: 'cleaners', invalidates: ['list', 'detail'] })
       void navigate('/cleaners')
@@ -75,6 +91,9 @@ export function CleanerEdit() {
             middle_name: cleaner.middle_name,
             last_name: cleaner.last_name,
             company_ids: cleaner.company_cleaners.map((link) => link.company_id),
+            hours: null,
+            effective_from: dayjs(todayIso),
+            effective_to: null,
           }}
           onFinish={(values) => {
             void save(values)
@@ -111,6 +130,12 @@ export function CleanerEdit() {
           <Form.Item label="Companies" name="company_ids">
             <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
           </Form.Item>
+          <CleanerHoursPeriods periods={cleaner.cleaners_hours} todayIso={todayIso} />
+          <CapacityHoursFields
+            required={false}
+            hoursLabel="Change capacity hours"
+            hoursPlaceholder="Leave blank to keep current"
+          />
         </Form>
       )}
     </Edit>
