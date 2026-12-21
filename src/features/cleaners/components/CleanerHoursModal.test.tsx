@@ -96,8 +96,10 @@ describe('CleanerHoursModal', () => {
     const onClose = vi.fn()
     render(<CleanerHoursModal cleaner={cleanerWithHours} todayIso="2026-12-21" onClose={onClose} />)
 
-    expect(screen.getByText('Capacity hours — Aimee Calloway')).toBeInTheDocument()
-    expect(screen.getByText(/Current allotted hours: 40 hrs/)).toBeInTheDocument()
+    expect(screen.getByText('Capacity hours')).toBeInTheDocument()
+    expect(screen.getByText('Aimee Calloway')).toBeInTheDocument()
+    expect(screen.getByText('Current capacity')).toBeInTheDocument()
+    expect(screen.getAllByText('40 hrs').length).toBeGreaterThan(0)
     expect(screen.getByText('Current')).toBeInTheDocument()
     expect(screen.getByText('Upcoming')).toBeInTheDocument()
     expect(screen.getByLabelText('Hours')).toHaveValue('40')
@@ -132,7 +134,7 @@ describe('CleanerHoursModal', () => {
       <CleanerHoursModal cleaner={cleanerWithoutHours} todayIso="2026-12-21" onClose={onClose} />,
     )
 
-    expect(screen.getByText(/No capacity hours are currently effective/)).toBeInTheDocument()
+    expect(screen.getByText('Not set')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Hours'), '20')
     await userEvent.clear(screen.getByLabelText('Effective from'))
     await userEvent.type(screen.getByLabelText('Effective from'), '2027-01-01')

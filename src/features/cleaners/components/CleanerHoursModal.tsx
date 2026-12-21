@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useInvalidate } from '@refinedev/core'
-import { App, Form, Modal, Typography } from 'antd'
+import { App, Flex, Form, Modal, Typography, theme } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { setCleanerHours } from '@/features/cleaners/api/setCleanerHours'
 import { CapacityHoursFields } from '@/features/cleaners/components/CapacityHoursFields'
@@ -35,6 +35,7 @@ interface Props {
 export function CleanerHoursModal({ cleaner, todayIso, onClose }: Props) {
   const { message } = App.useApp()
   const invalidate = useInvalidate()
+  const { token } = theme.useToken()
   const [form] = Form.useForm<FormValues>()
   const [saving, setSaving] = useState(false)
 
@@ -65,7 +66,15 @@ export function CleanerHoursModal({ cleaner, todayIso, onClose }: Props) {
   return (
     <Modal
       open
-      title={`Capacity hours — ${cleanerName}`}
+      width={460}
+      title={
+        <Flex vertical>
+          <span>Capacity hours</span>
+          <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
+            {cleanerName}
+          </Typography.Text>
+        </Flex>
+      }
       okText="Save hours"
       confirmLoading={saving}
       cancelButtonProps={{ disabled: saving }}
@@ -76,12 +85,34 @@ export function CleanerHoursModal({ cleaner, todayIso, onClose }: Props) {
       }}
       onCancel={onClose}
     >
-      <Typography.Paragraph style={{ marginBottom: 12 }}>
-        {current
-          ? `Current allotted hours: ${formatHoursLabel(current.hours)} (${formatEffectivePeriod(current.effective_period)}). `
-          : 'No capacity hours are currently effective. '}
-        Do you want to change this cleaner&apos;s hours and choose when it should be effective?
-      </Typography.Paragraph>
+      <Flex
+        align="center"
+        justify="space-between"
+        gap={12}
+        style={{
+          marginBottom: 16,
+          padding: '10px 12px',
+          borderRadius: 8,
+          background: token.colorFillAlter,
+        }}
+      >
+        <Flex vertical gap={2}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Current capacity
+          </Typography.Text>
+          <Typography.Text strong style={{ fontSize: 20, lineHeight: 1.2 }}>
+            {current ? formatHoursLabel(current.hours) : 'Not set'}
+          </Typography.Text>
+        </Flex>
+        {current && (
+          <Typography.Text
+            type="secondary"
+            style={{ fontSize: 12, textAlign: 'right', maxWidth: '55%' }}
+          >
+            {formatEffectivePeriod(current.effective_period)}
+          </Typography.Text>
+        )}
+      </Flex>
 
       <CleanerHoursPeriods periods={cleaner.cleaners_hours} todayIso={todayIso} />
 

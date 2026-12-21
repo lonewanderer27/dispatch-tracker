@@ -203,7 +203,7 @@ describe('CleanerList', () => {
     expect(within(amyRow).getByRole('button', { name: 'Set hours' })).toBeEnabled()
 
     await userEvent.click(zedButton)
-    expect(await screen.findByText('Capacity hours — Zed Adams')).toBeInTheDocument()
+    expect(await screen.findByText('Capacity hours')).toBeInTheDocument()
   })
 
   it('disables the Hours button for read-only users', () => {

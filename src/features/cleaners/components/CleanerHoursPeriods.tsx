@@ -1,4 +1,4 @@
-import { Flex, Tag, Typography } from 'antd'
+import { Flex, Tag, Typography, theme } from 'antd'
 import {
   formatEffectivePeriod,
   formatHoursLabel,
@@ -20,34 +20,41 @@ interface Props {
 
 /** Displays a cleaner's recorded capacity periods sorted chronologically with status badges. */
 export function CleanerHoursPeriods({ periods, todayIso }: Props) {
+  const { token } = theme.useToken()
   if (periods.length === 0) return null
   const sorted = sortCleanerHours(periods)
 
   return (
-    <Flex
-      vertical
-      gap={6}
-      style={{
-        marginBottom: 16,
-        padding: '8px 12px',
-        borderRadius: 6,
-        border: '1px solid var(--ant-color-border-secondary, #f0f0f0)',
-      }}
-    >
-      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+    <Flex vertical style={{ marginBottom: 16 }}>
+      <Typography.Text type="secondary" style={{ fontSize: 12, marginBottom: 4 }}>
         Recorded periods
       </Typography.Text>
-      {sorted.map((entry) => {
+      {sorted.map((entry, index) => {
         const status = periodStatus(entry.effective_period, todayIso)
         const badge = status ? STATUS_TAG[status] : null
         return (
-          <Flex key={entry.id} justify="space-between" align="center" gap={8}>
+          <Flex
+            key={entry.id}
+            justify="space-between"
+            align="center"
+            gap={8}
+            style={{
+              padding: '6px 0',
+              borderTop: index === 0 ? undefined : `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
             <Typography.Text type={status === 'past' ? 'secondary' : undefined}>
               {formatEffectivePeriod(entry.effective_period)}
             </Typography.Text>
-            <Flex align="center" gap={6}>
-              {badge && <Tag color={badge.color}>{badge.label}</Tag>}
-              <Typography.Text strong>{formatHoursLabel(entry.hours)}</Typography.Text>
+            <Flex align="center" gap={8}>
+              {badge && (
+                <Tag bordered={false} color={badge.color} style={{ marginInlineEnd: 0 }}>
+                  {badge.label}
+                </Tag>
+              )}
+              <Typography.Text strong style={{ minWidth: 48, textAlign: 'right' }}>
+                {formatHoursLabel(entry.hours)}
+              </Typography.Text>
             </Flex>
           </Flex>
         )

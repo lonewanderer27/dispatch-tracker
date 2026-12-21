@@ -1,4 +1,4 @@
-import { DatePicker, Form, InputNumber } from 'antd'
+import { Col, DatePicker, Form, InputNumber, Row } from 'antd'
 import type { Dayjs } from 'dayjs'
 
 interface Props {
@@ -24,62 +24,69 @@ export function CapacityHoursFields({
   const datesEnabled = required || hasHours
 
   return (
-    <>
-      <Form.Item
-        label={hoursLabel}
-        name="hours"
-        rules={[
-          {
-            required,
-            type: 'number',
-            min: 0,
-            message: 'Enter a whole number of hours (0 or more)',
-          },
-        ]}
-      >
-        <InputNumber
-          min={0}
-          precision={0}
-          placeholder={hoursPlaceholder}
-          style={{ width: '100%' }}
-        />
-      </Form.Item>
-      <Form.Item
-        label="Effective from"
-        name="effective_from"
-        rules={[
-          {
-            required: datesEnabled,
-            message: 'Pick when this change takes effect',
-          },
-        ]}
-      >
-        <DatePicker allowClear={false} disabled={!datesEnabled} style={{ width: '100%' }} />
-      </Form.Item>
-      <Form.Item
-        label="Effective until"
-        name="effective_to"
-        extra="Leave blank for ongoing."
-        dependencies={['effective_from']}
-        rules={[
-          ({ getFieldValue }) => ({
-            validator: (_rule, end: Dayjs | null | undefined) => {
-              if (!datesEnabled || !end) return Promise.resolve()
-              const start = getFieldValue('effective_from') as Dayjs | undefined
-              if (!start || !end.isBefore(start, 'day')) return Promise.resolve()
-              return Promise.reject(new Error('Effective until cannot be before effective from'))
+    <Row gutter={12}>
+      <Col span={24}>
+        <Form.Item
+          label={hoursLabel}
+          name="hours"
+          rules={[
+            {
+              required,
+              type: 'number',
+              min: 0,
+              message: 'Enter a whole number of hours (0 or more)',
             },
-          }),
-        ]}
-      >
-        <DatePicker
-          allowClear
-          placeholder="Ongoing"
-          disabled={!datesEnabled}
-          disabledDate={(day) => (effectiveFrom ? day.isBefore(effectiveFrom, 'day') : false)}
-          style={{ width: '100%' }}
-        />
-      </Form.Item>
-    </>
+          ]}
+        >
+          <InputNumber
+            min={0}
+            precision={0}
+            suffix="hrs"
+            placeholder={hoursPlaceholder}
+            style={{ width: '100%' }}
+          />
+        </Form.Item>
+      </Col>
+      <Col xs={24} sm={12}>
+        <Form.Item
+          label="Effective from"
+          name="effective_from"
+          rules={[
+            {
+              required: datesEnabled,
+              message: 'Pick when this change takes effect',
+            },
+          ]}
+        >
+          <DatePicker allowClear={false} disabled={!datesEnabled} style={{ width: '100%' }} />
+        </Form.Item>
+      </Col>
+      <Col xs={24} sm={12}>
+        <Form.Item
+          label="Effective until"
+          name="effective_to"
+          extra="Leave blank for ongoing."
+          dependencies={['effective_from']}
+          rules={[
+            ({ getFieldValue }) => ({
+              validator: (_rule, end: Dayjs | null | undefined) => {
+                if (!datesEnabled || !end) return Promise.resolve()
+                const start = getFieldValue('effective_from') as Dayjs | undefined
+                if (!start || !end.isBefore(start, 'day')) return Promise.resolve()
+                return Promise.reject(new Error('Effective until cannot be before effective from'))
+              },
+            }),
+          ]}
+        >
+          <DatePicker
+            allowClear
+            placeholder="Ongoing"
+            disabled={!datesEnabled}
+            disabledDate={(day) => (effectiveFrom ? day.isBefore(effectiveFrom, 'day') : false)}
+            style={{ width: '100%' }}
+          />
+        </Form.Item>
+      </Col>
+    </Row>
   )
 }
