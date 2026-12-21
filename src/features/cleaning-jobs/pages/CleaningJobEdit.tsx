@@ -66,6 +66,7 @@ export function CleaningJobEdit() {
   const formReady = useSaveReady(form, formValues)
   const canSave = formReady && filled
 
+  const schedule = Form.useWatch('schedule', form)
   const contactId = Form.useWatch('contact_id', form)
   const clientId = job?.client_id
   const companyId = job?.clients?.company_id
@@ -219,6 +220,8 @@ export function CleaningJobEdit() {
               companyId={companyId}
               clientId={clientId}
               keptCleaners={keptCleaners}
+              schedule={schedule}
+              timeZone={isLoaded ? timeZone : undefined}
               extra={
                 <>
                   Cleaners who work for {companyName ?? 'the company'}. A cleaner who has left it

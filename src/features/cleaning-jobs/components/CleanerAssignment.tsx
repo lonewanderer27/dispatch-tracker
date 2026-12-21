@@ -1,7 +1,11 @@
 import { useList } from '@refinedev/core'
-import { Grid, Tag, Transfer } from 'antd'
+import { MinusOutlined, PlusOutlined } from '@ant-design/icons'
+import { Grid, Tag, Tooltip, Transfer } from 'antd'
+import type { Dayjs } from 'dayjs'
 import { PreferredStar } from '@/features/cleaning-jobs/components/PreferredStar'
+import { useCleanersHours } from '@/features/cleaning-jobs/hooks/useCleanersHours'
 import { usePreferredCleanerIds } from '@/features/cleaning-jobs/hooks/usePreferredCleanerIds'
+import { cleanerHoursWeek } from '@/features/cleaning-jobs/utils/cleanerHoursWeek'
 import { cleanerLabel } from '@/shared/cleaner/cleanerLabel'
 import { compareCleaners } from '@/shared/cleaner/cleanerOrder'
 import type { Cleaner } from '@/types/db'
@@ -20,6 +24,10 @@ interface Props {
    * any more is still listed under Assigned, tagged and locked: they cannot be removed.
    */
   keptCleaners?: Cleaner[]
+  /** Selected job schedule (wall-clock Dayjs in `timeZone`), used to show that week's capacity. */
+  schedule?: Dayjs
+  /** User's preferred IANA time zone (loaded); capacity stays hidden until both schedule and zone are ready. */
+  timeZone?: string
 }
 
 /** A company_cleaners row with the cleaner it links to. */
@@ -28,11 +36,17 @@ interface CompanyCleanerLink {
   cleaners: Cleaner | null
 }
 
+function capacityFillColor(percent: number): string {
+  if (percent >= 80) return 'rgba(255, 77, 79, 0.16)'
+  if (percent >= 50) return 'rgba(250, 173, 20, 0.2)'
+  return 'rgba(82, 196, 26, 0.16)'
+}
+
 /**
  * Two lists side by side: the cleaners who can be assigned (Available) and the ones who are
  * (Assigned). Only cleaners who work for the chosen company are offered. Moving a cleaner changes
- * the form value. Search narrows a list by name; filters by availability or skill come in a later
- * ticket.
+ * the form value. Search narrows a list by name; each cleaner displays weekly utilization booked
+ * once a date and time are chosen.
  */
 export function CleanerAssignment({
   value = [],
@@ -40,6 +54,8 @@ export function CleanerAssignment({
   companyId,
   clientId,
   keptCleaners = [],
+  schedule,
+  timeZone,
 }: Props) {
   // Below md the two lists stack vertically: side by side they overflow a phone-width screen.
   const screens = Grid.useBreakpoint()
@@ -82,9 +98,18 @@ export function CleanerAssignment({
     })),
   ]
 
+  const week = timeZone ? cleanerHoursWeek(schedule) : null
+  const { data: hoursRows } = useCleanersHours(
+    week?.dateFrom,
+    week?.dateTo,
+    timeZone ?? 'America/Edmonton',
+    Boolean(companyId && week),
+  )
+  const hoursByCleanerId = new Map((hoursRows ?? []).map((row) => [row.cleaner_id, row]))
+
   return (
     <Transfer
-      className={stacked ? 'cleaner-transfer-stacked' : undefined}
+      className={stacked ? 'cleaner-transfer cleaner-transfer-stacked' : 'cleaner-transfer'}
       dataSource={dataSource.map((item) => ({ ...item, disabled: item.locked }))}
       targetKeys={value}
       onChange={(nextTargetKeys) => {
@@ -92,21 +117,82 @@ export function CleanerAssignment({
       }}
       showSearch
       filterOption={(input, item) => item.title.toLowerCase().includes(input.trim().toLowerCase())}
-      render={(item) => (
-        <span className="cleaner-transfer-item">
-          <span>
-            {item.title}
-            {item.locked ? (
-              <Tag style={{ marginInlineStart: 8 }}>No longer with the company</Tag>
+      render={(item) => {
+        const hoursInfo = week ? hoursByCleanerId.get(item.key) : undefined
+        const statusBreakdown = hoursInfo
+          ? Object.entries(hoursInfo.hours_by_status)
+              .filter(([, hours]) => hours > 0)
+              .map(([status, hours]) => `${status}: ${String(hours)}h`)
+              .join(', ')
+          : ''
+        const totalHours = hoursInfo
+          ? Object.values(hoursInfo.hours_by_status).reduce((sum, hours) => sum + hours, 0)
+          : 0
+        const percent =
+          hoursInfo?.utilization !== null && hoursInfo?.utilization !== undefined
+            ? Math.min(100, Math.max(0, Math.round(hoursInfo.utilization)))
+            : null
+
+        const row = (
+          <span className="cleaner-transfer-item">
+            {percent !== null ? (
+              <span className="cleaner-capacity-track">
+                <span
+                  className="cleaner-capacity-fill"
+                  role="progressbar"
+                  aria-label={`${item.title} utilization`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                  style={{
+                    width: `${String(percent)}%`,
+                    backgroundColor: capacityFillColor(percent),
+                  }}
+                />
+              </span>
             ) : null}
+            <span className="cleaner-transfer-item-header">
+              <span className="cleaner-transfer-item-name">
+                <span>{item.title}</span>
+                {item.locked ? (
+                  <Tag style={{ marginInlineStart: 8 }}>No longer with the company</Tag>
+                ) : null}
+              </span>
+              {item.locked ? null : (
+                <PreferredStar
+                  clientId={clientId}
+                  cleanerId={item.key}
+                  preferred={item.preferred}
+                />
+              )}
+            </span>
           </span>
-          {item.locked ? null : (
-            <PreferredStar clientId={clientId} cleanerId={item.key} preferred={item.preferred} />
-          )}
-        </span>
-      )}
+        )
+
+        if (!hoursInfo) return row
+
+        const hoursSummary =
+          totalHours > 0 ? `${String(totalHours)}h (${statusBreakdown})` : '0h booked'
+        const tooltipTitle =
+          percent !== null
+            ? `${String(percent)}% utilized · ${hoursSummary}`
+            : totalHours > 0
+              ? `Hours not set · ${hoursSummary}`
+              : 'Hours not set'
+
+        return <Tooltip title={tooltipTitle}>{row}</Tooltip>
+      }}
       titles={['Available', 'Assigned']}
-      operations={['Add', 'Remove']}
+      operations={
+        [
+          <Tooltip key="add" title="Add">
+            <PlusOutlined aria-label="Add" />
+          </Tooltip>,
+          <Tooltip key="remove" title="Remove">
+            <MinusOutlined aria-label="Remove" />
+          </Tooltip>,
+        ] as unknown as string[]
+      }
       listStyle={{ width: '100%', minHeight: 280 }}
       locale={{
         searchPlaceholder: 'Search cleaners',

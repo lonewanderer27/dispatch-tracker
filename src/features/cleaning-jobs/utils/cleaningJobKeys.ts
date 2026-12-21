@@ -12,6 +12,20 @@ export const cleaningJobKeys = {
     [...cleaningJobKeys.all, 'address', propertyId] as const,
   cleaners: (cleaningJobId: string | undefined) =>
     [...cleaningJobKeys.all, 'cleaners', cleaningJobId] as const,
+  cleanerHours: (
+    dateFrom: string | undefined,
+    dateTo: string | undefined,
+    timeZone: string,
+    cleaningStatusIds?: readonly string[],
+  ) =>
+    [
+      ...cleaningJobKeys.all,
+      'cleaner-hours',
+      dateFrom,
+      dateTo,
+      timeZone,
+      cleaningStatusIds ?? null,
+    ] as const,
   feedbacks: (cleaningJobId: string | undefined) =>
     [...cleaningJobKeys.all, 'feedbacks', cleaningJobId] as const,
 }
