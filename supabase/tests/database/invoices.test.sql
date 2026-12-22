@@ -380,9 +380,12 @@ select lives_ok(
   'an Admin can mark a sent invoice paid'
 );
 select is(
-  (select (invoice_status_id, paid_on = current_date, payment_method, payment_reference)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  (select (i.invoice_status_id, i.paid_on = current_date, p.payment_method, p.payment_reference)::text
+     from public.invoices i
+     join public.payments p on p.invoice_id = i.id
+    where i.invoice_number = 'TC-20261201-01'),
   '(20000000-0000-0000-0000-000000000003,t,"Bank transfer",REF-1)',
-  'marking paid sets the status and the payment details'
+  'marking paid sets the status, paid_on, and payment row details'
 );
 select throws_ok(
   $$select public.mark_invoice_paid((select id from public.invoices where invoice_number = 'TC-20261201-01'), '20000000-0000-0000-0000-000000000002', current_date)$$,
@@ -407,9 +410,9 @@ select lives_ok(
   'an Admin can unmark a paid invoice'
 );
 select is(
-  (select (invoice_status_id, paid_on, payment_method, payment_reference)::text from public.invoices where invoice_number = 'TC-20261201-01'),
-  '(20000000-0000-0000-0000-000000000002,,,)',
-  'unmarking sets Sent and clears the payment details'
+  (select (invoice_status_id, paid_on, paid_amount)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(20000000-0000-0000-0000-000000000002,,0.00)',
+  'unmarking sets Sent and clears paid_on and paid_amount'
 );
 
 -- void_invoice.
@@ -517,10 +520,10 @@ select throws_ok(
   'a draft cannot skip to Paid'
 );
 select throws_ok(
-  $$update public.invoices set payment_method = 'Cash' where id = 'c9000000-0000-0000-0000-000000000001'$$,
+  $$update public.invoices set paid_on = current_date where id = 'c9000000-0000-0000-0000-000000000001'$$,
   '23514',
   null,
-  'payment details need a paid date'
+  'paid_on requires Paid status'
 );
 select throws_ok(
   $$insert into public.invoices (client_id, issued_by_company_id, invoice_status_id, invoice_template_id, invoice_number) values ('c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-03')$$,
