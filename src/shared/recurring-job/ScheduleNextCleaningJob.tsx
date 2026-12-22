@@ -89,6 +89,7 @@ export function ScheduleNextCleaningJob({
       const newJobId = await scheduleNextCleaningJob(supabase, {
         sourceJobId,
         schedule: wallClockToIso(values.schedule, timeZone),
+        timeZone,
       })
       await queryClient.invalidateQueries({ queryKey: ['cleaning-jobs'] })
       await invalidate({ resource: 'cleaning_jobs', invalidates: ['list', 'detail'] })
@@ -207,7 +208,7 @@ export function ScheduleNextCleaningJob({
               type="warning"
               showIcon
               style={{ marginBottom: 12 }}
-              message={`This date is outside the effective period (${formatEffectivePeriod(effectivePeriod)}).`}
+              message={`This date is outside the effective period (${formatEffectivePeriod(effectivePeriod)}). Scheduling will extend the effective period to include ${pickedSchedule.format('MMM D, YYYY')}.`}
             />
           ) : null}
 
