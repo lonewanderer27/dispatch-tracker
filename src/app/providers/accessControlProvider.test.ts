@@ -39,6 +39,8 @@ describe('accessControlProvider', () => {
     'cleaners_hours',
     'company_cleaners',
     'cleaning_jobs',
+    'recurring_types',
+    'recurring_cleaning_jobs',
     'invoices',
   ])('lets a User read %s without asking who they are', async (resource) => {
     getIdentity.mockClear()
@@ -54,6 +56,8 @@ describe('accessControlProvider', () => {
     'cleaners_hours',
     'company_cleaners',
     'cleaning_jobs',
+    'recurring_types',
+    'recurring_cleaning_jobs',
     'invoices',
   ])('lets an Admin change %s', async (resource) => {
     getIdentity.mockResolvedValue({ id: 'u3', roleId: ADMIN_ROLE_ID })
@@ -69,6 +73,8 @@ describe('accessControlProvider', () => {
     'cleaners_hours',
     'company_cleaners',
     'cleaning_jobs',
+    'recurring_types',
+    'recurring_cleaning_jobs',
     'invoices',
   ])('denies a User changing %s', async (resource) => {
     getIdentity.mockResolvedValue({ id: 'u2', roleId: USER_ROLE_ID })
