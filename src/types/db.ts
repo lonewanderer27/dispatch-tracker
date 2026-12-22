@@ -90,6 +90,9 @@ export type CleaningJobListRow = Omit<
   | 'contact_no'
   | 'whatsapp'
   | 'messenger_link'
+  | 'recurring_type_id'
+  | 'recurring_type_name'
+  | 'recurring_type_color'
 > & {
   avg_rating: number | null
   // The job's contact (0065_get_cleaning_jobs_contact.sql). Null when the job has no contact, or
@@ -97,6 +100,9 @@ export type CleaningJobListRow = Omit<
   contact_no: string | null
   whatsapp: string | null
   messenger_link: string | null
+  recurring_type_id: string | null
+  recurring_type_name: string | null
+  recurring_type_color: string | null
   cleaners: { cleaner_id: string; full_name: string }[]
   // Each cleaning type's name and color_motif (0029_color_motifs.sql), ordered by name.
   cleaning_types: { id: string; name: string; color: string }[]

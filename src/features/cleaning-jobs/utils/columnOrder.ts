@@ -8,6 +8,7 @@ export const DEFAULT_COLUMN_ORDER = [
   'contact',
   'address',
   'cleaning_type',
+  'recurring_type',
   'pets',
   'notes',
   'feedback',

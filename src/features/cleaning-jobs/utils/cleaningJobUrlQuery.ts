@@ -27,7 +27,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /** The id filters: field in the filters, its URL param, and the write order. */
 const ID_PARAMS: {
-  field: 'cleanerIds' | 'companyIds' | 'cleaningStatusIds' | 'clientIds' | 'cleaningTypeIds'
+  field:
+    | 'cleanerIds'
+    | 'companyIds'
+    | 'cleaningStatusIds'
+    | 'clientIds'
+    | 'cleaningTypeIds'
+    | 'recurringTypeIds'
   param: string
 }[] = [
   { field: 'cleanerIds', param: 'cleaner' },
@@ -35,6 +41,7 @@ const ID_PARAMS: {
   { field: 'cleaningStatusIds', param: 'status' },
   { field: 'clientIds', param: 'client' },
   { field: 'cleaningTypeIds', param: 'type' },
+  { field: 'recurringTypeIds', param: 'recurring' },
 ]
 
 const isRating = (value: string) => /^[0-5]$/.test(value)
@@ -68,6 +75,7 @@ export function parseQuery(params: URLSearchParams): CleaningJobQuery {
     clientIds: readList(params, 'client', isUuid),
     cleaningTypeIds: readList(params, 'type', isUuid),
     cleaningStatusIds: readList(params, 'status', isUuid),
+    recurringTypeIds: readList(params, 'recurring', isUuid),
     search: params.get('q') ?? '',
     ratings: readList(params, 'rating', isRating).map(Number),
     dateRange,

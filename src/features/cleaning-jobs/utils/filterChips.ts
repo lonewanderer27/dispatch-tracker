@@ -20,10 +20,16 @@ export interface FilterLookups {
   clients: ReadonlyMap<string, string>
   cleaningStatuses: ReadonlyMap<string, string>
   cleaningTypes: ReadonlyMap<string, string>
+  recurringTypes: ReadonlyMap<string, string>
 }
 
 type IdFilterKey =
-  'cleanerIds' | 'companyIds' | 'cleaningStatusIds' | 'clientIds' | 'cleaningTypeIds'
+  | 'cleanerIds'
+  | 'companyIds'
+  | 'cleaningStatusIds'
+  | 'clientIds'
+  | 'cleaningTypeIds'
+  | 'recurringTypeIds'
 
 const ID_FILTERS: { field: IdFilterKey; title: string; lookup: keyof FilterLookups }[] = [
   { field: 'cleanerIds', title: 'Cleaner', lookup: 'cleaners' },
@@ -31,6 +37,7 @@ const ID_FILTERS: { field: IdFilterKey; title: string; lookup: keyof FilterLooku
   { field: 'cleaningStatusIds', title: 'Status', lookup: 'cleaningStatuses' },
   { field: 'clientIds', title: 'Client', lookup: 'clients' },
   { field: 'cleaningTypeIds', title: 'Cleaning type', lookup: 'cleaningTypes' },
+  { field: 'recurringTypeIds', title: 'Recurring', lookup: 'recurringTypes' },
 ]
 
 /** "1 star", "2 stars"; also used for the Rating filter options. */
@@ -102,6 +109,7 @@ export function countPanelFilters(filters: CleaningJobFilters): number {
       filters.cleaningStatusIds,
       filters.clientIds,
       filters.cleaningTypeIds,
+      filters.recurringTypeIds,
       filters.ratings,
     ].filter((values) => values.length > 0).length + (filters.uninvoicedOnly ? 1 : 0)
   )
