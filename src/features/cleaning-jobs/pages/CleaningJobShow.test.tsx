@@ -8,7 +8,7 @@ import { CleaningJobShow } from '@/features/cleaning-jobs/pages/CleaningJobShow'
 import { DRAFT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 
 const useOneMock = vi.fn()
-const canMock = vi.hoisted(() => ({ canCreateInvoice: false }))
+const canMock = vi.hoisted(() => ({ canCreateInvoice: false, canCreateJob: false }))
 const fetchInvoicesForCleaningJobs = vi.fn()
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
@@ -34,7 +34,26 @@ vi.mock('@refinedev/antd', () => ({
 }))
 vi.mock('@refinedev/core', () => ({
   useOne: (...args: unknown[]) => useOneMock(...args) as unknown,
-  useCan: () => ({ data: { can: canMock.canCreateInvoice } }),
+  useCan: ({ resource }: { resource: string }) => ({
+    data: {
+      can: resource === 'invoices' ? canMock.canCreateInvoice : canMock.canCreateJob,
+    },
+  }),
+}))
+vi.mock('@/shared/recurring-job/ScheduleNextCleaningJob', () => ({
+  ScheduleNextCleaningJob: ({
+    sourceJobId,
+    canSchedule,
+  }: {
+    sourceJobId: string
+    canSchedule: boolean
+  }) => (
+    <div
+      data-testid="schedule-next-cleaning-job"
+      data-job-id={sourceJobId}
+      data-can={canSchedule}
+    />
+  ),
 }))
 vi.mock('@/features/cleaning-jobs/components/FeedbackModal', () => ({ FeedbackModal: () => null }))
 vi.mock('@/features/cleaning-jobs/hooks/useCompleteAddress', () => ({
@@ -120,6 +139,7 @@ function renderShow() {
 
 beforeEach(() => {
   canMock.canCreateInvoice = false
+  canMock.canCreateJob = false
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useOneMock.mockReturnValue({
@@ -233,5 +253,51 @@ describe('CleaningJobShow', () => {
           `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB&jobs=${JOB_ID}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
       )
     })
+  })
+
+  it('shows One-time as a default tag when the job is not recurring and hides the duplicate card', () => {
+    renderShow()
+    expect(valueOf('Recurring')).toHaveTextContent('One-time')
+    expect(screen.getByText('One-time')).toHaveClass('ant-tag', 'ant-tag-default')
+    expect(screen.queryByText('Duplicate recurring clean')).not.toBeInTheDocument()
+  })
+
+  it('renders the recurring tag and Duplicate recurring clean card when recurring_cleaning_jobs is present', () => {
+    canMock.canCreateJob = true
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        description: '',
+        recurring_cleaning_jobs: {
+          id: 'r1',
+          recurring_type_id: 'rt-w',
+          effective_period: '[2026-12-01,2027-01-31]',
+          next_cleaning_job_id: null,
+          recurring_types: { id: 'rt-w', code: 'weekly', name: 'Weekly', color_motif: 'cyan' },
+        },
+      },
+      query: { isLoading: false },
+    })
+    renderShow()
+    expect(valueOf('Recurring')).toHaveTextContent('Weekly')
+    expect(screen.getByText('Weekly')).toHaveClass('ant-tag', 'ant-tag-cyan')
+    expect(screen.getByText('No notes')).toBeInTheDocument()
+    expect(screen.getByText('Duplicate recurring clean')).toBeInTheDocument()
+    expect(screen.getByTestId('schedule-next-cleaning-job')).toHaveAttribute('data-job-id', JOB_ID)
+    expect(screen.getByTestId('schedule-next-cleaning-job')).toHaveAttribute('data-can', 'true')
+  })
+
+  it('keeps Edit available beside Create invoice on a Done job', () => {
+    canMock.canCreateInvoice = true
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_statuses: { name: 'Done', color_motif: 'green' },
+      },
+      query: { isLoading: false },
+    })
+    renderShow()
+    expect(screen.getByRole('button', { name: /Create invoice/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
   })
 })
