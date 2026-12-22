@@ -50,7 +50,7 @@ describe('usePostDoneChecks', () => {
     canCreate.value = true
   })
 
-  it('calls onComplete immediately when not recurring or already scheduled', async () => {
+  it('calls onComplete immediately when not recurring, already scheduled, or period expired', async () => {
     vi.mocked(fetchRecurringJobForScheduleCheck).mockResolvedValueOnce(null)
     const onComplete = vi.fn()
     const { result } = renderHook(() => usePostDoneChecks('UTC'), { wrapper })
@@ -69,6 +69,15 @@ describe('usePostDoneChecks', () => {
     })
     expect(result.current.modalProps.record).toBeNull()
     expect(onComplete).toHaveBeenCalledTimes(2)
+
+    vi.mocked(fetchRecurringJobForScheduleCheck).mockResolvedValueOnce(
+      recurringRecord({ effective_period: '[2025-01-01,2025-02-01)' }),
+    )
+    await act(async () => {
+      await result.current.runPostDoneChecks('j1', { onComplete })
+    })
+    expect(result.current.modalProps.record).toBeNull()
+    expect(onComplete).toHaveBeenCalledTimes(3)
   })
 
   it('opens modal when recurring job has no next job and delays onComplete until close', async () => {
@@ -90,5 +99,39 @@ describe('usePostDoneChecks', () => {
 
     expect(result.current.modalProps.record).toBeNull()
     expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  it('calls onNavigate without calling onComplete when navigating from modal', async () => {
+    const rec = recurringRecord()
+    vi.mocked(fetchRecurringJobForScheduleCheck).mockResolvedValueOnce(rec)
+    const onComplete = vi.fn()
+    const onNavigate = vi.fn()
+    const { result } = renderHook(() => usePostDoneChecks('UTC'), { wrapper })
+
+    await act(async () => {
+      await result.current.runPostDoneChecks('j1', { onComplete, onNavigate })
+    })
+
+    act(() => {
+      result.current.modalProps.onEditNavigate?.()
+    })
+
+    expect(result.current.modalProps.record).toBeNull()
+    expect(onNavigate).toHaveBeenCalledTimes(1)
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('shows an error message and calls onComplete when fetching recurring status fails', async () => {
+    vi.mocked(fetchRecurringJobForScheduleCheck).mockRejectedValueOnce(new Error('network error'))
+    const onComplete = vi.fn()
+    const { result } = renderHook(() => usePostDoneChecks('UTC'), { wrapper })
+
+    await act(async () => {
+      await result.current.runPostDoneChecks('j1', { onComplete })
+    })
+
+    expect(messageError).toHaveBeenCalledWith('network error')
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(result.current.modalProps.record).toBeNull()
   })
 })
