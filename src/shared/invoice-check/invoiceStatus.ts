@@ -16,6 +16,8 @@ export interface InvoiceRef {
   id: string
   invoice_number: string
   status_id: string
+  total?: number
+  paid_amount?: number
 }
 
 /** Every status, in life-cycle order (the order of the status filter). */

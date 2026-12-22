@@ -63,6 +63,7 @@ export async function fetchInvoices(
     issued_by_color: row.issued_by_color,
     bill_to_color: row.bill_to_color,
     linked_jobs: row.linked_jobs as unknown as InvoiceListJob[],
+    paid_amount: row.paid_amount,
   }))
   return { rows, total: pageRows[0]?.total_count ?? 0 }
 }

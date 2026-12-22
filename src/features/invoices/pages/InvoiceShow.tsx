@@ -8,16 +8,14 @@ import { BillToName } from '@/features/invoices/components/BillToName'
 import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
 import { InvoiceFrame } from '@/features/invoices/components/InvoiceFrame'
 import { InvoiceNotFound } from '@/features/invoices/components/InvoiceNotFound'
+import { InvoicePaymentsSection } from '@/features/invoices/components/InvoicePaymentsSection'
 import { InvoiceStatusTag } from '@/features/invoices/components/InvoiceStatusTag'
 import { useInvoice } from '@/features/invoices/hooks/useInvoice'
+import { useInvoicePayments } from '@/features/invoices/hooks/useInvoicePayments'
 import { useRenderedInvoice } from '@/features/invoices/hooks/useRenderedInvoice'
 import { formatCad, formatInvoiceDate } from '@/features/invoices/utils/invoiceFormat'
 import { DEFAULT_INVOICE_NOTES, DEFAULT_INVOICE_TERMS } from '@/features/invoices/utils/invoiceForm'
-import {
-  DRAFT_STATUS_ID,
-  PAID_STATUS_ID,
-  VOID_STATUS_ID,
-} from '@/features/invoices/utils/invoiceStatus'
+import { DRAFT_STATUS_ID, VOID_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
 import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
 import { errorMessage } from '@/features/invoices/utils/rpcError'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
@@ -35,6 +33,11 @@ export function InvoiceShow() {
   const { message } = App.useApp()
   const { timeZone } = usePreferredTimeZone()
   const { data: invoice, isLoading, error } = useInvoice(id)
+  const paymentsQuery = useInvoicePayments(
+    invoice && invoice.invoice_status_id !== DRAFT_STATUS_ID ? id : undefined,
+  )
+  const payments = paymentsQuery.data ?? []
+  const paidAmount = invoice?.paid_amount ?? 0
   const rendered = useRenderedInvoice(id ? { invoice_id: id } : null)
   const [printing, setPrinting] = useState(false)
   const [showAllJobs, setShowAllJobs] = useState(false)
@@ -76,6 +79,8 @@ export function InvoiceShow() {
                 id: invoice.id,
                 invoice_number: invoice.invoice_number,
                 status_id: invoice.invoice_status_id,
+                total: invoice.total,
+                paid_amount: paidAmount,
               }}
               withLabels
               hideView
@@ -180,23 +185,17 @@ export function InvoiceShow() {
                   </span>
                 </Descriptions.Item>
               </Descriptions>
-              {invoice.invoice_status_id === PAID_STATUS_ID ? (
-                <>
-                  <Typography.Title level={5} style={{ marginTop: 24 }}>
-                    Payment
-                  </Typography.Title>
-                  <Descriptions bordered size="small" column={1}>
-                    <Descriptions.Item label="Paid on">
-                      {formatInvoiceDate(invoice.paid_on)}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Method">
-                      {invoice.payment_method ?? '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Reference">
-                      {invoice.payment_reference ?? '-'}
-                    </Descriptions.Item>
-                  </Descriptions>
-                </>
+              {invoice.invoice_status_id !== DRAFT_STATUS_ID ? (
+                <InvoicePaymentsSection
+                  invoice={{
+                    id: invoice.id,
+                    invoice_number: invoice.invoice_number,
+                    invoice_status_id: invoice.invoice_status_id,
+                    total: invoice.total,
+                  }}
+                  payments={payments}
+                  isLoading={paymentsQuery.isLoading}
+                />
               ) : null}
               {invoice.invoice_status_id === VOID_STATUS_ID ? (
                 <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>

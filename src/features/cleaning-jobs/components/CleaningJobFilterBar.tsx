@@ -23,8 +23,10 @@ import {
 import {
   DATE_RANGE_LABELS,
   EMPTY_FILTERS,
+  PAYMENT_STATUS_FILTER_OPTIONS,
   type CleaningJobFilters,
   type DateRangeKey,
+  type PaymentStatusFilter,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import {
   buildFilterChips,
@@ -319,6 +321,22 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
                 }}
               />
             ))}
+            <Select
+              id={`${ids}-payment-status`}
+              aria-label="Payment status"
+              mode="multiple"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              maxTagCount="responsive"
+              placeholder="Any payment status"
+              style={PANEL_SELECT_STYLE}
+              options={[...PAYMENT_STATUS_FILTER_OPTIONS]}
+              value={value.paymentStatuses}
+              onChange={(paymentStatuses: PaymentStatusFilter[]) => {
+                onChange({ ...value, paymentStatuses })
+              }}
+            />
             <Select
               id={`${ids}-rating`}
               aria-label="Rating"

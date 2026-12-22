@@ -9,6 +9,7 @@ export interface MarkInvoicePaidInput {
   paidOn: string
   method: string | null
   reference: string | null
+  note?: string | null
 }
 
 /** Calls mark_invoice_paid (Sent to Paid). Throws an RpcError with the database message and code. */
@@ -22,6 +23,7 @@ export async function markInvoicePaid(
     p_paid_on: input.paidOn,
     p_payment_method: input.method ?? undefined,
     p_payment_reference: input.reference ?? undefined,
+    p_note: input.note ?? undefined,
   })
   throwIfError(error)
 }

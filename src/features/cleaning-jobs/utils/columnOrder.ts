@@ -14,6 +14,7 @@ export const DEFAULT_COLUMN_ORDER = [
   'feedback',
   'rating',
   'rate',
+  'payment_status',
 ] as const
 
 export type ColumnKey = (typeof DEFAULT_COLUMN_ORDER)[number]

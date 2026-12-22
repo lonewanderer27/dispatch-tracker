@@ -21,6 +21,7 @@ describe('markInvoicePaid', () => {
       p_paid_on: '2026-12-09',
       p_payment_method: 'Cheque',
       p_payment_reference: undefined,
+      p_note: undefined,
     })
   })
 

@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 select is(
   (select count(*) from public.invoices where invoice_number like 'TT-%' and issued_by_company_id = 'b0000000-0000-0000-0000-000000000001'),
@@ -44,9 +44,12 @@ select is(
 );
 
 select is(
-  (select (paid_on, payment_method)::text from public.invoices where id = 'f1000000-0000-0000-0000-000000000003'),
-  '(2026-11-10,"Bank transfer")',
-  'the paid invoice has its payment details'
+  (select (i.paid_on, p.payment_method, p.payment_reference)::text
+     from public.invoices i
+     join public.payments p on p.invoice_id = i.id
+    where i.id = 'f1000000-0000-0000-0000-000000000003'),
+  '(2026-11-10,"Bank transfer",EFT-0001)',
+  'the paid invoice has its paid_on and payment row details'
 );
 
 select is(
@@ -62,6 +65,14 @@ select is(
     where i.id = 'f1000000-0000-0000-0000-000000000002'),
   'b0000000-0000-0000-0000-000000000003',
   'the invoice billed to Maids in Pink uses the Maids in Pink billed-to template'
+);
+
+select is(
+  (select (paid_amount, (select sum(p.amount) from public.payments p where p.invoice_id = i.id))::text
+     from public.invoices i
+    where i.id = 'f1000000-0000-0000-0000-000000000003'),
+  '(715.00,715.00)',
+  'the seeded paid invoice has a matching payment and materialized paid_amount'
 );
 
 select * from finish();

@@ -57,8 +57,7 @@ const DRAFT: InvoiceDetail = {
   total: 210,
   total_hours: 2,
   paid_on: null,
-  payment_method: null,
-  payment_reference: null,
+  paid_amount: 0,
   updated_at: '2026-12-09T10:00:00.123456+00:00',
   invoice_lines: [
     {

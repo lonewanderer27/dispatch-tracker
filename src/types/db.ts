@@ -93,6 +93,12 @@ export type CleaningJobListRow = Omit<
   | 'recurring_type_id'
   | 'recurring_type_name'
   | 'recurring_type_color'
+  | 'payment_status'
+  | 'payment_percent'
+  | 'payment_invoice_id'
+  | 'payment_invoice_number'
+  | 'payment_invoice_total'
+  | 'payment_paid_amount'
 > & {
   avg_rating: number | null
   // The job's contact (0065_get_cleaning_jobs_contact.sql). Null when the job has no contact, or
@@ -103,6 +109,12 @@ export type CleaningJobListRow = Omit<
   recurring_type_id: string | null
   recurring_type_name: string | null
   recurring_type_color: string | null
+  payment_status: 'no_invoice' | 'draft' | 'awaiting_payment' | 'partial' | 'paid'
+  payment_percent: number | null
+  payment_invoice_id: string | null
+  payment_invoice_number: string | null
+  payment_invoice_total: number | null
+  payment_paid_amount: number | null
   cleaners: { cleaner_id: string; full_name: string }[]
   // Each cleaning type's name and color_motif (0029_color_motifs.sql), ordered by name.
   cleaning_types: { id: string; name: string; color: string }[]

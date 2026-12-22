@@ -25,6 +25,7 @@ describe('fetchInvoicesForCleaningJobs', () => {
       status_name: 'Sent',
       cleaning_job_ids: ['j1', 'j2'],
       total_job_count: 2,
+      paid_amount: 0,
     }
     const rpc = vi.fn().mockResolvedValue({ data: [row], error: null })
     const client = { rpc } as unknown as AppSupabaseClient

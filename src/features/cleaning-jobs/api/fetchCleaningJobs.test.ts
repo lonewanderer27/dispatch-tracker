@@ -44,6 +44,7 @@ describe('fetchCleaningJobs', () => {
           cleaningTypeIds: ['t1'],
           cleaningStatusIds: ['s1'],
           recurringTypeIds: [],
+          paymentStatuses: [],
           search: ' oven ',
           ratings: [3, 4],
           dateRange: 'custom',
@@ -90,6 +91,22 @@ describe('fetchCleaningJobs', () => {
     expect(client.rpc).toHaveBeenCalledWith(
       'get_cleaning_jobs',
       expect.objectContaining({ p_recurring_type_ids: ['rt-1'] }),
+    )
+  })
+
+  it('sends p_payment_statuses when paymentStatuses is non-empty', async () => {
+    const client = { rpc: vi.fn().mockResolvedValue({ data: [], error: null }) }
+    await fetchCleaningJobs(
+      client as unknown as AppSupabaseClient,
+      {
+        ...DEFAULT_QUERY,
+        filters: { ...EMPTY_FILTERS, paymentStatuses: ['awaiting_payment', 'partial'] },
+      },
+      'UTC',
+    )
+    expect(client.rpc).toHaveBeenCalledWith(
+      'get_cleaning_jobs',
+      expect.objectContaining({ p_payment_statuses: ['awaiting_payment', 'partial'] }),
     )
   })
 

@@ -12,6 +12,7 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, cleanerIds: ['k1'] })).toBe(true)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, cleaningStatusIds: ['s1'] })).toBe(true)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, recurringTypeIds: ['rt1'] })).toBe(true)
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, paymentStatuses: ['partial'] })).toBe(true)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, search: 'oven' })).toBe(true)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, dateRange: 'current_week' })).toBe(true)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, dateRange: 'custom' })).toBe(false)

@@ -66,6 +66,7 @@ import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
 import { ContactMethods } from '@/shared/contact/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
+import { formatJobPaymentStatus } from '@/features/cleaning-jobs/utils/paymentStatus'
 import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
 import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
 import {
@@ -99,6 +100,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'status',
   'cleaning_type',
   'recurring_type',
+  'payment_status',
   'rating',
   'rate',
 ]
@@ -710,6 +712,25 @@ export function CleaningJobList() {
           sortOrder={sortOrderFor('rate')}
           {...headerCell('rate')}
           render={(value: number) => CAD.format(value)}
+        />
+      ),
+      payment_status: (
+        <Table.Column<CleaningJobListRow>
+          key="payment_status"
+          title="Payment Status"
+          sorter
+          sortOrder={sortOrderFor('payment_status')}
+          {...headerCell('payment_status')}
+          render={(_, record) => {
+            const { label, motif, tooltip } = formatJobPaymentStatus(record)
+            const tag = <ColorMotifTag motif={motif}>{label}</ColorMotifTag>
+            const linked = record.payment_invoice_id ? (
+              <Link to={`/invoices/show/${record.payment_invoice_id}`}>{tag}</Link>
+            ) : (
+              tag
+            )
+            return tooltip ? <Tooltip title={tooltip}>{linked}</Tooltip> : linked
+          }}
         />
       ),
       actions: (

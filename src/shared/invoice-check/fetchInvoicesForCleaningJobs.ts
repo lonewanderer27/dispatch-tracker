@@ -15,6 +15,8 @@ export interface ExistingJobInvoice {
   cleaning_job_ids: string[]
   /** Total cleaning jobs linked to this invoice (including any outside the current selection). */
   total_job_count: number
+  /** Accumulated payments recorded against this invoice. */
+  paid_amount?: number
 }
 
 export interface FetchInvoicesForCleaningJobsOptions {
@@ -53,5 +55,6 @@ export async function fetchInvoicesForCleaningJobs(
     status_name: row.status_name,
     cleaning_job_ids: row.cleaning_job_ids,
     total_job_count: row.total_job_count,
+    paid_amount: row.paid_amount,
   }))
 }

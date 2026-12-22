@@ -5,10 +5,12 @@ import {
   DATE_RANGE_LABELS,
   DEFAULT_QUERY,
   EMPTY_FILTERS,
+  PAYMENT_STATUS_FILTER_OPTIONS,
   type CleaningJobFilters,
   type CleaningJobQuery,
   type CleaningJobSortKey,
   type DateRangeKey,
+  type PaymentStatusFilter,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { isUuid, readList, writeList } from '@/shared/url/urlParams'
 
@@ -20,6 +22,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'status',
   'cleaning_type',
   'recurring_type',
+  'payment_status',
   'rating',
   'rate',
 ]
@@ -46,6 +49,11 @@ const ID_PARAMS: {
 ]
 
 const isRating = (value: string) => /^[0-5]$/.test(value)
+const VALID_PAYMENT_STATUSES = new Set<string>(
+  PAYMENT_STATUS_FILTER_OPTIONS.map((option) => option.value),
+)
+const isPaymentStatus = (value: string): value is PaymentStatusFilter =>
+  VALID_PAYMENT_STATUSES.has(value)
 
 /** A real calendar day as YYYY-MM-DD, else null ("2026-02-31" is not real). */
 function readDay(params: URLSearchParams, name: string): string | null {
@@ -77,6 +85,7 @@ export function parseQuery(params: URLSearchParams): CleaningJobQuery {
     cleaningTypeIds: readList(params, 'type', isUuid),
     cleaningStatusIds: readList(params, 'status', isUuid),
     recurringTypeIds: readList(params, 'recurring', isUuid),
+    paymentStatuses: readList(params, 'payment', isPaymentStatus) as PaymentStatusFilter[],
     search: params.get('q') ?? '',
     ratings: readList(params, 'rating', isRating).map(Number),
     dateRange,
@@ -104,6 +113,7 @@ export function serializeQuery(query: CleaningJobQuery): URLSearchParams {
   }
   if (filters.search.trim() !== '') params.set('q', filters.search.trim())
   for (const { field, param } of ID_PARAMS) writeList(params, param, filters[field])
+  writeList(params, 'payment', filters.paymentStatuses)
   writeList(params, 'rating', filters.ratings.map(String))
   if (filters.uninvoicedOnly) params.set('uninvoiced', '1')
   if (query.sortBy !== DEFAULT_QUERY.sortBy) params.set('sort', query.sortBy)

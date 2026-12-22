@@ -125,6 +125,7 @@ describe('CleaningJobFilterBar', () => {
     expect(screen.getByText('Any cleaning type')).toBeInTheDocument()
     expect(screen.getByText('Any recurring type')).toBeInTheDocument()
     expect(screen.getByText('Any status')).toBeInTheDocument()
+    expect(screen.getByText('Any payment status')).toBeInTheDocument()
     expect(screen.getByText('Any rating')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /hide filters/i }))
     expect(screen.queryByText('Any cleaner')).not.toBeInTheDocument()
@@ -179,5 +180,21 @@ describe('CleaningJobFilterBar', () => {
 
     await userEvent.click(screen.getByText('Weekly'))
     expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, recurringTypeIds: ['rt2'] })
+  })
+
+  it('lists payment status options and updates paymentStatuses', async () => {
+    const onChange = setup()
+    await userEvent.click(screen.getByRole('button', { name: /filters/i }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Payment status' }))
+
+    const labels = ['No Invoice', 'Draft Invoice', 'Awaiting Payment', 'Downpayment', 'Fully Paid']
+    const elements = labels.map((label) => screen.getByText(label))
+    expect(elements.map((el) => el.textContent)).toEqual(labels)
+
+    await userEvent.click(screen.getByText('Awaiting Payment'))
+    expect(onChange).toHaveBeenCalledWith({
+      ...EMPTY_FILTERS,
+      paymentStatuses: ['awaiting_payment'],
+    })
   })
 })
