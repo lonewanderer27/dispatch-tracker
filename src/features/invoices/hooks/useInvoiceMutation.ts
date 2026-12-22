@@ -14,9 +14,19 @@ export function useInvoiceMutation<TInput>(
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: TInput) => run(supabase, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: invoiceKeys.all }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: invoiceKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['cleaning-jobs'] }),
+      ])
+    },
     onError: async (error) => {
-      if (isConflict(error)) await queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
+      if (isConflict(error)) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: invoiceKeys.all }),
+          queryClient.invalidateQueries({ queryKey: ['cleaning-jobs'] }),
+        ])
+      }
     },
   })
 }
