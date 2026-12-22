@@ -213,7 +213,7 @@ export function CleaningJobShow() {
                     <Descriptions.Item label="Recurring">
                       <Space wrap align="center">
                         {!recurring?.recurring_types ? (
-                          <ColorMotifTag motif="default">One-time</ColorMotifTag>
+                          <ColorMotifTag motif="default">One-Time</ColorMotifTag>
                         ) : (
                           <>
                             <ColorMotifTag motif={recurring.recurring_types.color_motif}>

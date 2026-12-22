@@ -578,7 +578,7 @@ export function CleaningJobList() {
                 {record.recurring_type_name}
               </ColorMotifTag>
             ) : (
-              <ColorMotifTag motif="default">One-time</ColorMotifTag>
+              <ColorMotifTag motif="default">One-Time</ColorMotifTag>
             )
           }
         />

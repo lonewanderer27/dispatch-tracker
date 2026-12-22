@@ -28,7 +28,7 @@ export function JobRecurringFields({ colProps = FIELD_COL }: JobRecurringFieldsP
     <Row gutter={[24, 0]}>
       <Col {...colProps}>
         <Form.Item label="Recurring" name="recurring_type_id">
-          <Select {...selectProps} allowClear placeholder="One-time (not recurring)" />
+          <Select {...selectProps} allowClear placeholder="One-Time (not recurring)" />
         </Form.Item>
       </Col>
       <Col {...colProps}>
