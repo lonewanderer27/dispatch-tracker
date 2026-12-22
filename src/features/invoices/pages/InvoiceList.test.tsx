@@ -57,6 +57,7 @@ function row(overrides: Partial<InvoiceListRow>): InvoiceListRow {
     issued_by_color: 'red',
     bill_to_color: 'magenta',
     linked_jobs: [],
+    paid_amount: 0,
     ...overrides,
   }
 }
@@ -232,6 +233,19 @@ describe('InvoiceList', () => {
     expect(screen.getByText('No invoices match these filters')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(location()).toBe('')
+  })
+
+  it('shows partial payment progress on a Sent invoice when paid_amount > 0', () => {
+    useInvoices.mockReturnValue({
+      data: {
+        rows: [row({ id: 'i2', status_id: SENT_STATUS_ID, total: 200, paid_amount: 80 })],
+        total: 1,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderAt('/invoices')
+    expect(screen.getByText('40% paid ($80.00)')).toBeInTheDocument()
   })
 
   it('shows a load error', () => {

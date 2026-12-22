@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -12,21 +12,43 @@ import {
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
 
-const { useInvoice, useRenderedInvoice, printInvoiceHtml, actionsProps, messageError } = vi.hoisted(
-  () => ({
-    useInvoice: vi.fn(),
-    useRenderedInvoice: vi.fn(),
-    printInvoiceHtml: vi.fn(),
-    actionsProps: vi.fn(),
-    messageError: vi.fn(),
-  }),
-)
+const {
+  useInvoice,
+  useInvoicePayments,
+  useRenderedInvoice,
+  printInvoiceHtml,
+  actionsProps,
+  messageError,
+} = vi.hoisted(() => ({
+  useInvoice: vi.fn(),
+  useInvoicePayments: vi.fn(),
+  useRenderedInvoice: vi.fn(),
+  printInvoiceHtml: vi.fn(),
+  actionsProps: vi.fn(),
+  messageError: vi.fn(),
+}))
 
 vi.mock('@/features/invoices/hooks/useInvoice', () => ({
   useInvoice: (id: unknown) => useInvoice(id) as unknown,
 }))
+vi.mock('@/features/invoices/hooks/useInvoicePayments', () => ({
+  useInvoicePayments: (id: unknown) => useInvoicePayments(id) as unknown,
+}))
 vi.mock('@/features/invoices/hooks/useRenderedInvoice', () => ({
   useRenderedInvoice: (body: unknown) => useRenderedInvoice(body) as unknown,
+}))
+vi.mock('@/features/invoices/components/InvoicePaymentsSection', () => ({
+  InvoicePaymentsSection: ({
+    invoice,
+    payments,
+  }: {
+    invoice: { invoice_number: string }
+    payments: { amount: number }[]
+  }) => (
+    <div>
+      Payments section for {invoice.invoice_number} ({String(payments.length)} payments)
+    </div>
+  ),
 }))
 vi.mock('@/features/invoices/utils/printInvoiceHtml', () => ({ printInvoiceHtml }))
 vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
@@ -82,8 +104,7 @@ const SENT: InvoiceDetail = {
   total: 210,
   total_hours: 2,
   paid_on: null,
-  payment_method: null,
-  payment_reference: null,
+  paid_amount: 0,
   updated_at: '2026-12-01T10:00:00.123456+00:00',
   invoice_lines: [
     {
@@ -115,6 +136,7 @@ function renderAt(url: string) {
 
 beforeEach(() => {
   useInvoice.mockReturnValue({ data: SENT, isLoading: false, error: null })
+  useInvoicePayments.mockReturnValue({ data: [], isLoading: false })
   useRenderedInvoice.mockReturnValue({
     data: '<p>Invoice page</p>',
     isFetching: false,
@@ -139,7 +161,7 @@ describe('InvoiceShow', () => {
     expect(screen.getByText(/It was great doing business with you!/)).toBeInTheDocument()
     expect(screen.getByText('Terms and conditions')).toBeInTheDocument()
     expect(screen.getByText('Please make the payment by the due date.')).toBeInTheDocument()
-    expect(screen.queryByText('Payment')).toBeNull()
+    expect(screen.getByText('Payments section for TT-20261201-01 (0 payments)')).toBeInTheDocument()
   })
 
   it('shows the notes stored on the invoice', () => {
@@ -215,31 +237,39 @@ describe('InvoiceShow', () => {
   it('offers the status buttons of the list, labelled and without View', () => {
     renderAt('/invoices/show/i1')
     expect(actionsProps).toHaveBeenLastCalledWith({
-      invoice: { id: 'i1', invoice_number: 'TT-20261201-01', status_id: SENT_STATUS_ID },
+      invoice: {
+        id: 'i1',
+        invoice_number: 'TT-20261201-01',
+        status_id: SENT_STATUS_ID,
+        total: 210,
+        paid_amount: 0,
+      },
       withLabels: true,
       hideView: true,
     })
   })
 
-  it('shows the payment of a paid invoice', () => {
+  it('shows the payments list on a paid invoice and omits it on a draft', () => {
+    useInvoicePayments.mockReturnValue({
+      data: [{ id: 'p1', amount: 210, paid_on: '2026-12-05' }],
+      isLoading: false,
+    })
     useInvoice.mockReturnValue({
-      data: {
-        ...SENT,
-        invoice_status_id: PAID_STATUS_ID,
-        paid_on: '2026-12-05',
-        payment_method: 'Cheque',
-        payment_reference: '1042',
-      },
+      data: { ...SENT, invoice_status_id: PAID_STATUS_ID, paid_on: '2026-12-05', paid_amount: 210 },
+      isLoading: false,
+      error: null,
+    })
+    const { unmount } = renderAt('/invoices/show/i1')
+    expect(screen.getByText('Payments section for TT-20261201-01 (1 payments)')).toBeInTheDocument()
+    unmount()
+
+    useInvoice.mockReturnValue({
+      data: { ...SENT, invoice_status_id: DRAFT_STATUS_ID },
       isLoading: false,
       error: null,
     })
     renderAt('/invoices/show/i1')
-    expect(screen.getByText('Payment')).toBeInTheDocument()
-    const paidOn = screen.getByText('Paid on').closest('tr')
-    expect(paidOn).not.toBeNull()
-    expect(within(paidOn as HTMLElement).getByText('Dec 5, 2026')).toBeInTheDocument()
-    expect(screen.getByText('Cheque')).toBeInTheDocument()
-    expect(screen.getByText('1042')).toBeInTheDocument()
+    expect(screen.queryByText(/Payments section for/)).toBeNull()
   })
 
   it('shows a voided invoice with its reason', () => {

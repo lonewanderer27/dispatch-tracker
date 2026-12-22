@@ -28,6 +28,7 @@ describe('useInvoiceMutation', () => {
     })
     expect(run).toHaveBeenCalledWith({ stub: true }, { id: 'i1' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['invoices'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['cleaning-jobs'] })
   })
 
   it('reloads on a conflict, so the screen shows the invoice as it is now', async () => {
@@ -38,6 +39,7 @@ describe('useInvoiceMutation', () => {
       await expect(result.current.mutateAsync({})).rejects.toThrow('stale')
     })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['invoices'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['cleaning-jobs'] })
   })
 
   it('does not reload on another refusal', async () => {

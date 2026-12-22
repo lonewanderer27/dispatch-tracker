@@ -20,6 +20,7 @@ const pageRow = {
   issued_by_color: 'red',
   bill_to_color: 'magenta',
   linked_jobs: [{ id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Wren Whitcombe' }],
+  paid_amount: 0,
   total_count: 42,
 }
 
@@ -88,6 +89,7 @@ describe('fetchInvoices', () => {
         linked_jobs: [
           { id: 'j1', schedule: '2026-11-06T14:00:00+00:00', client_name: 'Wren Whitcombe' },
         ],
+        paid_amount: 0,
       },
     ])
   })
