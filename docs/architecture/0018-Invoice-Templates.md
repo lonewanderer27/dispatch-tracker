@@ -1,8 +1,8 @@
 # 0018 Invoice templates
 
-- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function), T3C-B82/F83 (company icons and missing-logo check), and T3C-B85/S86/F87 (billed-to templates and redesigned defaults)
+- Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function), T3C-B82/F83 (company icons and missing-logo check), T3C-B85/S86/F87 (billed-to templates and redesigned defaults), and T3C-B101/B102/S103/B104/S105/S106/F107/F108/F109 (base invoice fields, billing name, and Maids in Pink template)
 - Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`, `.claude/plans/T3C-B82-F83-Company-Icon.md`, `.claude/plans/T3C-B85-S86-F87-Billed-To-Templates.md`
-- Date: 2026-12-04, updated 2026-12-18
+- Date: 2026-12-04, updated 2026-12-22
 - Status: accepted
 
 ## Decision
@@ -80,4 +80,4 @@ Locally, `supabase/config.jsonc` seeds `invoice-assets` from `supabase/seeds/inv
 - The HTML is trusted Admin input. Whatever renders it must sandbox it, and never with `allow-scripts`: the app shows it in an `iframe` with `sandbox="allow-modals"`, and prints it from a hidden `iframe` with `sandbox="allow-modals allow-same-origin"` (T3C-F75). Without `allow-same-origin` the browser refuses the app's `contentWindow.print()` call (SecurityError); without `allow-scripts` nothing in the page runs, so the two flags together cannot reach the app.
 - There is no editor or upload screen yet; Admins change `template` with SQL or the dashboard and load assets with the dashboard or Storage API.
 - Editing `template` changes how every invoice that uses it renders. Locking (when an invoice is sent) stops that for sent invoices; add a new version instead.
-- The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four general styles (`tidy-team-<variant>.html`, with `classic` matching `TTC - Invoice.pdf`) and its Maids in Pink billed-to template (`tidy-team-to-maids-in-pink.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when any copy in seed 21 or seed 24 differs from its file (T3C-F79, T3C-F83, T3C-S86).
+- The local pages are `supabase/seeds/invoice_templates/*.html`. The other companies' pages are copied into `21_invoice_templates.sql`; The Tidy Team's four general styles (`tidy-team-<variant>.html`, with `classic` matching `TTC - Invoice.pdf`) and its Maids in Pink billed-to template (`tidy-team-to-maids-in-pink.html`) are copied into `24_invoice_template_styles.sql`, and the Deno test `supabase/functions/render-invoice/templates.test.ts` fails when any copy in seed 21 or seed 24 differs from its file (T3C-F79, T3C-F83, T3C-S86). Locally `24_invoice_template_styles.sql` runs before `23_invoices.sql`, so the seeded invoice billed to Maids in Pink uses its billed-to template.

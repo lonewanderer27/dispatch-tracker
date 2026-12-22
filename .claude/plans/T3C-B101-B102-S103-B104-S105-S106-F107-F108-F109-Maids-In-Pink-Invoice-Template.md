@@ -4,14 +4,14 @@
 
 ## Why
 
-The base invoice model (`invoices`, `invoice_lines`, `price_invoice_lines`, `save_invoice`, `render-invoice`, `InvoiceForm`, and `InvoiceShow`) currently only stores a single `description`, `quantity`, and `unit_price` per line, with no per-line service date, customer name, or service address, no stored total manpower hours, and no optional tip. Additionally, `company_billing_details` has no optional `name` field for a company's legal/billing name (e.g. `The Tidy Team Cleaning Inc.`).
+The base invoice model (`invoices`, `invoice_lines`, `price_invoice_lines`, `save_invoice`, `render-invoice`, `InvoiceForm`, and `InvoiceShow`) currently only stores a single `description`, `quantity`, and `unit_price` per line, with no per-line service date, customer name, or service address, no stored total manpower hours, and no optional tip. Additionally, `company_billing_details` has no optional `name` field for a company's legal/billing name (e.g. `Dally Summers`).
 
 By adding first-class support for these fields across the **base invoice** and **company billing details**:
 
 - every invoice can capture per-line `service_date`, `customer_name`, and `service_address`, invoice-level `total_hours` (sum of line hours/quantities), and an optional non-taxable `tip` (`Subtotal + GST + Tip = Total`);
-- `company_billing_details` supports an optional `name` field (editable on Company Create/Edit and seeded for The Tidy Team as `The Tidy Team Cleaning Inc.`);
-- the general Tidy Team invoice templates (`classic`, `modern`, `two-tone`, `bold-header`) display `company_billing_details.name` (falling back to `companies.name` when unset) and support the optional `Tip` row (hidden when `$0`);
-- the Maids in Pink partner template (`tidy-team-to-maids-in-pink.html`) keeps `companies.name` (`The Tidy Team`) rather than `company_billing_details.name`, and uses the new base invoice fields to show `Date / Customer` (date on line 1, client name on line 2), `Service Address`, `Hours` (removing `Description` and `Qty`), `Invoice date` and `Due date` on the left (`Billed To`) side, `Total Manpower Hours`, optional `Tip`, and default Payment Terms `"Payment is due upon receipt. Please reference invoice <Invoice ID> with payment."` (`"Assigned on save"` on unsaved drafts).
+- `company_billing_details` supports an optional `name` field (editable on Company Create/Edit and seeded for The Tidy Team as `Dally Summers`);
+- the general Tidy Team invoice templates (`classic`, `modern`, `two-tone`, `bold-header`) show `companies.name` bold as the issuer heading with the optional `company_billing_details.name` below it in regular text (empty and hidden when unset, no fallback) and support the optional `Tip` row (hidden when `$0`);
+- the Maids in Pink partner template (`tidy-team-to-maids-in-pink.html`) keeps `companies.name` (`The Tidy Team`) rather than `company_billing_details.name`, and uses the new base invoice fields to show `Date / Customer` (date on line 1, client name on line 2), `Service Address`, `Hours` (removing `Description` and `Qty`), `Invoice date` and `Due date` on the left (`Billed To`) side, `Total Manpower Hours`, optional `Tip`, and default Payment Terms `"Payment is due upon receipt. Please reference invoice <Invoice ID> with payment."` (`"Assigned on save"` on unsaved drafts). The seeded Sent invoice billed to Maids in Pink uses that billed-to template.
 
 ## Facts (verified 2026-12-22)
 
@@ -23,14 +23,14 @@ By adding first-class support for these fields across the **base invoice** and *
    - `price_invoice_lines(p_lines jsonb, p_company_id uuid)` returns `{ gst_percent, subtotal, gst_amount, total, lines }` (lines 324–371).
 4. `supabase/migrations/0079_invoice_cleaning_jobs.sql:109-235` defines `save_invoice(p_invoice_id, p_expected_updated_at, p_issued_by_company_id, p_client_id, p_bill_to_company_id, p_invoice_template_id, p_invoice_date, p_due_date, p_notes, p_lines, p_terms_and_conditions default null, p_cleaning_job_ids uuid[] default null, p_replace_draft_invoice_ids uuid[] default null)`.
 5. `supabase/migrations/0068_company_billing_details.sql` defines `company_billing_details` (`company_id, invoice_email, gst_percent, address_line_1, address_line_2, city, province_state, postal_code, country_code`). `0071_save_company_billing_details.sql` defines `save_company_billing_details(p_company_id, p_invoice_email, p_gst_percent, p_address_line_1, p_address_line_2, p_city, p_province_state, p_postal_code, p_country_code)`. `0083_company_subcontractors.sql:248-346` defines the latest `save_company(...)` (17 arguments).
-6. `supabase/seeds/22_company_billing_details.sql:12-31` seeds `company_billing_details` for The Tidy Team (`b0000000-...-0001`), Maids in Pink (`...0003`), and Diamond MIP (`...0004`); `supabase/seeds/23_invoices.sql:12-45` inserts 4 demo invoices (`f1000000-...-0001` through `0004`) and their lines.
-7. `supabase/seeds/invoice_templates/tidy-team-to-maids-in-pink.html` (465 lines) is copied into `supabase/seeds/24_invoice_template_styles.sql` alongside `tidy-team-classic.html`, `tidy-team-modern.html`, `tidy-team-two-tone.html`, and `tidy-team-bold-header.html`.
+6. `supabase/seeds/22_company_billing_details.sql` seeds `company_billing_details` for The Tidy Team (`b0000000-...-0001`, billing `name` `Dally Summers`), Maids in Pink (`...0003`), and Diamond MIP (`...0004`); `supabase/seeds/23_invoices.sql` inserts 4 demo invoices (`f1000000-...-0001` through `0004`) and their lines, linking each invoice to the classic template whose `company_billed_to_id` matches its bill-to company (invoice 02, billed to Maids in Pink, uses template `21000000-...-0005`). `supabase/config.jsonc` orders `24_invoice_template_styles.sql` before `23_invoices.sql` so that billed-to row exists first.
+7. `supabase/seeds/invoice_templates/tidy-team-to-maids-in-pink.html` (465 lines) is copied into `supabase/seeds/24_invoice_template_styles.sql` alongside `tidy-team-classic.html`, `tidy-team-modern.html`, `tidy-team-two-tone.html`, and `tidy-team-bold-header.html`; the four general templates show `{{company_name}}` bold and the optional `{{company_billing_name}}` below in regular text, while the Maids in Pink template uses `{{company_name}}` only.
 8. `supabase/functions/render-invoice/view.ts` (146 lines) defines `RenderLine`, `RenderInput`, `buildView`.
 9. `supabase/functions/render-invoice/index.ts` (375 lines) defines `billingDetails` (lines 65–85), `loadSaved` (lines 162–216), and `loadDraft` (lines 257–331).
-10. `supabase/functions/render-invoice/templates.test.ts:82-84` defines `rowCount(html)` matching `/<td class="desc">/g`, and lines 268–317 test `tidy-team-to-maids-in-pink.html`. Lines 235–266 assert `24_invoice_template_styles.sql` matches the five `supabase/seeds/invoice_templates/tidy-team-*.html` files byte for byte.
+10. `supabase/functions/render-invoice/templates.test.ts` defines `rowCount(html)` counting `<tr>` rows inside `<tbody>`, tests `tidy-team-to-maids-in-pink.html` for the MIP columns, tip, total hours and fallback, checks `24_invoice_template_styles.sql` matches the five `supabase/seeds/invoice_templates/tidy-team-*.html` files byte for byte, and checks each general variant shows `{{company_name}}` bold above the optional `{{company_billing_name}}` (hidden when unset).
 11. `supabase/tests/database/invoices.test.sql` has `select plan(89);` (line 5) and checks `price_invoice_lines(...) - 'lines'` against `'{"gst_percent": 5.00, "subtotal": 250.50, "gst_amount": 12.53, "total": 263.03}'::jsonb` (lines 139–143).
-12. `supabase/tests/database/invoice_templates_seed.test.sql` has `select plan(19);` (line 5), checks `5::bigint` Tidy Team templates for `{{description}}%{{quantity}}%{{unit_price}}%{{amount}}` (lines 78–84), and checks the Maids in Pink billed-to template (lines 106–116).
-13. `supabase/tests/database/company_billing_details.test.sql` has `select plan(23);`; `company_billing_details_seed.test.sql` has `select plan(8);`; `save_company.test.sql` has `select plan(23);`.
+12. `supabase/tests/database/invoice_templates_seed.test.sql` has `select plan(19);`, checks the 4 general Tidy Team templates for `{{company_name}}`, `{{company_billing_name}}`, and line-table placeholders, and checks the Maids in Pink billed-to template omits `{{company_billing_name}}` and uses the MIP columns, tip, and total hours.
+13. `supabase/tests/database/company_billing_details.test.sql` has `select plan(23);`; `company_billing_details_seed.test.sql` has `select plan(9);` (seeded billing name `Dally Summers`); `invoices_seed.test.sql` has `select plan(9);` (seeded invoice 02 uses the Maids in Pink billed-to template); `save_company.test.sql` has `select plan(23);`.
 14. `src/features/companies/utils/billingForm.ts` (37 lines), `src/features/companies/components/BillingDetailsFields.tsx` (90 lines), and `src/features/companies/api/saveCompany.ts` (51 lines) manage company billing fields.
 15. `src/shared/time-zone/timeZone.ts` (29 lines) exports `DEFAULT_TIME_ZONE`, `deviceTimeZone`, `listTimeZones`, `formatSchedule`.
 16. `src/shared/invoice-prefill/invoicePrefill.ts` (256 lines) exports `InvoicePrefillLine`, `InvoiceJobPrefillSource`, `buildInvoicePrefillParams`, `parseInvoicePrefill`, `buildCreateInvoiceUrlFromJobs`, `buildCreateInvoiceUrlForClient`.
@@ -38,7 +38,7 @@ By adding first-class support for these fields across the **base invoice** and *
 18. `src/features/invoices/utils/invoiceForm.ts` (144 lines), `src/features/invoices/utils/invoicePrefill.ts` (33 lines), `src/features/invoices/utils/invoiceToFormValues.ts` (26 lines).
 19. `src/features/invoices/components/InvoiceForm.tsx` (783 lines) renders the invoice form (`Form.List name="lines"`, `Notes`, `Terms and conditions`, `syncItemsFromJobs`).
 20. `src/features/invoices/pages/InvoiceShow.tsx` (215 lines) displays invoice metadata and the rendered iframe.
-21. `e2e/invoices.spec.ts` (86 lines) tests previewing Client vs Maids in Pink templates, saving a Maids in Pink draft, viewing `InvoiceShow`, and voiding it.
+21. `e2e/invoices.spec.ts` tests previewing Client vs Maids in Pink templates (bold `The Tidy Team` above `Dally Summers` on general templates, no billing name on Maids in Pink), saving a Maids in Pink draft, viewing `InvoiceShow` with the Maids in Pink template, and voiding it.
 
 ## Decisions already made (do not reopen)
 
@@ -48,7 +48,8 @@ By adding first-class support for these fields across the **base invoice** and *
 - **Total manpower hours:** Computed in `price_invoice_lines` as the sum of `Hours` (`quantity`) across all invoice lines and stored on `invoices.total_hours`. Exposed as `{{total_hours}}` in `buildView`, displayed as `Total Manpower Hours` in `tidy-team-to-maids-in-pink.html`, and shown on `InvoiceShow`.
 - **Maids in Pink template (`tidy-team-to-maids-in-pink.html`):** Line-item columns are `Date / Customer | Service Address | Hours | Rate | Amount` (`Hours × Rate = Amount`), replacing `Description` and `Qty`. Inside `Date / Customer`, `service_date` is rendered on line 1 and `customer_name` on line 2; when both are empty, `{{description}}` is shown as a fallback so legacy or description-only lines still render cleanly. Invoice date and due date (`<div class="meta">`) sit on the left (`Billed To :`) side under the billed party's details.
 - **Default Terms & Conditions on Maids in Pink:** Keep `terms_and_conditions` blank in `InvoiceForm` when the Maids in Pink billed-to template is selected; `tidy-team-to-maids-in-pink.html`'s `{{^terms_and_conditions}}` fallback renders `"Payment is due upon receipt. Please reference invoice <Invoice ID> with payment."`, showing `"Assigned on save"` in place of `<Invoice ID>` on unsaved drafts.
-- **Company billing name (`company_billing_details.name`):** Add optional `name text` (non-blank when set) to `company_billing_details`, editable as `Billing name` in `BillingDetailsFields` (`CompanyCreate` / `CompanyEdit`) and saved via `save_company` / `save_company_billing_details`. Seed The Tidy Team (`b0000000-...-0001`) with `'The Tidy Team Cleaning Inc.'` (`Maids in Pink` and `Diamond MIP` stay `null`). Expose `{{company_billing_name}}` in `render-invoice` as `input.issuer.billingName?.trim() || input.issuer.name`. Use `{{company_billing_name}}` for the issuer heading in the four general Tidy Team templates (`tidy-team-classic.html`, `tidy-team-modern.html`, `tidy-team-two-tone.html`, `tidy-team-bold-header.html`, while keeping `{{company_name}}` in footers), and keep `{{company_name}}` in `tidy-team-to-maids-in-pink.html` so it does not display `company_billing_details.name`.
+- **Company billing name (`company_billing_details.name`):** Add optional `name text` (non-blank when set) to `company_billing_details`, editable as `Billing name` in `BillingDetailsFields` (`CompanyCreate` / `CompanyEdit`) and saved via `save_company` / `save_company_billing_details`. Seed The Tidy Team (`b0000000-...-0001`) with `'Dally Summers'` (`Maids in Pink` and `Diamond MIP` stay `null`). Expose `{{company_billing_name}}` in `render-invoice` as `input.issuer.billingName?.trim() || ''` (no fallback to `companies.name`; empty when unset). In the four general Tidy Team templates (`tidy-team-classic.html`, `tidy-team-modern.html`, `tidy-team-two-tone.html`, `tidy-team-bold-header.html`) show `{{company_name}}` bold as the issuer heading (class `sender`) and, below it in regular text as a From detail, `{{#company_billing_name}}<p>{{company_billing_name}}</p>{{/company_billing_name}}` (hidden when unset); `tidy-team-modern.html` also uses `{{company_name}}` in its From `.name`. Keep `{{company_name}}` only in `tidy-team-to-maids-in-pink.html` so it does not display `company_billing_details.name`.
+- **Seeded invoice uses the Maids in Pink billed-to template:** Order `supabase/seeds/24_invoice_template_styles.sql` before `supabase/seeds/23_invoices.sql` in `supabase/config.jsonc`, and match each seeded invoice to the classic template whose `company_billed_to_id` matches its bill-to company (`is not distinct from`), so invoice 02 (billed to Maids in Pink) uses template `21000000-...-0005` rather than the general classic template.
 - **Job prefill:** Prefilling from Done cleaning jobs (`CleaningJobList`, `CleaningJobShow`, `ClientList` / `fetchDoneJobsForClient`, and `fetchInvoiceJobOptions` / `syncItemsFromJobs`) fills `serviceDate` (in the user's preferred time zone), `customerName`, `serviceAddress`, and `description`, while keeping `quantity: 1` and `unit_price: job.rate` because `cleaning_jobs.rate` is the total job rate rather than an hourly rate.
 
 ### Open questions (do not block)
@@ -572,7 +573,7 @@ grant execute on function public.save_company(
 ) to authenticated;
 ```
 
-#### Step 2. Update `supabase/seeds/22_company_billing_details.sql` and `supabase/seeds/23_invoices.sql`
+#### Step 2. Update `supabase/seeds/22_company_billing_details.sql`, `supabase/seeds/23_invoices.sql`, and seed order
 
 1. Edit `supabase/seeds/22_company_billing_details.sql`:
 - Find (lines 12–31):
@@ -603,7 +604,7 @@ insert into public.company_billing_details (
   company_id, name, invoice_email, gst_percent,
   address_line_1, address_line_2, city, province_state, postal_code, country_code
 ) values
-  ('b0000000-0000-0000-0000-000000000001', 'The Tidy Team Cleaning Inc.', 'accounts@tidyteam.example', 10,
+  ('b0000000-0000-0000-0000-000000000001', 'Dally Summers', 'accounts@tidyteam.example', 10,
    '100 Sample Avenue NW', 'Suite 200', 'Edmonton', 'AB', 'T5J 0A1', 'CA'),
   ('b0000000-0000-0000-0000-000000000003', null, 'accounts@maidsinpink.example', 10,
    null, null, null, null, null, null),
@@ -660,7 +661,14 @@ from (values
   ('f1000000-0000-0000-0000-000000000004', 'TT-20261020-01', '2026-10-20', null, null,
    'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00, 1.00)
 ) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount, total_hours)
+join public.invoice_templates t
+  on t.company_id = 'b0000000-0000-0000-0000-000000000001'
+ and t.company_billed_to_id is not distinct from v.bill_to_company_id::uuid
+ and t.variant = 'classic' and t.version = 1 and not t.draft
+on conflict (id) do nothing;
 ```
+
+3. Update `seed.sql_paths` in `supabase/config.jsonc` so `./seeds/24_invoice_template_styles.sql` runs before `./seeds/23_invoices.sql`, and update the `23_invoices.sql` header to require `24_invoice_template_styles.sql` and note that each invoice uses its billed-to company's classic template when one exists.
 
 #### Step 3. Reset local DB and regenerate `src/types/database.types.ts`
 
@@ -807,7 +815,7 @@ select plan(7);
 ```
 Replace with:
 ```sql
-select plan(8);
+select plan(9);
 ```
 - Find (lines 31–36):
 ```sql
@@ -832,6 +840,15 @@ select is(
      and i.total_hours <> (select coalesce(sum(l.quantity), 0) from public.invoice_lines l where l.invoice_id = i.id)),
   0::bigint,
   'every seeded total_hours is the sum of its line quantities'
+);
+
+select is(
+  (select t.company_billed_to_id::text
+     from public.invoices i
+     join public.invoice_templates t on t.id = i.invoice_template_id
+    where i.id = 'f1000000-0000-0000-0000-000000000002'),
+  'b0000000-0000-0000-0000-000000000003',
+  'the invoice billed to Maids in Pink uses the Maids in Pink billed-to template'
 );
 ```
 
@@ -893,7 +910,7 @@ rollback;
 ```sql
 select is(
   (select b.name from public.company_billing_details b join public.companies c on c.id = b.company_id where c.name = 'The Tidy Team'),
-  'The Tidy Team Cleaning Inc.',
+  'Dally Summers',
   'The Tidy Team has its billing name seeded'
 );
 
@@ -1106,7 +1123,7 @@ export function buildView(input: RenderInput): Record<string, unknown> {
 
   return {
     company_name: input.issuer.name,
-    company_billing_name: input.issuer.billingName?.trim() || input.issuer.name,
+    company_billing_name: input.issuer.billingName?.trim() || '',
     company_address: formatAddress(input.issuer.address),
     invoice_number: input.invoiceNumber ?? '',
     // For <title>: a draft with no number names its PDF "Invoice #" (no "Assigned on save").
@@ -1940,7 +1957,10 @@ Replace with:
 - Replace with:
 ```html
           {{/has_logo}}
-          <p class="sender">{{company_billing_name}}</p>
+          <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
 ```
 - Find (lines 447–453):
@@ -1988,7 +2008,7 @@ Replace with:
 - Replace with:
 ```html
             {{/has_logo}}
-            <p class="sender">{{company_billing_name}}</p>
+            <p class="sender">{{company_name}}</p>
           </div>
           <h1>Invoice</h1>
         </div>
@@ -1998,7 +2018,10 @@ Replace with:
       <section class="parties">
         <div class="party">
           <p class="label">From</p>
-          <p class="name">{{company_billing_name}}</p>
+          <p class="name">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
 ```
 - Find (lines 465–471):
@@ -2036,7 +2059,10 @@ Replace with:
 - Replace with:
 ```html
           {{/has_logo}}
-          <p class="sender">{{company_billing_name}}</p>
+          <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
 ```
 - Find (lines 454–460):
@@ -2074,7 +2100,10 @@ Replace with:
 - Replace with:
 ```html
           {{/has_logo}}
-          <p class="sender">{{company_billing_name}}</p>
+          <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_contact_no}}
 ```
 - Find (lines 487–493):
@@ -2126,7 +2155,8 @@ header = """-- Local development seed: invoice template styles. NEVER run agains
 -- each version 1, approved (draft = false) and not locked. Each page is a verbatim copy of
 -- supabase/seeds/invoice_templates/*.html, which is the file to edit; the Deno test
 -- supabase/functions/render-invoice/templates.test.ts fails when a copy here differs from its file.
--- Runs after 21_invoice_templates.sql and 23_invoices.sql. A locked row is left as it is.
+-- Runs after 21_invoice_templates.sql and before 23_invoices.sql, so the seeded invoice billed to
+-- Maids in Pink can use its billed-to template. A locked row is left as it is.
 -- Fixed ids keep open browser tabs and seeded invoices valid across `supabase db reset`.
 -- Safe to run more than once.
 insert into public.invoice_templates as t (id, company_id, company_billed_to_id, variant, version, draft, template)
@@ -2169,10 +2199,11 @@ select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
      and company_billed_to_id is null
      and template like '%<title>{{invoice_title}}</title>%'
+     and template like '%{{company_name}}%'
      and template like '%{{company_billing_name}}%'
      and template like '%{{#lines}}%{{description}}%{{quantity}}%{{unit_price}}%{{amount}}%{{/lines}}%'),
   4::bigint,
-  'every general Tidy Team template is titled by the invoice number (or "Invoice #"), uses {{company_billing_name}}, and has a table of its lines'
+  'every general Tidy Team template is titled by the invoice number (or "Invoice #"), uses {{company_name}} and {{company_billing_name}}, and has a table of its lines'
 );
 ```
 
@@ -2235,7 +2266,7 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
 Deno.test('buildView formats the values and shows sections only when set', () => {
   const view = buildView(input())
   assertEquals(view.invoice_number, 'TT-20261201-01')
-  assertEquals(view.company_billing_name, 'The Tidy Team')
+  assertEquals(view.company_billing_name, '')
   assertEquals(view.total_due, '$263.03')
   assertEquals(view.gst_percent, '5')
   assertEquals(view.tip, false)
@@ -2248,7 +2279,9 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals((view.lines as unknown[]).length, 2)
 })
 
-Deno.test('buildView prefers issuer billingName for company_billing_name when set', () => {
+Deno.test('buildView sets company_billing_name only when issuer billingName is set', () => {
+  const without = buildView(input())
+  assertEquals(without.company_billing_name, '')
   const view = buildView(
     input({ issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' } }),
   )
@@ -2574,16 +2607,27 @@ for (const variant of VARIANTS) {
   Replace with:
 ```ts
 for (const variant of VARIANTS) {
-  Deno.test(`${variant}: displays issuer billingName when set`, async () => {
-    const page = await readPage(variant)
-    const shown = text(
-      renderInvoice(
+  Deno.test(
+    `${variant}: shows company name bold above the issuer billingName when set`,
+    async () => {
+      const page = await readPage(variant)
+      const html = renderInvoice(
         page,
         input({ issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' } }),
-      ),
-    )
-    assertStringIncludes(shown, 'The Tidy Team Cleaning Inc.')
-  })
+      )
+      assertStringIncludes(html, '<p class="sender">The Tidy Team</p>')
+      assertStringIncludes(html, '<p>The Tidy Team Cleaning Inc.</p>')
+      const shown = text(html)
+      assert(
+        shown.indexOf('The Tidy Team') < shown.indexOf('The Tidy Team Cleaning Inc.'),
+        'the billing name is shown above the company name',
+      )
+      assert(
+        !text(renderInvoice(page, input())).includes('The Tidy Team Cleaning Inc.'),
+        'the billing name line is hidden when unset',
+      )
+    },
+  )
 
   Deno.test(`${variant}: shows tip only when greater than zero`, async () => {
     const page = await readPage(variant)
@@ -5849,7 +5893,8 @@ Edit `e2e/invoices.spec.ts` to verify the updated Maids in Pink columns, `Total 
 - Replace with:
 ```ts
   const preview = page.frameLocator('iframe[title="Invoice preview"]')
-  await expect(preview.locator('body')).toContainText('The Tidy Team Cleaning Inc.')
+  await expect(preview.getByText('The Tidy Team', { exact: true })).toBeVisible()
+  await expect(preview.locator('body')).toContainText('Dally Summers')
   await expect(preview.locator('body')).toContainText('Sam Newbie')
   await expect(preview.locator('body')).toContainText('Item Description')
   await expect(preview.locator('body')).toContainText('Business No.: 750172363')
@@ -5863,7 +5908,7 @@ Edit `e2e/invoices.spec.ts` to verify the updated Maids in Pink columns, `Total 
   await expect(page.getByLabel('Terms and conditions')).toHaveValue('')
 
   await expect(preview.locator('body')).toContainText('The Tidy Team')
-  await expect(preview.locator('body')).not.toContainText('The Tidy Team Cleaning Inc.')
+  await expect(preview.locator('body')).not.toContainText('Dally Summers')
   await expect(preview.locator('body')).toContainText('Maids in Pink')
   await expect(preview.locator('body')).toContainText('Date / Customer')
   await expect(preview.locator('body')).toContainText('Service Address')
@@ -5906,14 +5951,16 @@ Edit `e2e/invoices.spec.ts` to verify the updated Maids in Pink columns, `Total 
   const savedFrame = page.frameLocator('iframe[title="Invoice"]')
   await expect(savedFrame.locator('body')).toContainText('Wren Whitcombe')
   await expect(savedFrame.locator('body')).toContainText('42 Oak Ave, Edmonton, AB')
+  await expect(savedFrame.locator('body')).toContainText('Date / Customer')
+  await expect(savedFrame.locator('body')).toContainText('Total Manpower Hours')
   await expect(savedFrame.locator('body')).toContainText('Payment Terms')
   await expect(savedFrame.locator('body')).toContainText('Please reference invoice TT-')
   await expect(savedFrame.locator('body')).toContainText('Thank you for your business!')
 ```
 
-#### Step 19. Update architecture docs (`0018-Invoice-Templates.md`, `0020-Company-Billing-Details.md`, `0022-Invoices.md`)
+#### Step 19. Update architecture docs (`0006-Local-Seed-Data.md`, `0018-Invoice-Templates.md`, `0020-Company-Billing-Details.md`, `0022-Invoices.md`) and `AGENTS.md`
 
-1. Edit `docs/architecture/0018-Invoice-Templates.md`:
+1. Edit `docs/architecture/0018-Invoice-Templates.md` (also update the ticket/date metadata to include this work and updated 2026-12-22, and note in Consequences that locally `24_invoice_template_styles.sql` runs before `23_invoices.sql` so the seeded invoice billed to Maids in Pink uses its billed-to template):
 - Find (lines 31–59):
 ```markdown
 | Placeholder                                                          | Meaning                                                                                                               |
@@ -5945,7 +5992,7 @@ Edit `e2e/invoices.spec.ts` to verify the updated Maids in Pink columns, `Total 
 | Placeholder                                                                             | Meaning                                                                                                                                                                            |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `{{company_name}}`                                                                      | the issuing company's name (`companies.name`)                                                                                                                                      |
-| `{{company_billing_name}}`                                                              | `company_billing_details.name` when set, falling back to `companies.name` (used on general Tidy Team templates; partner templates like Maids in Pink use `{{company_name}}`)       |
+| `{{company_billing_name}}`                                           | `company_billing_details.name` (shown below the bold `{{company_name}}` in the From details of general Tidy Team templates; empty when unset, so it is hidden; partner templates like Maids in Pink use `{{company_name}}` only) |
 | `{{company_address}}`                                                                   | its billing address on one line (`company_billing_details`)                                                                                                                        |
 | `{{invoice_number}}`                                                                    | for example `TT-20261201-01`: company prefix, date, then an incrementing number; empty for a draft                                                                                 |
 | `{{invoice_number_or_pending}}`                                                         | the invoice number, or `Assigned on save` for a draft with no number yet                                                                                                           |
@@ -5977,6 +6024,8 @@ The Tidy Team pages also print a Terms and Conditions block (`{{#terms_and_condi
 - Replace with:
 ```markdown
 The Tidy Team pages also print a Terms and Conditions block (`{{#terms_and_conditions}}`, class `terms_and_conditions`). An invoice's own terms replace the default sentence "Please make the payment by the due date.", which the form prefills on a new invoice (`DEFAULT_INVOICE_TERMS`). The Maids in Pink partner template keeps the form's default terms blank and falls back to `"Payment is due upon receipt. Please reference invoice {{invoice_number_or_pending}} with payment."` (`Assigned on save` on unsaved drafts). The block is hidden on a void invoice. It does not print the issuer's invoice email; that email still appears in the issuer details block, through `{{invoice_email}}`.
+
+On the four general Tidy Team templates the issuer block shows `{{company_name}}` bold (class `sender`) and, below it in regular text as one of the From details, the optional `{{company_billing_name}}` (wrapped in `{{#company_billing_name}}`, so it is hidden when unset). The Maids in Pink billed-to template uses `{{company_name}}` only.
 ```
 
 2. Edit `docs/architecture/0020-Company-Billing-Details.md`:
@@ -5990,7 +6039,7 @@ The Tidy Team pages also print a Terms and Conditions block (`{{#terms_and_condi
 ```markdown
 | Table and column                                                                                  | Meaning                                                                                     | Required |
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------- |
-| `company_billing_details.name`                                                                    | optional legal/billing name (e.g. `The Tidy Team Cleaning Inc.`, used for `{{company_billing_name}}`) | no       |
+| `company_billing_details.name`                                                                    | optional legal/billing name (e.g. `Dally Summers`, shown below the company name via `{{company_billing_name}}`) | no       |
 | `company_billing_details.invoice_email`                                                           | where payment is sent                                                                       | yes      |
 ```
 
@@ -6011,6 +6060,10 @@ An invoice is issued **by a company** (`issued_by_company_id`, The Tidy Team by 
 ```markdown
 - `invoices.data` (the old JSON answers) was dropped in migration `0089`.
 ```
+
+4. Edit `docs/architecture/0006-Local-Seed-Data.md`: item 9 records The Tidy Team's seeded billing name as `Dally Summers`; items 10–11 run `24_invoice_template_styles.sql` before `23_invoices.sql` and note the seeded Sent invoice billed to Maids in Pink uses its billed-to template.
+5. Edit `AGENTS.md`: the seed layout list puts `24_invoice_template_styles` before `23_invoices`.
+6. Edit `docs/architecture/0020-Company-Billing-Details.md`: its table row for `company_billing_details.name` now gives `Dally Summers` as the example and says it is shown below the company name via `{{company_billing_name}}`; metadata date is updated 2026-12-22.
 
 #### Step 20. Final verification gate
 
@@ -6060,3 +6113,12 @@ pnpm test:all
   8. `docs(plans): document base invoice fields and billing name`
      - Stage: `docs/architecture/0018-Invoice-Templates.md`, `docs/architecture/0020-Company-Billing-Details.md`, `docs/architecture/0022-Invoices.md`, `.claude/plans/T3C-B101-B102-S103-B104-S105-S106-F107-F108-F109-Maids-In-Pink-Invoice-Template.md`
      - Footer: `Refs: T3C-B101, T3C-B102, T3C-S103, T3C-B104, T3C-S105, T3C-S106, T3C-F107, T3C-F108, T3C-F109` + `Co-Authored-By`
+  9. `fix(functions): show company name above billing name`
+     - Stage: `docs/architecture/0018-Invoice-Templates.md`, `docs/architecture/0020-Company-Billing-Details.md`, `e2e/invoices.spec.ts`, `supabase/functions/render-invoice/templates.test.ts`, `supabase/functions/render-invoice/view.test.ts`, `supabase/functions/render-invoice/view.ts`, `supabase/seeds/24_invoice_template_styles.sql`, `supabase/seeds/invoice_templates/tidy-team-classic.html`, `supabase/seeds/invoice_templates/tidy-team-modern.html`, `supabase/seeds/invoice_templates/tidy-team-two-tone.html`, `supabase/seeds/invoice_templates/tidy-team-bold-header.html`, `supabase/tests/database/invoice_templates_seed.test.sql`
+     - Footer: `Refs: T3C-S103, T3C-B104, T3C-F107` + `Co-Authored-By`
+  10. `fix(db): use Maids in Pink template for seeded invoice`
+      - Stage: `AGENTS.md`, `docs/architecture/0006-Local-Seed-Data.md`, `e2e/invoices.spec.ts`, `supabase/config.jsonc`, `supabase/seeds/23_invoices.sql`, `supabase/seeds/24_invoice_template_styles.sql`, `supabase/tests/database/invoices_seed.test.sql`
+      - Footer: `Refs: T3C-B101, T3C-F107` + `Co-Authored-By`
+  11. `chore(db): rename Tidy Team billing name to Dally Summers`
+      - Stage: `docs/architecture/0020-Company-Billing-Details.md`, `e2e/invoices.spec.ts`, `supabase/seeds/22_company_billing_details.sql`, `supabase/tests/database/company_billing_details_seed.test.sql`
+      - Footer: `Refs: T3C-S103` + `Co-Authored-By`

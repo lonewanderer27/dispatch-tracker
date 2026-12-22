@@ -2,7 +2,7 @@
 
 - Ticket: T3C-B63
 - Plan: `.claude/plans/T3C-B63-Company-Billing-Details.md`
-- Date: 2026-12-07
+- Date: 2026-12-07, updated 2026-12-22
 - Status: accepted
 
 ## Decision
