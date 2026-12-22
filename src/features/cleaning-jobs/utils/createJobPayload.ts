@@ -22,6 +22,9 @@ export type CreateCleaningJobPayload = {
   notes: string | null
   pets: string | null
   cleaner_ids: string[]
+  recurring_type_id?: string | null
+  effective_from?: string | null
+  effective_to?: string | null
   client: { id: string } | { name: string }
   contact:
     | { id: string }
@@ -88,6 +91,13 @@ export function buildCreateJobPayload(
     notes: blankToNull(values.notes),
     pets: blankToNull(values.pets),
     cleaner_ids: values.cleaner_ids ?? [],
+    ...(values.recurring_type_id
+      ? {
+          recurring_type_id: values.recurring_type_id,
+          effective_from: values.effective_from ? values.effective_from.format('YYYY-MM-DD') : null,
+          effective_to: values.effective_to ? values.effective_to.format('YYYY-MM-DD') : null,
+        }
+      : {}),
   }
 
   if (values.new_client === undefined) {

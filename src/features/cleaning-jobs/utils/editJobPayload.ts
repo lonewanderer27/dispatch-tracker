@@ -14,6 +14,9 @@ export type UpdateCleaningJobPayload = {
   cleaner_ids: string[]
   contact_id: string
   property_id: string
+  recurring_type_id?: string | null
+  effective_from?: string | null
+  effective_to?: string | null
 }
 
 function need<T>(value: T | undefined, label: string): T {
@@ -42,5 +45,12 @@ export function buildUpdateJobPayload(
     cleaner_ids: values.cleaner_ids ?? [],
     contact_id: need(values.contact_id, 'contact'),
     property_id: need(values.property_id, 'property'),
+    ...(values.recurring_type_id
+      ? {
+          recurring_type_id: values.recurring_type_id,
+          effective_from: values.effective_from ? values.effective_from.format('YYYY-MM-DD') : null,
+          effective_to: values.effective_to ? values.effective_to.format('YYYY-MM-DD') : null,
+        }
+      : {}),
   }
 }

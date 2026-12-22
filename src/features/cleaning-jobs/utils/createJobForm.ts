@@ -49,6 +49,9 @@ export interface CleaningJobFormValues {
   pets?: string
   /** Optional. The ids of the cleaners assigned to the job. */
   cleaner_ids?: string[]
+  recurring_type_id?: string | null
+  effective_from?: Dayjs | null
+  effective_to?: Dayjs | null
 }
 
 /** The most hours one job can be estimated at (the form and the database both enforce it). */
@@ -139,6 +142,9 @@ export function dependentFieldsToClear(
       new_contact: undefined,
       new_property: undefined,
     }
+  }
+  if ('recurring_type_id' in changed && !changed.recurring_type_id) {
+    return { effective_from: undefined, effective_to: undefined }
   }
   return {}
 }

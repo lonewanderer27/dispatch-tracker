@@ -11,4 +11,5 @@ export const SHOW_JOB_SELECT = [
   'cleaning_statuses(name, color_motif)',
   'cleaning_job_cleaning_types(cleaning_type_id, cleaning_types(name, color_motif))',
   'cleaning_job_assignments(cleaner_id, cleaners(id, first_name, middle_name, last_name))',
+  'recurring_cleaning_jobs!recurring_cleaning_jobs_cleaning_job_id_fkey(id, recurring_type_id, effective_period, next_cleaning_job_id, recurring_types(id, code, name, color_motif))',
 ].join(', ')

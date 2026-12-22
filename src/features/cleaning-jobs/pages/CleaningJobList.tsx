@@ -75,6 +75,8 @@ import {
 import { formatCad } from '@/shared/invoice-check/invoiceFormat'
 import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
 import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
+import { ScheduleNextJobModal } from '@/shared/recurring-job/ScheduleNextJobModal'
+import { usePostDoneChecks } from '@/shared/recurring-job/usePostDoneChecks'
 import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
 import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { supabase } from '@/shared/supabase'
@@ -115,6 +117,7 @@ function isSortKey(key: unknown): key is CleaningJobSortKey {
 export function CleaningJobList() {
   const { timeZone, isLoaded } = usePreferredTimeZone()
   const invoiceCheck = useInvoiceCreationCheck()
+  const { runPostDoneChecks, modalProps: postDoneModalProps } = usePostDoneChecks(timeZone)
   const jobPrefillOptions = useJobInvoicePrefillOptions()
   // The filters, sort and page live in the URL (T3C-F38), so refresh, Back and shared links work.
   const [query, setQuery] = useCleaningJobUrlQuery()
@@ -469,6 +472,9 @@ export function CleaningJobList() {
                 statusName={record.status_name}
                 statusColor={record.status_color}
                 statuses={statuses}
+                onMarkedDone={(doneJobId) => {
+                  void runPostDoneChecks(doneJobId)
+                }}
               />
             ) : (
               <ColorMotifTag motif={record.status_color}>{record.status_name}</ColorMotifTag>
@@ -766,6 +772,7 @@ export function CleaningJobList() {
     preferredPairs,
     query.sortBy,
     query.sortDir,
+    runPostDoneChecks,
     statuses,
     timeZone,
     worksForCompany,
@@ -892,6 +899,7 @@ export function CleaningJobList() {
         }}
       />
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />
+      <ScheduleNextJobModal {...postDoneModalProps} />
     </List>
   )
 }
