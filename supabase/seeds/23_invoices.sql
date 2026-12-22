@@ -62,14 +62,21 @@ where exists (
 )
 on conflict (invoice_id, cleaning_job_id) do nothing;
 
--- 3. Move them on: 02 and 03 are sent, 03 is paid, 04 is sent then voided. 01 stays a draft.
+-- 3. Move them on: 02 and 03 are sent, 03 records its full payment and becomes paid, 04 is sent then voided. 01 stays a draft.
 update public.invoices set invoice_status_id = '20000000-0000-0000-0000-000000000002'  -- Sent
  where id in ('f1000000-0000-0000-0000-000000000002', 'f1000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000004')
    and invoice_status_id = '20000000-0000-0000-0000-000000000001';  -- Draft
 
+insert into public.payments (id, invoice_id, amount, paid_on, payment_method, payment_reference)
+select 'f2000000-0000-0000-0000-000000000001'::uuid, i.id, i.total, '2026-11-10'::date, 'Bank transfer', 'EFT-0001'
+  from public.invoices i
+ where i.id = 'f1000000-0000-0000-0000-000000000003'
+   and i.invoice_status_id = '20000000-0000-0000-0000-000000000002'  -- Sent
+on conflict (id) do nothing;
+
 update public.invoices
    set invoice_status_id = '20000000-0000-0000-0000-000000000003',  -- Paid
-       paid_on = '2026-11-10', payment_method = 'Bank transfer', payment_reference = 'EFT-0001'
+       paid_on = '2026-11-10'
  where id = 'f1000000-0000-0000-0000-000000000003'
    and invoice_status_id = '20000000-0000-0000-0000-000000000002';  -- Sent
 
