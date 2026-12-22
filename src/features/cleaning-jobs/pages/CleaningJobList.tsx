@@ -564,6 +564,22 @@ export function CleaningJobList() {
           }}
         />
       ),
+      recurring_type: (
+        <Table.Column<CleaningJobListRow>
+          key="recurring_type"
+          title="Recurring"
+          {...headerCell('recurring_type')}
+          render={(_, record) =>
+            record.recurring_type_name ? (
+              <ColorMotifTag motif={record.recurring_type_color}>
+                {record.recurring_type_name}
+              </ColorMotifTag>
+            ) : (
+              '-'
+            )
+          }
+        />
+      ),
       pets: (
         <Table.Column<CleaningJobListRow>
           key="pets"
