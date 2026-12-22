@@ -8,7 +8,11 @@ import { CleaningJobShow } from '@/features/cleaning-jobs/pages/CleaningJobShow'
 import { DRAFT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 
 const useOneMock = vi.fn()
-const canMock = vi.hoisted(() => ({ canCreateInvoice: false, canCreateJob: false }))
+const canMock = vi.hoisted(() => ({
+  canCreateInvoice: false,
+  canCreateJob: false,
+  canEditJob: false,
+}))
 const fetchInvoicesForCleaningJobs = vi.fn()
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
@@ -34,11 +38,25 @@ vi.mock('@refinedev/antd', () => ({
 }))
 vi.mock('@refinedev/core', () => ({
   useOne: (...args: unknown[]) => useOneMock(...args) as unknown,
-  useCan: ({ resource }: { resource: string }) => ({
+  useCan: ({ resource, action }: { resource: string; action: string }) => ({
     data: {
-      can: resource === 'invoices' ? canMock.canCreateInvoice : canMock.canCreateJob,
+      can:
+        resource === 'invoices'
+          ? canMock.canCreateInvoice
+          : action === 'edit'
+            ? canMock.canEditJob
+            : canMock.canCreateJob,
     },
   }),
+}))
+vi.mock('@/features/cleaning-jobs/components/EditJobRecurringModal', () => ({
+  EditJobRecurringModal: ({ jobId, onClose }: { jobId: string; onClose: () => void }) => (
+    <div data-testid="edit-job-recurring-modal" data-job-id={jobId}>
+      <button type="button" onClick={onClose}>
+        Close recurring modal
+      </button>
+    </div>
+  ),
 }))
 vi.mock('@/shared/recurring-job/ScheduleNextCleaningJob', () => ({
   ScheduleNextCleaningJob: ({
@@ -140,6 +158,7 @@ function renderShow() {
 beforeEach(() => {
   canMock.canCreateInvoice = false
   canMock.canCreateJob = false
+  canMock.canEditJob = false
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useOneMock.mockReturnValue({
@@ -299,5 +318,22 @@ describe('CleaningJobShow', () => {
     renderShow()
     expect(screen.getByRole('button', { name: /Create invoice/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  })
+
+  it('lets an authorized user open the recurring settings modal on a Done one-time job', async () => {
+    canMock.canEditJob = true
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_statuses: { name: 'Done', color_motif: 'green' },
+      },
+      query: { isLoading: false },
+    })
+    renderShow()
+
+    await userEvent.click(screen.getByRole('button', { name: /Set recurring/ }))
+    expect(screen.getByTestId('edit-job-recurring-modal')).toHaveAttribute('data-job-id', JOB_ID)
+    await userEvent.click(screen.getByRole('button', { name: 'Close recurring modal' }))
+    expect(screen.queryByTestId('edit-job-recurring-modal')).not.toBeInTheDocument()
   })
 })

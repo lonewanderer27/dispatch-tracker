@@ -225,6 +225,82 @@ describe('buildCreateJobPayload: new client', () => {
   })
 })
 
+describe('buildCreateJobPayload: recurring fields', () => {
+  it('omits recurring fields when recurring_type_id is unset and includes them with bounds when set', () => {
+    const oneTime = buildCreateJobPayload(
+      { ...base, client_id: 'cl1', contact_id: 'k1', property_id: 'p1' },
+      'UTC',
+    )
+    expect(oneTime).not.toHaveProperty('recurring_type_id')
+
+    const bounded = buildCreateJobPayload(
+      {
+        ...base,
+        client_id: 'cl1',
+        contact_id: 'k1',
+        property_id: 'p1',
+        recurring_type_id: 'rt-weekly',
+        effective_from: dayjs('2026-01-01'),
+        effective_to: dayjs('2026-03-31'),
+      },
+      'UTC',
+    )
+    expect(bounded).toMatchObject({
+      recurring_type_id: 'rt-weekly',
+      effective_from: '2026-01-01',
+      effective_to: '2026-03-31',
+    })
+
+    const openEnded = buildCreateJobPayload(
+      {
+        ...base,
+        client_id: 'cl1',
+        contact_id: 'k1',
+        property_id: 'p1',
+        recurring_type_id: 'rt-weekly',
+        effective_from: dayjs('2026-01-01'),
+      },
+      'UTC',
+    )
+    expect(openEnded).toMatchObject({
+      recurring_type_id: 'rt-weekly',
+      effective_from: '2026-01-01',
+      effective_to: null,
+    })
+  })
+
+  it('throws on invalid effective dates or reversed bounds', () => {
+    expect(() =>
+      buildCreateJobPayload(
+        {
+          ...base,
+          client_id: 'cl1',
+          contact_id: 'k1',
+          property_id: 'p1',
+          recurring_type_id: 'rt-weekly',
+          effective_from: dayjs('invalid'),
+        },
+        'UTC',
+      ),
+    ).toThrow('Invalid effective start date')
+
+    expect(() =>
+      buildCreateJobPayload(
+        {
+          ...base,
+          client_id: 'cl1',
+          contact_id: 'k1',
+          property_id: 'p1',
+          recurring_type_id: 'rt-weekly',
+          effective_from: dayjs('2026-04-01'),
+          effective_to: dayjs('2026-03-31'),
+        },
+        'UTC',
+      ),
+    ).toThrow('Effective end date cannot be before start date')
+  })
+})
+
 describe('buildCreateJobPayload: incomplete form', () => {
   it('throws when a required value is missing', () => {
     expect(() => buildCreateJobPayload({ ...base, client_id: 'cl1' }, 'UTC')).toThrow(

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { jobToFormValues, type EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
+import {
+  jobToFormValues,
+  unwrapRecurringJob,
+  type EditJobRow,
+} from '@/features/cleaning-jobs/utils/editJobForm'
 
 const job = {
   id: 'j1',
@@ -47,5 +51,30 @@ describe('jobToFormValues', () => {
     expect(jobToFormValues(job, 'America/Edmonton').schedule?.format('YYYY-MM-DD HH:mm')).toBe(
       '2026-02-01 08:30',
     )
+  })
+
+  it('unwraps recurring_cleaning_jobs from object or array embeds and parses effective_period bounds', () => {
+    const recurring = {
+      id: 'r1',
+      recurring_type_id: 'rt-w',
+      effective_period: '[2026-01-01,2026-04-01)',
+      next_cleaning_job_id: null,
+      recurring_types: { id: 'rt-w', code: 'weekly', name: 'Weekly', color_motif: 'cyan' },
+    }
+    expect(unwrapRecurringJob(null)).toBeNull()
+    expect(unwrapRecurringJob([])).toBeNull()
+    expect(unwrapRecurringJob([recurring])).toEqual(recurring)
+
+    const withBounds = jobToFormValues({ ...job, recurring_cleaning_jobs: [recurring] }, 'UTC')
+    expect(withBounds.recurring_type_id).toBe('rt-w')
+    expect(withBounds.effective_from?.format('YYYY-MM-DD')).toBe('2026-01-01')
+    expect(withBounds.effective_to?.format('YYYY-MM-DD')).toBe('2026-03-31')
+
+    const openStart = jobToFormValues(
+      { ...job, recurring_cleaning_jobs: { ...recurring, effective_period: '(,2026-06-30]' } },
+      'UTC',
+    )
+    expect(openStart.effective_from).toBeUndefined()
+    expect(openStart.effective_to?.format('YYYY-MM-DD')).toBe('2026-06-30')
   })
 })
