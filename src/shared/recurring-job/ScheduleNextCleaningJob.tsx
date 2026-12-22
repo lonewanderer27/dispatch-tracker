@@ -31,6 +31,10 @@ export interface ScheduleNextCleaningJobProps {
   onScheduled?: (newJobId: string) => void
   onEditNavigate?: () => void
   secondaryAction?: ReactNode
+  /** Optional action rendered alongside the primary submit button on the right. */
+  beforeSubmitAction?: ReactNode
+  /** Optional actions rendered below the confirmation alert once scheduled. */
+  afterScheduledAction?: ReactNode
 }
 
 interface FormValues {
@@ -56,6 +60,8 @@ export function ScheduleNextCleaningJob({
   onScheduled,
   onEditNavigate,
   secondaryAction,
+  beforeSubmitAction,
+  afterScheduledAction,
 }: ScheduleNextCleaningJobProps) {
   const { token } = theme.useToken()
   const [form] = Form.useForm<FormValues>()
@@ -130,29 +136,35 @@ export function ScheduleNextCleaningJob({
       ) : null}
 
       {scheduledId !== null ? (
-        <Alert
-          type="success"
-          showIcon
-          icon={<CheckCircleOutlined />}
-          message={
-            createdJobId !== null
-              ? 'Next cleaning job scheduled.'
-              : 'The next cleaning job is already scheduled.'
-          }
-          description={
-            <Flex vertical gap={6}>
-              <span>Cleaners are left unassigned by default.</span>
-              <Link to={`/cleaning-jobs/edit/${scheduledId}`} onClick={onEditNavigate}>
-                <Space size={4}>
-                  <EditOutlined />
-                  <span>Edit next cleaning job</span>
-                </Space>
-              </Link>
-            </Flex>
-          }
-        />
+        <Flex vertical gap={12}>
+          <Alert
+            type="success"
+            showIcon
+            icon={<CheckCircleOutlined />}
+            message={
+              createdJobId !== null
+                ? 'Next cleaning job scheduled.'
+                : 'The next cleaning job is already scheduled.'
+            }
+            description={
+              <Flex vertical gap={6}>
+                <span>Cleaners are left unassigned by default.</span>
+                <Link to={`/cleaning-jobs/edit/${scheduledId}`} onClick={onEditNavigate}>
+                  <Space size={4}>
+                    <EditOutlined />
+                    <span>Edit next cleaning job</span>
+                  </Space>
+                </Link>
+              </Flex>
+            }
+          />
+          {afterScheduledAction}
+        </Flex>
       ) : !canSchedule ? (
-        <Typography.Text type="secondary">No next cleaning job scheduled yet.</Typography.Text>
+        <Flex vertical gap={12}>
+          <Typography.Text type="secondary">No next cleaning job scheduled yet.</Typography.Text>
+          {secondaryAction}
+        </Flex>
       ) : (
         <Form<FormValues>
           form={form}
@@ -216,7 +228,22 @@ export function ScheduleNextCleaningJob({
             <Alert type="error" showIcon style={{ marginBottom: 12 }} message={errorMessage} />
           ) : null}
 
-          <Space>
+          {secondaryAction !== undefined || beforeSubmitAction !== undefined ? (
+            <Flex justify="space-between" align="center" wrap gap={8}>
+              <Space wrap>{secondaryAction}</Space>
+              <Space wrap>
+                {beforeSubmitAction}
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  icon={<CalendarOutlined />}
+                  loading={submitting}
+                >
+                  Schedule next clean
+                </Button>
+              </Space>
+            </Flex>
+          ) : (
             <Button
               type="primary"
               htmlType="submit"
@@ -225,8 +252,7 @@ export function ScheduleNextCleaningJob({
             >
               Schedule next clean
             </Button>
-            {secondaryAction}
-          </Space>
+          )}
         </Form>
       )}
     </Flex>

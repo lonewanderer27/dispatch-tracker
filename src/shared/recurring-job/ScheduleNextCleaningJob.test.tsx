@@ -283,4 +283,45 @@ describe('ScheduleNextCleaningJob', () => {
     expect(screen.queryByText(/Ada Lovelace/)).not.toBeInTheDocument()
     expect(screen.getByLabelText('Next date and time')).toBeInTheDocument()
   })
+
+  it('renders afterScheduledAction after scheduling and secondaryAction when canSchedule is false', async () => {
+    vi.mocked(scheduleNextCleaningJob).mockResolvedValueOnce('new-job-101')
+    const { unmount } = render(
+      <MemoryRouter>
+        <ScheduleNextCleaningJob
+          sourceJobId="job-1"
+          sourceSchedule="2026-01-10T09:00:00.000Z"
+          recurringType={{ id: 'rt-w', code: 'weekly', name: 'Weekly', color_motif: 'cyan' }}
+          effectivePeriod={null}
+          nextCleaningJobId={null}
+          timeZone="UTC"
+          canSchedule
+          afterScheduledAction={<button type="button">Continue to invoice</button>}
+        />
+      </MemoryRouter>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /Schedule next clean/ }))
+    expect(await screen.findByRole('button', { name: 'Continue to invoice' })).toBeInTheDocument()
+
+    unmount()
+
+    render(
+      <MemoryRouter>
+        <ScheduleNextCleaningJob
+          sourceJobId="job-1"
+          sourceSchedule="2026-01-10T09:00:00.000Z"
+          recurringType={{ id: 'rt-w', code: 'weekly', name: 'Weekly', color_motif: 'cyan' }}
+          effectivePeriod={null}
+          nextCleaningJobId={null}
+          timeZone="UTC"
+          canSchedule={false}
+          secondaryAction={<button type="button">Dismiss</button>}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('No next cleaning job scheduled yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
+  })
 })

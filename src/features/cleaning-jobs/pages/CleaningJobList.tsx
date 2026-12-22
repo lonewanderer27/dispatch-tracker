@@ -75,8 +75,8 @@ import {
 import { formatCad } from '@/shared/invoice-check/invoiceFormat'
 import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
 import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
-import { ScheduleNextJobModal } from '@/shared/recurring-job/ScheduleNextJobModal'
-import { usePostDoneChecks } from '@/shared/recurring-job/usePostDoneChecks'
+import { PostDoneChecksModal } from '@/shared/post-done-checks/PostDoneChecksModal'
+import { usePostDoneChecks } from '@/shared/post-done-checks/usePostDoneChecks'
 import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
 import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { supabase } from '@/shared/supabase'
@@ -918,7 +918,7 @@ export function CleaningJobList() {
         }}
       />
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />
-      <ScheduleNextJobModal {...postDoneModalProps} />
+      <PostDoneChecksModal {...postDoneModalProps} />
     </List>
   )
 }

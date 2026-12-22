@@ -28,9 +28,9 @@ import {
   type EditJobRow,
 } from '@/features/cleaning-jobs/utils/editJobForm'
 import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
+import { PostDoneChecksModal } from '@/shared/post-done-checks/PostDoneChecksModal'
+import { usePostDoneChecks } from '@/shared/post-done-checks/usePostDoneChecks'
 import { ScheduleNextCleaningJob } from '@/shared/recurring-job/ScheduleNextCleaningJob'
-import { ScheduleNextJobModal } from '@/shared/recurring-job/ScheduleNextJobModal'
-import { usePostDoneChecks } from '@/shared/recurring-job/usePostDoneChecks'
 import { buildUpdateJobPayload } from '@/features/cleaning-jobs/utils/editJobPayload'
 import { jobSaveErrorMessage } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { supabase } from '@/shared/supabase'
@@ -298,7 +298,7 @@ export function CleaningJobEdit() {
           )
         })()}
       </div>
-      <ScheduleNextJobModal {...postDoneChecks.modalProps} />
+      <PostDoneChecksModal {...postDoneChecks.modalProps} />
     </Edit>
   )
 }
