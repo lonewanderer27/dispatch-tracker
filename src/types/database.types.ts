@@ -845,7 +845,7 @@ isOneToOne: false
 { Args: { "p_bill_to_company_id": string,"p_cleaning_job_ids"?: (string)[],"p_client_id": string,"p_due_date": string,"p_expected_updated_at": string,"p_invoice_date": string,"p_invoice_id": string,"p_invoice_template_id": string,"p_issued_by_company_id": string,"p_lines": Json,"p_notes": string,"p_replace_draft_invoice_ids"?: (string)[],"p_terms_and_conditions"?: string,"p_tip"?: number }; Returns: string
                            },
 "schedule_next_cleaning_job":
-{ Args: { "p_schedule": string,"p_source_job_id": string }; Returns: string
+{ Args: { "p_schedule": string,"p_source_job_id": string,"p_time_zone"?: string }; Returns: string
                            },
 "set_cleaner_hours":
 { Args: { "p_cleaner_id": string,"p_effective_from": string,"p_effective_to"?: string,"p_hours": number }; Returns: string
