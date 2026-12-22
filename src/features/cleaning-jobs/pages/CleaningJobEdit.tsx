@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Edit, useSelect } from '@refinedev/antd'
 import { useCan, useInvalidate, useOne } from '@refinedev/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { App, Card, Col, Divider, Form, Input, Row, Select, Typography } from 'antd'
+import { App, Card, Col, Divider, Form, Grid, Input, Row, Select, Typography } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJob'
 import { ContactChannelFields } from '@/features/cleaning-jobs/components/ContactChannelFields'
@@ -40,6 +40,8 @@ import type { CleaningStatus, Contact, Tables } from '@/types/db'
 export function CleaningJobEdit() {
   const { id } = useParams<{ id: string }>()
   const [form] = Form.useForm<EditJobFormValues>()
+  const screens = Grid.useBreakpoint()
+  const isTwoCol = screens.xxl === true
   const { timeZone, isLoaded } = usePreferredTimeZone()
   const navigate = useNavigate()
   const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
@@ -161,24 +163,34 @@ export function CleaningJobEdit() {
         loading: saving,
       }}
     >
-      <Form
-        form={form}
-        layout="vertical"
-        onFinish={(values) => void onFinish(values)}
-        onValuesChange={(changed: Partial<EditJobFormValues>) => {
-          if ('recurring_type_id' in changed && !changed.recurring_type_id) {
-            form.setFieldsValue({ effective_from: undefined, effective_to: undefined })
-          }
+      {canSave ? null : (
+        <Typography.Paragraph type="secondary" role="status" aria-live="polite">
+          Fill in the required fields to save.
+        </Typography.Paragraph>
+      )}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: isTwoCol ? 'minmax(0, 15fr) minmax(0, 9fr)' : 'minmax(0, 1fr)',
+          gridTemplateRows: isTwoCol ? 'auto 1fr' : undefined,
+          columnGap: 24,
+          rowGap: 0,
+          alignItems: 'start',
+          maxWidth: 1600,
         }}
-        style={{ maxWidth: 1600 }}
       >
-        {canSave ? null : (
-          <Typography.Paragraph type="secondary" role="status" aria-live="polite">
-            Fill in the required fields to save.
-          </Typography.Paragraph>
-        )}
-        <Row gutter={[24, 0]}>
-          <Col xs={24} xxl={15}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(values) => void onFinish(values)}
+          onValuesChange={(changed: Partial<EditJobFormValues>) => {
+            if ('recurring_type_id' in changed && !changed.recurring_type_id) {
+              form.setFieldsValue({ effective_from: undefined, effective_to: undefined })
+            }
+          }}
+          style={{ display: 'contents' }}
+        >
+          <div style={{ gridColumn: 1, gridRow: isTwoCol ? '1 / span 2' : 1 }}>
             <Divider orientation="left" orientationMargin={0}>
               When and what
             </Divider>
@@ -239,8 +251,8 @@ export function CleaningJobEdit() {
               <JobPetsField />
               <JobNotesField />
             </Row>
-          </Col>
-          <Col xs={24} xxl={9}>
+          </div>
+          <div style={{ gridColumn: isTwoCol ? 2 : 1, gridRow: isTwoCol ? 1 : 2 }}>
             <JobCleanersFields
               companyId={companyId}
               clientId={clientId}
@@ -255,33 +267,37 @@ export function CleaningJobEdit() {
                 </>
               }
             />
-          </Col>
-        </Row>
-      </Form>
-      {(() => {
-        const savedRecurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
-        if (!job || !savedRecurring?.recurring_types || !isLoaded) return null
-        return (
-          <Card
-            title="Duplicate recurring clean"
-            size="small"
-            style={{ marginTop: 24, maxWidth: 640 }}
-          >
-            <ScheduleNextCleaningJob
-              key={job.id}
-              sourceJobId={job.id}
-              sourceSchedule={job.schedule}
-              clientName={job.clients?.name}
-              recurringType={savedRecurring.recurring_types}
-              effectivePeriod={savedRecurring.effective_period}
-              nextCleaningJobId={savedRecurring.next_cleaning_job_id}
-              timeZone={timeZone}
-              canSchedule={canCreateJob?.can === true}
-              showSummary={false}
-            />
-          </Card>
-        )
-      })()}
+          </div>
+        </Form>
+        {(() => {
+          const savedRecurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
+          if (!job || !savedRecurring?.recurring_types || !isLoaded) return null
+          return (
+            <Card
+              title="Duplicate recurring clean"
+              size="small"
+              style={{
+                gridColumn: isTwoCol ? 2 : 1,
+                gridRow: isTwoCol ? 2 : 3,
+                marginTop: 8,
+              }}
+            >
+              <ScheduleNextCleaningJob
+                key={job.id}
+                sourceJobId={job.id}
+                sourceSchedule={job.schedule}
+                clientName={job.clients?.name}
+                recurringType={savedRecurring.recurring_types}
+                effectivePeriod={savedRecurring.effective_period}
+                nextCleaningJobId={savedRecurring.next_cleaning_job_id}
+                timeZone={timeZone}
+                canSchedule={canCreateJob?.can === true}
+                showSummary={false}
+              />
+            </Card>
+          )
+        })()}
+      </div>
       <ScheduleNextJobModal {...postDoneChecks.modalProps} />
     </Edit>
   )
