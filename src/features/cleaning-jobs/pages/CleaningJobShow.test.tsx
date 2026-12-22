@@ -274,10 +274,10 @@ describe('CleaningJobShow', () => {
     })
   })
 
-  it('shows One-time as a default tag when the job is not recurring and hides the duplicate card', () => {
+  it('shows One-Time as a default tag when the job is not recurring and hides the duplicate card', () => {
     renderShow()
-    expect(valueOf('Recurring')).toHaveTextContent('One-time')
-    expect(screen.getByText('One-time')).toHaveClass('ant-tag', 'ant-tag-default')
+    expect(valueOf('Recurring')).toHaveTextContent('One-Time')
+    expect(screen.getByText('One-Time')).toHaveClass('ant-tag', 'ant-tag-default')
     expect(screen.queryByText('Duplicate recurring clean')).not.toBeInTheDocument()
   })
 

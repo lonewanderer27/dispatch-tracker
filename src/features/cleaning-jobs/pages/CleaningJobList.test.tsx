@@ -1026,7 +1026,7 @@ describe('CleaningJobList invoice action', () => {
     expect(runPostDoneChecks).toHaveBeenCalledWith('j1')
   })
 
-  it('renders a ColorMotifTag for recurring jobs and a default One-time tag for one-time jobs in the Recurring column', () => {
+  it('renders a ColorMotifTag for recurring jobs and a default One-Time tag for one-time jobs in the Recurring column', () => {
     useCleaningJobs.mockReturnValue({
       data: {
         rows: [
@@ -1058,7 +1058,7 @@ describe('CleaningJobList invoice action', () => {
 
     const oneTimeRow = screen.getByRole('row', { name: /Yara Bexley/ })
     expect(within(oneTimeRow).queryByText('Weekly')).not.toBeInTheDocument()
-    expect(within(oneTimeRow).getByText('One-time')).toHaveClass('ant-tag', 'ant-tag-default')
+    expect(within(oneTimeRow).getByText('One-Time')).toHaveClass('ant-tag', 'ant-tag-default')
   })
 
   it('sorts by Recurring when the Recurring column header is clicked', async () => {
