@@ -12,9 +12,44 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
-    setupFiles: ['./src/test/setup.ts'],
-    globals: false,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'node',
+          pool: 'threads',
+          isolate: false,
+          globals: false,
+          include: ['src/**/*.test.ts'],
+          exclude: [
+            'src/shared/theme/themeStore.test.ts',
+            'src/shared/theme/themeMode.test.ts',
+            'src/app/providers/authProvider.test.ts',
+            'src/features/invoices/utils/printInvoiceHtml.test.ts',
+            'src/features/cleaning-jobs/hooks/useContactChannels.test.ts',
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          pool: 'threads',
+          isolate: true,
+          globals: false,
+          include: [
+            'src/**/*.test.tsx',
+            'src/shared/theme/themeStore.test.ts',
+            'src/shared/theme/themeMode.test.ts',
+            'src/app/providers/authProvider.test.ts',
+            'src/features/invoices/utils/printInvoiceHtml.test.ts',
+            'src/features/cleaning-jobs/hooks/useContactChannels.test.ts',
+          ],
+          setupFiles: ['./src/test/setup.ts'],
+        },
+      },
+    ],
   },
 })

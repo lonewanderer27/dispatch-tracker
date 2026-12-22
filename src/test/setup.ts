@@ -5,6 +5,11 @@ import { afterEach, vi } from 'vitest'
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  window.localStorage.clear()
+  document.body.innerHTML = ''
+  document.title = ''
 })
 
 // antd and Refine read matchMedia during layout; jsdom does not implement it.
