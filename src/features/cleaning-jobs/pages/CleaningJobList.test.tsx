@@ -33,19 +33,22 @@ vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
   fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
     fetchInvoicesForCleaningJobs(...args) as unknown,
 }))
-vi.mock('@/shared/recurring-job/usePostDoneChecks', () => ({
+vi.mock('@/shared/post-done-checks/usePostDoneChecks', () => ({
   usePostDoneChecks: () => ({
     runPostDoneChecks,
     modalProps: {
-      record: null,
+      state: null,
       timeZone: 'UTC',
       canSchedule: true,
-      onClose: vi.fn(),
+      invoiceUrl: null,
+      onDismiss: vi.fn(),
+      onNavigateToInvoice: vi.fn(),
+      onEditNextJobNavigate: vi.fn(),
     },
   }),
 }))
-vi.mock('@/shared/recurring-job/ScheduleNextJobModal', () => ({
-  ScheduleNextJobModal: () => null,
+vi.mock('@/shared/post-done-checks/PostDoneChecksModal', () => ({
+  PostDoneChecksModal: () => null,
 }))
 
 vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({

@@ -39,22 +39,25 @@ vi.mock('@/features/cleaning-jobs/api/updateCleaningJob', () => ({
 vi.mock('@/features/cleaning-jobs/hooks/usePreferredCleanerIds', () => ({
   usePreferredCleanerIds: () => new Set<string>(),
 }))
-vi.mock('@/shared/recurring-job/usePostDoneChecks', () => ({
+vi.mock('@/shared/post-done-checks/usePostDoneChecks', () => ({
   usePostDoneChecks: () => ({
     runPostDoneChecks,
     modalProps: {
-      record: null,
+      state: null,
       timeZone: 'America/Denver',
       canSchedule: true,
-      onClose: vi.fn(),
+      invoiceUrl: null,
+      onDismiss: vi.fn(),
+      onNavigateToInvoice: vi.fn(),
+      onEditNextJobNavigate: vi.fn(),
     },
   }),
 }))
 vi.mock('@/shared/recurring-job/ScheduleNextCleaningJob', () => ({
   ScheduleNextCleaningJob: () => <div data-testid="schedule-next-cleaning-job" />,
 }))
-vi.mock('@/shared/recurring-job/ScheduleNextJobModal', () => ({
-  ScheduleNextJobModal: () => null,
+vi.mock('@/shared/post-done-checks/PostDoneChecksModal', () => ({
+  PostDoneChecksModal: () => null,
 }))
 
 // The date picker is replaced by a plain input; the message toasts come from App.useApp().
