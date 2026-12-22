@@ -46,7 +46,7 @@ supabase/
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
                                19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details,
                                24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
-                               invoice_templates/tidy-team-<variant>.html), 23_invoices, 25_cleaners_hours, plus invoice_assets/ (seeded into Storage bucket
+                               invoice_templates/tidy-team-<variant>.html), 23_invoices, 25_cleaners_hours, 26_recurring_cleaning_jobs, plus invoice_assets/ (seeded into Storage bucket
                                invoice-assets via config.jsonc objects_path)
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   functions/render-invoice/    edge function + Deno tests; fills an invoice template (Mustache) for the preview and the print (0022)
@@ -61,7 +61,7 @@ src/
     providers/                 Refine data/live, auth and access control providers
   features/<feature>/          one folder per feature: areas, cleaners, cleaning-jobs, cleaning-statuses,
                                cleaning-types, clients, companies, dashboard, invoices,
-                               items, profile, users. Never imports another feature.
+                               items, profile, recurring-types, users. Never imports another feature.
     routes.tsx                 the feature's Refine resource and <Route> tree (a FeatureModule)
     pages/                     only List, Create, Edit and Show pages, and their tests
     components/                any other component of the feature (filter bars, modals, pickers)
