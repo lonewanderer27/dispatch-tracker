@@ -38,6 +38,7 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await page.getByLabel('Item 1 unit price').fill('150')
 
   const preview = page.frameLocator('iframe[title="Invoice preview"]')
+  await expect(preview.locator('body')).toContainText('The Tidy Team Cleaning Inc.')
   await expect(preview.locator('body')).toContainText('Sam Newbie')
   await expect(preview.locator('body')).toContainText('Item Description')
   await expect(preview.locator('body')).toContainText('Business No.: 750172363')
@@ -50,8 +51,18 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await expect(page.getByLabel('Notes')).toHaveValue('')
   await expect(page.getByLabel('Terms and conditions')).toHaveValue('')
 
+  await expect(preview.locator('body')).toContainText('The Tidy Team')
+  await expect(preview.locator('body')).not.toContainText('The Tidy Team Cleaning Inc.')
   await expect(preview.locator('body')).toContainText('Maids in Pink')
+  await expect(preview.locator('body')).toContainText('Date / Customer')
+  await expect(preview.locator('body')).toContainText('Service Address')
+  await expect(preview.locator('body')).toContainText('Hours')
+  await expect(preview.locator('body')).not.toContainText('Qty')
+  await expect(preview.locator('body')).toContainText('Total Manpower Hours')
   await expect(preview.locator('body')).toContainText('Payment Terms')
+  await expect(preview.locator('body')).toContainText(
+    'Please reference invoice Assigned on save with payment.',
+  )
   await expect(preview.locator('body')).toContainText('Thank you for your business!')
   await expect(preview.locator('body')).toContainText('regular-cleaning partner rate of $30.00')
   await expect(preview.locator('body')).toContainText('TOTAL DUE')
@@ -63,8 +74,17 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await expect(preview.locator('body')).toContainText('Business No.: 750172363')
   await expect(preview.locator('body')).not.toContainText('TOTAL DUE')
 
-  // 4. Switch back to Maids in Pink, save as draft, verify InvoiceShow renders the saved template, then void.
+  // 4. Switch back to Maids in Pink, add customer, service address, hours and optional tip, save as draft, verify InvoiceShow, then void.
   await page.getByText('Company', { exact: true }).click()
+  await page.getByLabel('Item 1 customer').fill('Wren Whitcombe')
+  await page.getByLabel('Item 1 service address').fill('42 Oak Ave, Edmonton, AB')
+  await page.getByLabel('Item 1 quantity').fill('5')
+  await page.getByLabel('Tip').fill('20')
+  await expect(preview.locator('body')).toContainText('Wren Whitcombe')
+  await expect(preview.locator('body')).toContainText('42 Oak Ave, Edmonton, AB')
+  await expect(preview.locator('body')).toContainText('Total Manpower Hours')
+  await expect(preview.locator('body')).toContainText('Tip')
+  await expect(preview.locator('body')).toContainText('$20.00')
   await expect(preview.locator('body')).toContainText('TOTAL DUE')
   await page.getByRole('button', { name: 'Save as draft' }).click()
   await expect(page).toHaveURL(/\/invoices(\?|$)/)
@@ -75,7 +95,8 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
 
   await expect(page.getByText('Template default')).toHaveCount(2)
   const savedFrame = page.frameLocator('iframe[title="Invoice"]')
-  await expect(savedFrame.locator('body')).toContainText(description)
+  await expect(savedFrame.locator('body')).toContainText('Wren Whitcombe')
+  await expect(savedFrame.locator('body')).toContainText('42 Oak Ave, Edmonton, AB')
   await expect(savedFrame.locator('body')).toContainText('Payment Terms')
   await expect(savedFrame.locator('body')).toContainText('Please reference invoice TT-')
   await expect(savedFrame.locator('body')).toContainText('Thank you for your business!')
