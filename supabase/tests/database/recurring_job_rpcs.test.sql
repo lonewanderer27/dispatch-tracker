@@ -2,7 +2,7 @@
 -- set_cleaning_job_recurring_settings, schedule_next_cleaning_job, and get_cleaning_jobs.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(39);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -360,6 +360,89 @@ select results_eq(
      where id in (current_setting('test.src_job_id')::uuid, current_setting('test.next_job_id')::uuid)$$,
   $$values ('Bi-Weekly'::text), (null::text)$$,
   'get_cleaning_jobs sorts recurring_type descending with one-time jobs last'
+);
+
+select set_config(
+  'test.bound_job_id',
+  public.create_cleaning_job(jsonb_build_object(
+    'schedule', '2028-03-20T15:00:00Z',
+    'company_id', 'c0000000-0000-0000-0000-000000000001',
+    'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
+    'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
+    'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
+    'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
+    'est_hours', 3, 'rate', 120,
+    'recurring_type_id', '40000000-0000-0000-0000-000000000003',
+    'effective_from', '2028-01-01', 'effective_to', '2028-03-31'
+  ))::text,
+  true
+);
+
+select throws_ok(
+  $$select public.schedule_next_cleaning_job(current_setting('test.bound_job_id')::uuid, '2028-03-31T15:00:00Z', 'Bad/Zone')$$,
+  '22023', 'invalid time zone: Bad/Zone',
+  'schedule_next_cleaning_job rejects invalid time zone'
+);
+
+-- 2028-04-01 03:00Z is 2028-03-31 9:00 PM in America/Edmonton (within [2028-01-01,2028-03-31]).
+select set_config(
+  'test.bound_next_id',
+  public.schedule_next_cleaning_job(current_setting('test.bound_job_id')::uuid, '2028-04-01T03:00:00Z', 'America/Edmonton')::text,
+  true
+);
+
+select is(
+  (select effective_period from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.bound_next_id')::uuid),
+  '[2028-01-01,2028-04-01)'::daterange,
+  'schedule_next_cleaning_job keeps effective_period unchanged when local date stays within bounds'
+);
+
+-- Override warning and schedule on 2028-04-14: both source and new rows extend to include 2028-04-14.
+select set_config(
+  'test.bound_next2_id',
+  public.schedule_next_cleaning_job(current_setting('test.bound_next_id')::uuid, '2028-04-14T15:00:00Z', 'America/Edmonton')::text,
+  true
+);
+
+select is(
+  (select effective_period from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.bound_next_id')::uuid),
+  '[2028-01-01,2028-04-15)'::daterange,
+  'schedule_next_cleaning_job extends source effective_period when scheduled past end date'
+);
+
+select is(
+  (select effective_period from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.bound_next2_id')::uuid),
+  '[2028-01-01,2028-04-15)'::daterange,
+  'schedule_next_cleaning_job propagates extended effective_period to new job'
+);
+
+-- Unbounded lower range (,2028-05-01] extended to 2028-05-10 stays unbounded below.
+select set_config(
+  'test.until_job_id',
+  public.create_cleaning_job(jsonb_build_object(
+    'schedule', '2028-04-26T15:00:00Z',
+    'company_id', 'c0000000-0000-0000-0000-000000000001',
+    'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
+    'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
+    'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
+    'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
+    'est_hours', 3, 'rate', 120,
+    'recurring_type_id', '40000000-0000-0000-0000-000000000002',
+    'effective_to', '2028-05-01'
+  ))::text,
+  true
+);
+
+select set_config(
+  'test.until_next_id',
+  public.schedule_next_cleaning_job(current_setting('test.until_job_id')::uuid, '2028-05-10T15:00:00Z', 'UTC')::text,
+  true
+);
+
+select is(
+  (select effective_period from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.until_next_id')::uuid),
+  '(,2028-05-11)'::daterange,
+  'schedule_next_cleaning_job preserves unbounded start while extending end date'
 );
 
 reset role;
