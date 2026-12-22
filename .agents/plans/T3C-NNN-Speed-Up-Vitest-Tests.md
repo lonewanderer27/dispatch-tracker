@@ -1642,6 +1642,8 @@
    In `src/test/setup.ts`:
    Find:
    ```ts
+   import { afterEach, vi } from 'vitest'
+
    afterEach(() => {
      cleanup()
      vi.clearAllMocks()
@@ -1649,6 +1651,8 @@
    ```
    Replace with:
    ```ts
+   import { afterAll, afterEach, vi } from 'vitest'
+
    afterEach(() => {
      cleanup()
      vi.clearAllMocks()
@@ -1658,6 +1662,23 @@
      document.body.innerHTML = ''
      document.title = ''
    })
+
+   // Drain queued MessageChannel macrotasks (e.g. rc-overflow batching) before jsdom tears down `window`.
+   afterAll(
+     () =>
+       new Promise<void>((resolve) => {
+         if (typeof MessageChannel === 'undefined') {
+           setTimeout(resolve, 0)
+           return
+         }
+         const channel = new MessageChannel()
+         channel.port1.onmessage = () => {
+           channel.port1.close()
+           setTimeout(resolve, 0)
+         }
+         channel.port2.postMessage(undefined)
+       }),
+   )
    ```
 
    In `src/shared/theme/themeStore.test.ts`:
