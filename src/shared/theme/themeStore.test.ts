@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getThemePreference,
   setThemePreference,
@@ -7,6 +7,11 @@ import {
 import { THEME_STORAGE_KEY } from '@/shared/theme/themeMode'
 
 beforeEach(() => {
+  localStorage.clear()
+  setThemePreference('auto')
+})
+
+afterEach(() => {
   localStorage.clear()
   setThemePreference('auto')
 })

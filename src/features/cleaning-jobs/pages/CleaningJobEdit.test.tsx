@@ -7,9 +7,6 @@ import { CleaningJobEdit } from '@/features/cleaning-jobs/pages/CleaningJobEdit'
 import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
 
-// These tests type through a whole form, which takes longer than the 5s default under parallel load.
-vi.setConfig({ testTimeout: 20_000 })
-
 const useOne = vi.fn()
 const useList = vi.fn()
 const useSelect = vi.fn()
@@ -149,7 +146,10 @@ const OPTIONS: Record<string, { label: string; value: string }[]> = {
   recurring_types: [{ label: 'Weekly', value: 'rt-weekly' }],
 }
 
+let user: ReturnType<typeof userEvent.setup>
+
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   vi.mocked(updateCleaningJob).mockReset()
   vi.mocked(updateCleaningJob).mockResolvedValue('j1')
   runPostDoneChecks.mockReset()
@@ -238,7 +238,7 @@ describe('CleaningJobEdit', () => {
   it('saves the change with update_cleaning_job, then shows a message and goes to the list', async () => {
     render(<CleaningJobEdit />)
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(updateCleaningJob).toHaveBeenCalledTimes(1)
@@ -270,7 +270,7 @@ describe('CleaningJobEdit', () => {
     )
     render(<CleaningJobEdit />)
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(messageError).toHaveBeenCalledWith(
@@ -287,7 +287,7 @@ describe('CleaningJobEdit', () => {
     vi.mocked(updateCleaningJob).mockRejectedValueOnce(new JobSaveError('x', '42501'))
     render(<CleaningJobEdit />)
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(messageError).toHaveBeenCalledWith(
@@ -301,7 +301,7 @@ describe('CleaningJobEdit', () => {
     vi.mocked(updateCleaningJob).mockReturnValue(new Promise<string>(() => undefined))
     render(<CleaningJobEdit />)
     await waitForSaveEnabled()
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }))
+    await user.dblClick(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
       expect(updateCleaningJob).toHaveBeenCalledTimes(1)
     })
@@ -314,10 +314,10 @@ describe('CleaningJobEdit', () => {
   it('shows the pets from the job and sends the edited text', async () => {
     render(<CleaningJobEdit />)
     expect(screen.getByLabelText('Pets')).toHaveValue('Two cats')
-    await userEvent.clear(screen.getByLabelText('Pets'))
-    await userEvent.type(screen.getByLabelText('Pets'), 'One dog')
+    await user.clear(screen.getByLabelText('Pets'))
+    await user.type(screen.getByLabelText('Pets'), 'One dog')
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(updateCleaningJob).toHaveBeenCalledTimes(1)
@@ -331,7 +331,7 @@ describe('CleaningJobEdit', () => {
     expect(screen.getByText('Amy In')).toBeInTheDocument()
     expect(screen.getByText('No longer with the company')).toBeInTheDocument()
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(updateCleaningJob).toHaveBeenCalledTimes(1)
@@ -342,9 +342,9 @@ describe('CleaningJobEdit', () => {
   it('runs post-Done checks instead of navigating immediately when status changes to Done', async () => {
     render(<CleaningJobEdit />)
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByLabelText('Status'))
-    await userEvent.click(await screen.findByTitle('Done'))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByLabelText('Status'))
+    await user.click(await screen.findByTitle('Done'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(runPostDoneChecks).toHaveBeenCalledWith('j1', {
@@ -357,9 +357,9 @@ describe('CleaningJobEdit', () => {
   it('sends recurring_type_id when a recurring type is chosen', async () => {
     render(<CleaningJobEdit />)
     await waitForSaveEnabled()
-    await userEvent.click(screen.getByLabelText('Recurring'))
-    await userEvent.click(await screen.findByTitle('Weekly'))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByLabelText('Recurring'))
+    await user.click(await screen.findByTitle('Weekly'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(updateCleaningJob).toHaveBeenCalledTimes(1)

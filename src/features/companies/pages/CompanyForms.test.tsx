@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Form } from 'antd'
+import { ConfigProvider, Form } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CompanyCreate } from '@/features/companies/pages/CompanyCreate'
@@ -88,28 +88,48 @@ function dropdown() {
   return element
 }
 
-async function fillRequired(name = 'Sparkle Co') {
-  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), name)
-  await userEvent.type(screen.getByRole('textbox', { name: 'Email' }), 'hello@sparkle.example')
-  await userEvent.type(
-    screen.getByRole('textbox', { name: 'Invoice email' }),
-    'accounts@sparkle.example',
+let user: ReturnType<typeof userEvent.setup>
+
+function renderCreate() {
+  return render(
+    <ConfigProvider theme={{ token: { motion: false } }}>
+      <CompanyCreate />
+    </ConfigProvider>,
   )
-  await userEvent.type(screen.getByRole('spinbutton', { name: 'GST percent' }), '10')
-  await userEvent.type(screen.getByRole('textbox', { name: 'Address line 1' }), '1 Main Street')
-  await userEvent.type(screen.getByRole('textbox', { name: 'City' }), 'Edmonton')
-  await userEvent.type(screen.getByRole('textbox', { name: 'Province or state' }), 'AB')
-  await userEvent.type(screen.getByRole('textbox', { name: 'Postal code' }), 'T5J 0A1')
-  await userEvent.type(screen.getByRole('textbox', { name: 'Country code' }), 'CA')
+}
+
+async function fillRequired(name = 'Sparkle Co') {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: name } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), {
+    target: { value: 'hello@sparkle.example' },
+  })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Invoice email' }), {
+    target: { value: 'accounts@sparkle.example' },
+  })
+  await user.type(screen.getByRole('spinbutton', { name: 'GST percent' }), '10')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Address line 1' }), {
+    target: { value: '1 Main Street' },
+  })
+  fireEvent.change(screen.getByRole('textbox', { name: 'City' }), {
+    target: { value: 'Edmonton' },
+  })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Province or state' }), {
+    target: { value: 'AB' },
+  })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Postal code' }), {
+    target: { value: 'T5J 0A1' },
+  })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Country code' }), {
+    target: { value: 'CA' },
+  })
 }
 
 async function save() {
-  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
 }
 
-vi.setConfig({ testTimeout: 20_000 })
-
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   vi.clearAllMocks()
   mocks.save.mockResolvedValue('new-id')
   mocks.invalidate.mockResolvedValue(undefined)
@@ -117,7 +137,7 @@ beforeEach(() => {
 
 describe('CompanyCreate', () => {
   it('saves the new company with the grey default colour when none is picked', async () => {
-    render(<CompanyCreate />)
+    renderCreate()
     await fillRequired()
     await save()
     await waitFor(() => {
@@ -138,10 +158,10 @@ describe('CompanyCreate', () => {
   })
 
   it('saves the picked colour', async () => {
-    render(<CompanyCreate />)
+    renderCreate()
     await fillRequired()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Color' }))
-    await userEvent.click(within(dropdown()).getByText('Lime'))
+    await user.click(screen.getByRole('combobox', { name: 'Color' }))
+    await user.click(within(dropdown()).getByText('Lime'))
     await save()
     await waitFor(() => {
       expect(mocks.save).toHaveBeenCalledWith(
@@ -152,11 +172,11 @@ describe('CompanyCreate', () => {
   })
 
   it('saves multiple parent companies it works for', async () => {
-    render(<CompanyCreate />)
+    renderCreate()
     await fillRequired('Sub Co')
-    await userEvent.click(screen.getByRole('combobox', { name: 'Works for companies' }))
-    await userEvent.click(within(dropdown()).getByText('Parent Co'))
-    await userEvent.click(within(dropdown()).getByText('Other Co'))
+    await user.click(screen.getByRole('combobox', { name: 'Works for companies' }))
+    await user.click(within(dropdown()).getByText('Parent Co'))
+    await user.click(within(dropdown()).getByText('Other Co'))
     await save()
     await waitFor(() => {
       expect(mocks.save).toHaveBeenCalledWith(
@@ -167,9 +187,9 @@ describe('CompanyCreate', () => {
   })
 
   it('saves the contact details with the company and the billing details with the address, trimmed', async () => {
-    render(<CompanyCreate />)
+    renderCreate()
     await fillRequired('Bill Co')
-    await userEvent.type(screen.getByRole('textbox', { name: 'WhatsApp' }), '  +17805550201 ')
+    await user.type(screen.getByRole('textbox', { name: 'WhatsApp' }), '  +17805550201 ')
     await save()
     await waitFor(() => {
       expect(mocks.save).toHaveBeenCalled()
@@ -192,8 +212,8 @@ describe('CompanyCreate', () => {
   })
 
   it('does not save and shows the required messages when the required fields are empty', async () => {
-    render(<CompanyCreate />)
-    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'No Co')
+    renderCreate()
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'No Co')
     await save()
     expect(await screen.findByText('Email is required')).toBeInTheDocument()
     expect(screen.getByText('Invoice email is required')).toBeInTheDocument()
@@ -203,7 +223,7 @@ describe('CompanyCreate', () => {
 
   it('shows the message and stays on the page when the save is refused', async () => {
     mocks.save.mockRejectedValue(new Error('You do not have permission to add companies'))
-    render(<CompanyCreate />)
+    renderCreate()
     await fillRequired('No Co')
     await save()
     await waitFor(() => {

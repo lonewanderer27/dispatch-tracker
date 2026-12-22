@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ConfigProvider } from 'antd'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
@@ -49,7 +50,10 @@ const SELECT_OPTIONS: Record<string, { label: string; value: string }[]> = {
   property_types: [{ label: 'House', value: 'pt1' }],
 }
 
+let user: ReturnType<typeof userEvent.setup>
+
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   useSelect.mockImplementation((args: { resource: string }) => ({
     selectProps: { options: SELECT_OPTIONS[args.resource] ?? [], showSearch: true },
   }))
@@ -65,20 +69,28 @@ beforeEach(() => {
   }))
 })
 
+function renderCreate() {
+  return render(
+    <ConfigProvider theme={{ token: { motion: false } }}>
+      <CleaningJobCreate />
+    </ConfigProvider>,
+  )
+}
+
 async function enroll(name: string) {
-  await userEvent.type(screen.getByLabelText('Client'), name)
-  await userEvent.click(await screen.findByRole('button', { name: /New client/ }))
+  await user.type(screen.getByLabelText('Client'), name)
+  await user.click(await screen.findByRole('button', { name: /New client/ }))
 }
 
 describe('CleaningJobCreate: new client', () => {
   it('offers a New client item in the client dropdown', async () => {
-    render(<CleaningJobCreate />)
-    await userEvent.type(screen.getByLabelText('Client'), 'Acme Corp')
+    renderCreate()
+    await user.type(screen.getByLabelText('Client'), 'Acme Corp')
     expect(await screen.findByRole('button', { name: /New client/ })).toBeInTheDocument()
   })
 
   it('splits the typed name into first and last name and shows the new-client fields', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await enroll('Acme Corp')
 
     expect(await screen.findByLabelText('First name')).toHaveValue('Acme')
@@ -106,51 +118,50 @@ describe('CleaningJobCreate: new client', () => {
   })
 
   it('puts a single typed word in the first name and asks for the last name', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await enroll('Acme')
     expect(await screen.findByLabelText('First name')).toHaveValue('Acme')
     expect(screen.getByLabelText('Last name')).toHaveValue('')
   })
 
   it('upper-cases the country code as it is typed', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await enroll('Acme Corp')
-    await userEvent.type(await screen.findByLabelText('Country code'), 'ca')
+    await user.type(await screen.findByLabelText('Country code'), 'ca')
     expect(screen.getByLabelText('Country code')).toHaveValue('CA')
   })
 
   it('keeps Preview in Google Maps disabled until the address is complete, then opens the map', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
-    render(<CleaningJobCreate />)
+    renderCreate()
     await enroll('Acme Corp')
 
     const preview = await screen.findByRole('button', { name: /Preview in Google Maps/ })
     expect(preview).toBeDisabled()
 
-    await userEvent.type(screen.getByLabelText('Address line 1'), '1 Main St')
-    await userEvent.type(screen.getByLabelText('City'), 'Edmonton')
-    await userEvent.type(screen.getByLabelText('Province / state'), 'AB')
-    await userEvent.type(screen.getByLabelText('Postal code'), 'T5J 0N3')
+    fireEvent.change(screen.getByLabelText('Address line 1'), { target: { value: '1 Main St' } })
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Edmonton' } })
+    fireEvent.change(screen.getByLabelText('Province / state'), { target: { value: 'AB' } })
+    fireEvent.change(screen.getByLabelText('Postal code'), { target: { value: 'T5J 0N3' } })
     expect(preview).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('Country code'), 'ca')
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'ca' } })
     await vi.waitFor(() => {
       expect(preview).toBeEnabled()
     })
 
-    await userEvent.click(preview)
+    await user.click(preview)
     expect(open).toHaveBeenCalledWith(
       'https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Edmonton%2C%20AB%2C%20T5J%200N3%2C%20CA',
       '_blank',
       'noopener,noreferrer',
     )
     open.mockRestore()
-    // Types eight fields, so it needs more than the default 5 seconds when the suite runs in parallel.
-  }, 15000)
+  })
 
   it('returns to the existing-client fields when "Use an existing client" is clicked', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await enroll('Acme Corp')
-    await userEvent.click(await screen.findByRole('button', { name: /Use an existing client/ }))
+    await user.click(await screen.findByRole('button', { name: /Use an existing client/ }))
 
     expect(await screen.findByLabelText('Contact')).toBeDisabled()
     expect(screen.getByLabelText('Property')).toBeDisabled()
@@ -193,18 +204,18 @@ describe('CleaningJobCreate: new contact and property under an existing client',
   })
 
   async function chooseClient() {
-    await userEvent.click(screen.getByLabelText('Client'))
-    await userEvent.click(await screen.findByTitle('Xavier Ashby'))
+    await user.click(screen.getByLabelText('Client'))
+    await user.click(await screen.findByTitle('Xavier Ashby'))
     await vi.waitFor(() => {
       expect(screen.getByLabelText('Contact')).toBeEnabled()
     })
   }
 
   it('adds a new contact from the Contact dropdown, and returns to the picker', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await chooseClient()
-    await userEvent.click(screen.getByLabelText('Contact'))
-    await userEvent.click(await screen.findByRole('button', { name: /New contact/ }))
+    await user.click(screen.getByLabelText('Contact'))
+    await user.click(await screen.findByRole('button', { name: /New contact/ }))
 
     // Prefilled from the chosen client's name.
     expect(await screen.findByLabelText('First name')).toHaveValue('Xavier')
@@ -214,25 +225,25 @@ describe('CleaningJobCreate: new contact and property under an existing client',
     // The client stays chosen, and the property picker is still there.
     expect(screen.getByLabelText('Property')).toBeEnabled()
 
-    await userEvent.click(screen.getByRole('button', { name: /Pick an existing contact/ }))
+    await user.click(screen.getByRole('button', { name: /Pick an existing contact/ }))
     expect(await screen.findByLabelText('Contact')).toBeEnabled()
     expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
   })
 
   it('previews the chosen existing property in Google Maps', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
-    render(<CleaningJobCreate />)
+    renderCreate()
     await chooseClient()
     const preview = screen.getByRole('button', { name: /Preview in Google Maps/ })
     expect(preview).toBeDisabled()
 
-    await userEvent.click(screen.getByLabelText('Property'))
-    await userEvent.click(await screen.findByTitle('1 Main St, Edmonton, AB'))
+    await user.click(screen.getByLabelText('Property'))
+    await user.click(await screen.findByTitle('1 Main St, Edmonton, AB'))
     await vi.waitFor(() => {
       expect(preview).toBeEnabled()
     })
 
-    await userEvent.click(preview)
+    await user.click(preview)
     expect(open).toHaveBeenCalledWith(
       'https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Edmonton%2C%20AB',
       '_blank',
@@ -242,10 +253,10 @@ describe('CleaningJobCreate: new contact and property under an existing client',
   })
 
   it('adds a new property from the Property dropdown, and returns to the picker', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await chooseClient()
-    await userEvent.click(screen.getByLabelText('Property'))
-    await userEvent.click(await screen.findByRole('button', { name: /New property/ }))
+    await user.click(screen.getByLabelText('Property'))
+    await user.click(await screen.findByRole('button', { name: /New property/ }))
 
     expect(await screen.findByLabelText('Address line 1')).toBeInTheDocument()
     expect(screen.getByLabelText('Square feet')).toBeInTheDocument()
@@ -254,7 +265,7 @@ describe('CleaningJobCreate: new contact and property under an existing client',
     // The contact picker is unchanged.
     expect(screen.getByLabelText('Contact')).toBeEnabled()
 
-    await userEvent.click(screen.getByRole('button', { name: /Pick an existing property/ }))
+    await user.click(screen.getByRole('button', { name: /Pick an existing property/ }))
     expect(await screen.findByLabelText('Property')).toBeEnabled()
     expect(screen.queryByLabelText('Address line 1')).not.toBeInTheDocument()
   })

@@ -1,14 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ConfigProvider } from 'antd'
 import type { Dayjs } from 'dayjs'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { CleaningJobCreate } from '@/features/cleaning-jobs/pages/CleaningJobCreate'
-
-// These tests type through whole forms, which takes longer than the 5s default when the suite runs
-// in parallel on a loaded machine (CI). Each test gets 20s.
-vi.setConfig({ testTimeout: 20_000 })
 
 const useSelect = vi.fn()
 const createJob = vi.fn()
@@ -133,7 +130,10 @@ const OPTIONS: Record<string, { label: string; value: string }[]> = {
   recurring_types: [{ label: 'Weekly', value: 'rt-weekly' }],
 }
 
+let user: ReturnType<typeof userEvent.setup>
+
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   useSelect.mockImplementation((args: { resource: string }) => ({
     selectProps: { options: OPTIONS[args.resource] ?? [], showSearch: true },
   }))
@@ -141,9 +141,17 @@ beforeEach(() => {
   zone.loaded = true
 })
 
+function renderCreate() {
+  return render(
+    <ConfigProvider theme={{ token: { motion: false } }}>
+      <CleaningJobCreate />
+    </ConfigProvider>,
+  )
+}
+
 async function choose(label: string, option: string) {
-  await userEvent.click(screen.getByLabelText(label))
-  await userEvent.click(await screen.findByTitle(option, {}, { timeout: 4000 }))
+  await user.click(screen.getByLabelText(label))
+  await user.click(await screen.findByTitle(option, {}, { timeout: 4000 }))
 }
 
 async function fillRequiredFields() {
@@ -158,8 +166,8 @@ async function fillRequiredFields() {
   })
   await choose('Contact', 'Pat Lee · 780-555-0100')
   await choose('Property', '12 Maple Ridge Crescent, Edmonton, AB')
-  await userEvent.type(screen.getByLabelText('Estimated hours'), '3')
-  await userEvent.type(screen.getByLabelText('Rate (CAD)'), '150')
+  await user.type(screen.getByLabelText('Estimated hours'), '3')
+  await user.type(screen.getByLabelText('Rate (CAD)'), '150')
 }
 
 /** The date, company, cleaning type, hours and rate, but no client. */
@@ -169,8 +177,8 @@ async function fillBasics() {
   })
   await choose('Company', 'The Tidy Team')
   await choose('Cleaning type', 'Deep')
-  await userEvent.type(screen.getByLabelText('Estimated hours'), '3')
-  await userEvent.type(screen.getByLabelText('Rate (CAD)'), '150')
+  await user.type(screen.getByLabelText('Estimated hours'), '3')
+  await user.type(screen.getByLabelText('Rate (CAD)'), '150')
 }
 
 const EXPECTED_PAYLOAD = {
@@ -189,7 +197,7 @@ const EXPECTED_PAYLOAD = {
 
 describe('CleaningJobCreate: save', () => {
   it('keeps Save disabled until every required field is valid', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await fillRequiredFields()
     await vi.waitFor(() => {
@@ -198,12 +206,12 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('saves once with the form values as the payload, with no cleaners assigned', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
@@ -212,12 +220,12 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('starts one save for a double click', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }))
+    await user.dblClick(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
     })
@@ -229,14 +237,14 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('sends the assigned cleaners', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
-    await userEvent.click(screen.getByText('Zed Adams'))
-    await userEvent.click(screen.getByRole('button', { name: /Add/ }))
+    await user.click(screen.getByText('Zed Adams'))
+    await user.click(screen.getByRole('button', { name: /Add/ }))
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
@@ -245,12 +253,12 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('shows a message and goes to the list after a successful save', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
     })
@@ -262,12 +270,12 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('shows the error and stays on the form with its values when the save fails', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
     })
@@ -280,7 +288,7 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('says why Save is off, and stops saying it once the form is valid', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     expect(screen.getByRole('status')).toHaveTextContent('Fill in the required fields to save.')
     await fillRequiredFields()
     await vi.waitFor(() => {
@@ -291,24 +299,24 @@ describe('CleaningJobCreate: save', () => {
 
   it('keeps Save off until the time zone has loaded', async () => {
     zone.loaded = false
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     zone.loaded = true
     // Any edit re-renders the page, which reads the time zone again.
-    await userEvent.type(screen.getByLabelText('Notes'), 'x')
+    await user.type(screen.getByLabelText('Notes'), 'x')
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
   })
 
   it('lets the user save again after a failed save', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
     })
@@ -319,33 +327,33 @@ describe('CleaningJobCreate: save', () => {
     }
     options.onError(new JobSaveError('Client does not belong to this company', '23503'))
     options.onSettled()
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(2)
     })
   })
 
   it('saves a new client with its contact and property', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillBasics()
-    await userEvent.type(screen.getByLabelText('Client'), 'Mary Ann Smith')
-    await userEvent.click(await screen.findByRole('button', { name: /New client/ }))
-    await userEvent.clear(screen.getByLabelText('First name'))
-    await userEvent.type(screen.getByLabelText('First name'), 'Mary Ann')
-    await userEvent.clear(screen.getByLabelText('Last name'))
-    await userEvent.type(screen.getByLabelText('Last name'), 'Smith')
-    await userEvent.type(screen.getByLabelText('Contact number'), '780-555-0166')
+    await user.type(screen.getByLabelText('Client'), 'Mary Ann Smith')
+    await user.click(await screen.findByRole('button', { name: /New client/ }))
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Mary Ann' } })
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Smith' } })
+    fireEvent.change(screen.getByLabelText('Contact number'), {
+      target: { value: '780-555-0166' },
+    })
     await choose('Property type', 'House')
-    await userEvent.type(screen.getByLabelText('Square feet'), '1200')
-    await userEvent.type(screen.getByLabelText('Address line 1'), '9 New St')
-    await userEvent.type(screen.getByLabelText('City'), 'Edmonton')
-    await userEvent.type(screen.getByLabelText('Province / state'), 'AB')
-    await userEvent.type(screen.getByLabelText('Postal code'), 'T5J 0N3')
-    await userEvent.type(screen.getByLabelText('Country code'), 'ca')
+    await user.type(screen.getByLabelText('Square feet'), '1200')
+    fireEvent.change(screen.getByLabelText('Address line 1'), { target: { value: '9 New St' } })
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Edmonton' } })
+    fireEvent.change(screen.getByLabelText('Province / state'), { target: { value: 'AB' } })
+    fireEvent.change(screen.getByLabelText('Postal code'), { target: { value: 'T5J 0N3' } })
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'ca' } })
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
@@ -376,32 +384,32 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('saves a new contact and a new property under the existing client', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillBasics()
     await choose('Client', 'Xavier Ashby')
     await vi.waitFor(() => {
       expect(screen.getByLabelText('Contact')).toBeEnabled()
     })
-    await userEvent.click(screen.getByLabelText('Contact'))
-    await userEvent.click(await screen.findByRole('button', { name: /New contact/ }))
-    await userEvent.clear(screen.getByLabelText('First name'))
-    await userEvent.type(screen.getByLabelText('First name'), 'Nia')
-    await userEvent.clear(screen.getByLabelText('Last name'))
-    await userEvent.type(screen.getByLabelText('Last name'), 'Fox')
-    await userEvent.type(screen.getByLabelText('Contact number'), '780-555-0177')
-    await userEvent.click(screen.getByLabelText('Property'))
-    await userEvent.click(await screen.findByRole('button', { name: /New property/ }))
+    await user.click(screen.getByLabelText('Contact'))
+    await user.click(await screen.findByRole('button', { name: /New contact/ }))
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Nia' } })
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Fox' } })
+    fireEvent.change(screen.getByLabelText('Contact number'), {
+      target: { value: '780-555-0177' },
+    })
+    await user.click(screen.getByLabelText('Property'))
+    await user.click(await screen.findByRole('button', { name: /New property/ }))
     await choose('Property type', 'House')
-    await userEvent.type(screen.getByLabelText('Square feet'), '900')
-    await userEvent.type(screen.getByLabelText('Address line 1'), '44 Side St')
-    await userEvent.type(screen.getByLabelText('City'), 'Edmonton')
-    await userEvent.type(screen.getByLabelText('Province / state'), 'AB')
-    await userEvent.type(screen.getByLabelText('Postal code'), 'T5J 0N3')
-    await userEvent.type(screen.getByLabelText('Country code'), 'CA')
+    await user.type(screen.getByLabelText('Square feet'), '900')
+    fireEvent.change(screen.getByLabelText('Address line 1'), { target: { value: '44 Side St' } })
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Edmonton' } })
+    fireEvent.change(screen.getByLabelText('Province / state'), { target: { value: 'AB' } })
+    fireEvent.change(screen.getByLabelText('Postal code'), { target: { value: 'T5J 0N3' } })
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'CA' } })
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
@@ -438,13 +446,13 @@ describe('CleaningJobCreate: save', () => {
   })
 
   it('sends the pets typed in the Pets field', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
-    await userEvent.type(screen.getByLabelText('Pets'), 'Two dogs')
+    fireEvent.change(screen.getByLabelText('Pets'), { target: { value: 'Two dogs' } })
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)
@@ -454,18 +462,18 @@ describe('CleaningJobCreate: save', () => {
 
   it('shows Save as loading while the save is running', () => {
     useCreateCleaningJob.mockReturnValue({ mutate: createJob, isPending: true })
-    render(<CleaningJobCreate />)
+    renderCreate()
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-loading', 'true')
   })
 
   it('sends recurring_type_id when a recurring type is chosen', async () => {
-    render(<CleaningJobCreate />)
+    renderCreate()
     await fillRequiredFields()
     await choose('Recurring', 'Weekly')
     await vi.waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => {
       expect(createJob).toHaveBeenCalledTimes(1)

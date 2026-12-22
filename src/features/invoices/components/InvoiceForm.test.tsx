@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ConfigProvider } from 'antd'
 import dayjs from 'dayjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { InvoiceForm, SAVED_AND_PRINTED } from '@/features/invoices/components/InvoiceForm'
@@ -10,9 +11,6 @@ import {
   type InvoiceFormValues,
 } from '@/features/invoices/utils/invoiceForm'
 import { RpcError } from '@/features/invoices/utils/rpcError'
-
-// These tests type through a whole form, which takes longer than the 5s default under load.
-vi.setConfig({ testTimeout: 20_000 })
 
 vi.mock('@/shared/auth/useUserCompany', () => ({
   useUserCompany: () => ({ isLoaded: true, companyId: TIDY }),
@@ -194,6 +192,8 @@ const MAIDS_TEMPLATES = [
   { id: 't-modern', variant: 'modern', version: 2, company_billed_to_id: null },
 ]
 
+let user: ReturnType<typeof userEvent.setup>
+
 function renderForm(
   props: Partial<{
     invoiceId: string | null
@@ -202,23 +202,28 @@ function renderForm(
   }> = {},
 ) {
   return render(
-    <InvoiceForm
-      invoiceId={props.invoiceId ?? null}
-      expectedUpdatedAt={props.expectedUpdatedAt ?? null}
-      initialValues={props.initialValues ?? newInvoiceValues()}
-    />,
+    <ConfigProvider theme={{ token: { motion: false } }}>
+      <InvoiceForm
+        invoiceId={props.invoiceId ?? null}
+        expectedUpdatedAt={props.expectedUpdatedAt ?? null}
+        initialValues={props.initialValues ?? newInvoiceValues()}
+      />
+    </ConfigProvider>,
   )
 }
 
 /** Picks a client and fills the first line, the least a new invoice needs. */
 async function fillMinimum() {
-  await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-  await userEvent.click(await screen.findByTitle('Ellen Park'))
-  await userEvent.type(screen.getByLabelText('Item 1 description'), 'Deep clean')
-  await userEvent.type(screen.getByLabelText('Item 1 unit price'), '120')
+  await user.click(screen.getByRole('combobox', { name: 'Client' }))
+  await user.click(await screen.findByTitle('Ellen Park'))
+  fireEvent.change(screen.getByLabelText('Item 1 description'), {
+    target: { value: 'Deep clean' },
+  })
+  await user.type(screen.getByLabelText('Item 1 unit price'), '120')
 }
 
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   loaded.billing = TIDY_BILLING
   loaded.maidsBilling = MAIDS_BILLING
   loaded.templates = TEMPLATES
@@ -255,10 +260,10 @@ describe('InvoiceForm', () => {
 
   it("shows the billed company's address, invoice email and contact number", async () => {
     renderForm()
-    await userEvent.click(screen.getByText('Company'))
+    await user.click(screen.getByText('Company'))
     expect(screen.queryByText('Billed invoice email')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Maids in Pink'))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
     expect(screen.getByText('200 Second Ave, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
     expect(screen.getByText('accounts@maidsinpink.example')).toBeInTheDocument()
     expect(screen.getByText('780-555-0199')).toBeInTheDocument()
@@ -268,8 +273,8 @@ describe('InvoiceForm', () => {
   it("shows the billed client's job address and contact number, or Not set", async () => {
     renderForm()
     expect(screen.queryByText('Billed contact number')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-    await userEvent.click(await screen.findByTitle('Ellen Park'))
+    await user.click(screen.getByRole('combobox', { name: 'Client' }))
+    await user.click(await screen.findByTitle('Ellen Park'))
     expect(screen.getByText('9 Elm St, Calgary, AB T5J 0A1, CA')).toBeInTheDocument()
     expect(screen.getByText('403-555-0111')).toBeInTheDocument()
     expect(screen.queryByText('Billed invoice email')).not.toBeInTheDocument()
@@ -282,26 +287,26 @@ describe('InvoiceForm', () => {
     expect(screen.getByText('Billed address').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByText('Billed contact number').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
-    await userEvent.click(screen.getByRole('button', { name: /Update client details here/ }))
+    await user.click(screen.getByRole('button', { name: /Update client details here/ }))
     expect(navigate).toHaveBeenCalledWith('/clients/edit/c1')
   })
 
   it('offers no update button once the billed client has an address and contact', async () => {
     renderForm()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-    await userEvent.click(await screen.findByTitle('Ellen Park'))
+    await user.click(screen.getByRole('combobox', { name: 'Client' }))
+    await user.click(await screen.findByTitle('Ellen Park'))
     expect(screen.queryByRole('button', { name: /Update client details here/ })).toBeNull()
   })
 
   it('shows Not set for a billed company without them and still saves', async () => {
     loaded.maidsBilling = null
     renderForm()
-    await userEvent.click(screen.getByText('Company'))
-    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Maids in Pink'))
+    await user.click(screen.getByText('Company'))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
     expect(screen.getByText('Billed invoice email').nextSibling).toHaveTextContent('Not set')
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled()
-    await userEvent.click(screen.getByRole('button', { name: /Update company details here/ }))
+    await user.click(screen.getByRole('button', { name: /Update company details here/ }))
     expect(navigate).toHaveBeenCalledWith(`/companies/edit/${MAIDS}`)
   })
 
@@ -370,13 +375,13 @@ describe('InvoiceForm', () => {
   it('asks before leaving once something is typed', async () => {
     renderForm()
     expect(setWarnWhen).toHaveBeenLastCalledWith(false)
-    await userEvent.type(screen.getByLabelText('Notes'), 'Gate code 1234')
+    await user.type(screen.getByLabelText('Notes'), 'Gate code 1234')
     expect(setWarnWhen).toHaveBeenLastCalledWith(true)
   })
 
   it('checks the form inline and saves nothing while it is incomplete', async () => {
     renderForm()
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     expect(await screen.findByText('Pick who is billed')).toBeInTheDocument()
     expect(await screen.findByText('Describe the item')).toBeInTheDocument()
     expect(await screen.findByText('Price')).toBeInTheDocument()
@@ -386,9 +391,9 @@ describe('InvoiceForm', () => {
   it('always keeps at least one item', async () => {
     renderForm()
     expect(screen.getByRole('button', { name: 'Remove item 1' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: /Add item/ }))
+    await user.click(screen.getByRole('button', { name: /Add item/ }))
     expect(screen.getByRole('button', { name: 'Remove item 1' })).toBeEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Remove item 2' }))
+    await user.click(screen.getByRole('button', { name: 'Remove item 2' }))
     expect(screen.getByRole('button', { name: 'Remove item 1' })).toBeDisabled()
     expect(screen.queryByLabelText('Item 2 description')).not.toBeInTheDocument()
   })
@@ -396,7 +401,7 @@ describe('InvoiceForm', () => {
   it('saves a draft with the current template of the style and goes to the list', async () => {
     renderForm()
     await fillMinimum()
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith('/invoices')
     })
@@ -436,14 +441,14 @@ describe('InvoiceForm', () => {
 
   it('bills a company other than the issuer', async () => {
     renderForm()
-    await userEvent.click(screen.getByText('Company'))
-    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Maids in Pink'))
+    await user.click(screen.getByText('Company'))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
     // The issuer is not offered: a company never bills itself.
     expect(document.querySelector('.ant-select-item-option[title="The Tidy Team"]')).toBeNull()
-    await userEvent.type(screen.getByLabelText('Item 1 description'), 'Subcontract')
-    await userEvent.type(screen.getByLabelText('Item 1 unit price'), '50')
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.type(screen.getByLabelText('Item 1 description'), 'Subcontract')
+    await user.type(screen.getByLabelText('Item 1 unit price'), '50')
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
@@ -455,7 +460,7 @@ describe('InvoiceForm', () => {
   it('saves, sends and prints the saved invoice, then opens its page', async () => {
     renderForm()
     await fillMinimum()
-    await userEvent.click(screen.getByRole('button', { name: /^printer Save$/ }))
+    await user.click(screen.getByRole('button', { name: /^printer Save$/ }))
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith('/invoices/show/i-new')
     })
@@ -469,7 +474,7 @@ describe('InvoiceForm', () => {
     issueInvoice.mockRejectedValue(new RpcError('An invoice needs at least one line', '22023'))
     renderForm()
     await fillMinimum()
-    await userEvent.click(screen.getByRole('button', { name: /^printer Save$/ }))
+    await user.click(screen.getByRole('button', { name: /^printer Save$/ }))
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith('/invoices/show/i-new')
     })
@@ -483,7 +488,7 @@ describe('InvoiceForm', () => {
     )
     renderForm()
     await fillMinimum()
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     expect(
       await screen.findByText('That invoice was changed by someone else. Reload and try again.'),
     ).toBeInTheDocument()
@@ -503,9 +508,9 @@ describe('InvoiceForm', () => {
         lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
       },
     })
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cleaning jobs' }))
-    await userEvent.click(await screen.findByTitle(/2 Dec 2026.*\(\$80\.00\)/))
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByRole('combobox', { name: 'Cleaning jobs' }))
+    await user.click(await screen.findByTitle(/2 Dec 2026.*\(\$80\.00\)/))
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
@@ -532,9 +537,9 @@ describe('InvoiceForm', () => {
         ],
       },
     })
-    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Maids in Pink'))
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
@@ -549,16 +554,16 @@ describe('InvoiceForm', () => {
   it('auto-selects a matching company_billed_to_id template and clears default notes/terms, then restores on switching back', async () => {
     renderForm()
     // User selects Modern first while on Client.
-    await userEvent.click(screen.getByRole('combobox', { name: 'Style' }))
-    await userEvent.click(await screen.findByTitle('Modern'))
+    await user.click(screen.getByRole('combobox', { name: 'Style' }))
+    await user.click(await screen.findByTitle('Modern'))
 
     // Switching to Company -> Maids in Pink picks its matching company_billed_to_id template.
-    await userEvent.click(screen.getByText('Company'))
-    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Maids in Pink'))
-    await userEvent.type(screen.getByLabelText('Item 1 description'), 'Weekly clean')
-    await userEvent.type(screen.getByLabelText('Item 1 unit price'), '180')
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByText('Company'))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
+    await user.type(screen.getByLabelText('Item 1 description'), 'Weekly clean')
+    await user.type(screen.getByLabelText('Item 1 unit price'), '180')
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
@@ -574,14 +579,14 @@ describe('InvoiceForm', () => {
 
   it('restores default notes and terms when switching from Maids in Pink back to Client', async () => {
     renderForm()
-    await userEvent.click(screen.getByText('Company'))
-    await userEvent.click(screen.getByRole('combobox', { name: 'Company' }))
-    await userEvent.click(await screen.findByTitle('Maids in Pink'))
+    await user.click(screen.getByText('Company'))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
     await waitFor(() => {
       expect(screen.getByLabelText('Notes')).toHaveValue('')
     })
 
-    await userEvent.click(screen.getByText('Client'))
+    await user.click(screen.getByText('Client'))
     await waitFor(() => {
       expect(screen.getByLabelText('Notes')).toHaveValue(DEFAULT_INVOICE_NOTES)
       expect(screen.getByLabelText('Terms and conditions')).toHaveValue(DEFAULT_INVOICE_TERMS)
@@ -596,13 +601,17 @@ describe('InvoiceForm', () => {
 
   it('forwards optional tip and per-line customer, address and hours without description', async () => {
     renderForm()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-    await userEvent.click(await screen.findByTitle('Ellen Park'))
-    await userEvent.type(screen.getByLabelText('Item 1 customer'), 'Wren Whitcombe')
-    await userEvent.type(screen.getByLabelText('Item 1 service address'), '42 Oak Ave')
-    await userEvent.type(screen.getByLabelText('Item 1 unit price'), '30')
-    await userEvent.type(screen.getByLabelText('Tip'), '25')
-    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await user.click(screen.getByRole('combobox', { name: 'Client' }))
+    await user.click(await screen.findByTitle('Ellen Park'))
+    fireEvent.change(screen.getByLabelText('Item 1 customer'), {
+      target: { value: 'Wren Whitcombe' },
+    })
+    fireEvent.change(screen.getByLabelText('Item 1 service address'), {
+      target: { value: '42 Oak Ave' },
+    })
+    await user.type(screen.getByLabelText('Item 1 unit price'), '30')
+    await user.type(screen.getByLabelText('Tip'), '25')
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
       expect(saveInvoice).toHaveBeenCalledWith(
         {},
