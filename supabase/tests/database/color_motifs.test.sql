@@ -21,7 +21,7 @@ select set_eq(
   $$select conrelid::regclass::text from pg_constraint
     where conname like '%\_color\_motif\_valid' and contype = 'c'
       and pg_get_constraintdef(oid) like '%color_motifs()%'$$,
-  $$values ('companies'), ('cleaning_types'), ('cleaning_statuses')$$,
+  $$values ('companies'), ('cleaning_types'), ('cleaning_statuses'), ('recurring_types')$$,
   'each table checks color_motif against color_motifs()'
 );
 
