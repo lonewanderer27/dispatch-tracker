@@ -108,3 +108,46 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await page.getByRole('dialog').getByRole('button', { name: 'Void invoice' }).click()
   await expect(page.getByText('Void', { exact: true })).toBeVisible()
 })
+
+test('an Admin records a partial payment and then settles an invoice in full', async ({ page }) => {
+  test.setTimeout(60_000)
+
+  await page.goto('/invoices/create')
+  await pickClient(page, 'Sam Newbie')
+  await page.getByLabel('Item 1 description').fill(`Partial Pay E2E ${Date.now()}`)
+  await page.getByLabel('Item 1 unit price').fill('100')
+  await page.getByRole('button', { name: /Save$/ }).click()
+  await expect(page).toHaveURL(/\/invoices\/show\//)
+
+  // 1. Record a partial payment ($52.50 of $105.00 = 50% downpayment).
+  await page.getByRole('button', { name: 'Record payment' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('Partial payment').click()
+  await dialog.getByRole('button', { name: /50%/ }).click()
+  await dialog.getByLabel('Reference').fill('DEP-E2E')
+  await dialog.getByLabel('Note').fill('Deposit via e-transfer')
+  await dialog.getByRole('button', { name: 'Record partial payment' }).click()
+  await expect(dialog).toBeHidden()
+
+  await expect(page.getByText('50% Downpayment')).toBeVisible()
+  await expect(page.getByText('DEP-E2E')).toBeVisible()
+  await expect(page.getByText('Deposit via e-transfer')).toBeVisible()
+
+  // 2. Settle remaining balance via Mark as fully paid.
+  await page.getByRole('button', { name: 'Mark paid' }).click()
+  await page.getByRole('dialog').getByLabel('Reference').fill('BAL-E2E')
+  await page.getByRole('dialog').getByRole('button', { name: 'Mark as fully paid' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await expect(page.getByText('Fully Paid')).toBeVisible()
+  await expect(page.getByText('BAL-E2E')).toBeVisible()
+
+  // 3. Clean up: unmark paid and void so seeded data stays clean.
+  await page.getByRole('button', { name: 'Unmark paid' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Unmark paid' }).click()
+  await expect(page.getByText('No payments recorded yet')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Void' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Void invoice' }).click()
+  await expect(page.getByText('Void', { exact: true })).toBeVisible()
+})
