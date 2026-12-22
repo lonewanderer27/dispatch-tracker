@@ -32,6 +32,9 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     ],
     feedbacks: [],
     avg_rating: null,
+    recurring_type_id: null,
+    recurring_type_name: null,
+    recurring_type_color: null,
     total_count: 1,
     ...overrides,
   }

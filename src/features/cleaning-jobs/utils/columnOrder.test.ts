@@ -3,6 +3,7 @@ import { DEFAULT_COLUMN_ORDER, parseColumnOrder } from '@/features/cleaning-jobs
 
 describe('parseColumnOrder', () => {
   it('returns the default order when nothing is saved', () => {
+    expect(DEFAULT_COLUMN_ORDER).toContain('recurring_type')
     expect(parseColumnOrder(null)).toEqual([...DEFAULT_COLUMN_ORDER])
   })
 

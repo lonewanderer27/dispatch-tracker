@@ -16,6 +16,7 @@ const LOOKUPS: FilterLookups = {
   ]),
   cleaningStatuses: new Map([['s-1', 'Booked']]),
   cleaningTypes: new Map([['t-1', 'Deep clean']]),
+  recurringTypes: new Map([['r-1', 'Weekly']]),
 }
 
 describe('buildFilterChips', () => {
@@ -34,6 +35,7 @@ describe('buildFilterChips', () => {
         cleaningStatusIds: ['s-1'],
         clientIds: ['c-1', 'c-2'],
         cleaningTypeIds: ['t-1'],
+        recurringTypeIds: ['r-1'],
         ratings: [4, 1],
       },
       LOOKUPS,
@@ -47,6 +49,7 @@ describe('buildFilterChips', () => {
       'Client: Xavier',
       'Client: Yara',
       'Cleaning type: Deep clean',
+      'Recurring: Weekly',
       'Rating: 4 stars',
       'Rating: 1 star',
     ])

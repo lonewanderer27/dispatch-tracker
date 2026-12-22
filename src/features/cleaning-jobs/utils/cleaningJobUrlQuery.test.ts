@@ -39,12 +39,15 @@ describe('parseQuery', () => {
     })
   })
 
-  it('reads the cleaner, company, client and type id lists', () => {
-    const { filters } = parse(`cleaner=${DONE}&company=${BOOKED}&client=${DONE}&type=${BOOKED}`)
+  it('reads the cleaner, company, client, type and recurring id lists', () => {
+    const { filters } = parse(
+      `cleaner=${DONE}&company=${BOOKED}&client=${DONE}&type=${BOOKED}&recurring=${DONE}`,
+    )
     expect(filters.cleanerIds).toEqual([DONE])
     expect(filters.companyIds).toEqual([BOOKED])
     expect(filters.clientIds).toEqual([DONE])
     expect(filters.cleaningTypeIds).toEqual([BOOKED])
+    expect(filters.recurringTypeIds).toEqual([DONE])
   })
 
   it('drops bad ids and duplicates but keeps the good ones', () => {
@@ -120,6 +123,7 @@ describe('serializeQuery', () => {
         ...DEFAULT_QUERY.filters,
         cleanerIds: [DONE, BOOKED],
         clientIds: [BOOKED],
+        recurringTypeIds: [DONE],
         ratings: [0, 5],
         dateRange: 'last_3_months',
       },
