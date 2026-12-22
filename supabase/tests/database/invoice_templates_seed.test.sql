@@ -82,10 +82,11 @@ select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
      and company_billed_to_id is null
      and template like '%<title>{{invoice_title}}</title>%'
+     and template like '%{{company_name}}%'
      and template like '%{{company_billing_name}}%'
      and template like '%{{#lines}}%{{description}}%{{quantity}}%{{unit_price}}%{{amount}}%{{/lines}}%'),
   4::bigint,
-  'every general Tidy Team template is titled by the invoice number (or "Invoice #"), uses {{company_billing_name}}, and has a table of its lines'
+  'every general Tidy Team template is titled by the invoice number (or "Invoice #"), uses {{company_name}} and {{company_billing_name}}, and has a table of its lines'
 );
 
 select is(

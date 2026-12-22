@@ -390,7 +390,10 @@ from (values
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
-          <p class="sender">{{company_billing_name}}</p>
+          <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -899,7 +902,7 @@ $html$),
             {{#has_logo}}
             <img class="logo" src="{{assets_url}}/logo.png" alt="" />
             {{/has_logo}}
-            <p class="sender">{{company_billing_name}}</p>
+            <p class="sender">{{company_name}}</p>
           </div>
           <h1>Invoice</h1>
         </div>
@@ -909,7 +912,10 @@ $html$),
       <section class="parties">
         <div class="party">
           <p class="label">From</p>
-          <p class="name">{{company_billing_name}}</p>
+          <p class="name">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -1408,7 +1414,10 @@ $html$),
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
-          <p class="sender">{{company_billing_name}}</p>
+          <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -1951,7 +1960,10 @@ $html$),
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
-          <p class="sender">{{company_billing_name}}</p>
+          <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_contact_no}}
           <p>{{company_contact_no}}</p>
           {{/company_contact_no}}

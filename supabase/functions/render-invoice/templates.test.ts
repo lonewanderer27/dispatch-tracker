@@ -369,16 +369,27 @@ Deno.test(
 )
 
 for (const variant of VARIANTS) {
-  Deno.test(`${variant}: displays issuer billingName when set`, async () => {
-    const page = await readPage(variant)
-    const shown = text(
-      renderInvoice(
+  Deno.test(
+    `${variant}: shows company name bold above the issuer billingName when set`,
+    async () => {
+      const page = await readPage(variant)
+      const html = renderInvoice(
         page,
         input({ issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' } }),
-      ),
-    )
-    assertStringIncludes(shown, 'The Tidy Team Cleaning Inc.')
-  })
+      )
+      assertStringIncludes(html, '<p class="sender">The Tidy Team</p>')
+      assertStringIncludes(html, '<p>The Tidy Team Cleaning Inc.</p>')
+      const shown = text(html)
+      assert(
+        shown.indexOf('The Tidy Team') < shown.indexOf('The Tidy Team Cleaning Inc.'),
+        'the billing name is shown above the company name',
+      )
+      assert(
+        !text(renderInvoice(page, input())).includes('The Tidy Team Cleaning Inc.'),
+        'the billing name line is hidden when unset',
+      )
+    },
+  )
 
   Deno.test(`${variant}: shows tip only when greater than zero`, async () => {
     const page = await readPage(variant)

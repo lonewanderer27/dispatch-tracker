@@ -70,7 +70,7 @@ Deno.test('formatAddress joins the parts that are set', () => {
 Deno.test('buildView formats the values and shows sections only when set', () => {
   const view = buildView(input())
   assertEquals(view.invoice_number, 'TT-20261201-01')
-  assertEquals(view.company_billing_name, 'The Tidy Team')
+  assertEquals(view.company_billing_name, '')
   assertEquals(view.total_due, '$263.03')
   assertEquals(view.gst_percent, '5')
   assertEquals(view.tip, false)
@@ -83,7 +83,9 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals((view.lines as unknown[]).length, 2)
 })
 
-Deno.test('buildView prefers issuer billingName for company_billing_name when set', () => {
+Deno.test('buildView sets company_billing_name only when issuer billingName is set', () => {
+  const without = buildView(input())
+  assertEquals(without.company_billing_name, '')
   const view = buildView(
     input({ issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' } }),
   )

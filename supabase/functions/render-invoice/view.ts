@@ -121,7 +121,7 @@ export function buildView(input: RenderInput): Record<string, unknown> {
 
   return {
     company_name: input.issuer.name,
-    company_billing_name: input.issuer.billingName?.trim() || input.issuer.name,
+    company_billing_name: input.issuer.billingName?.trim() || '',
     company_address: formatAddress(input.issuer.address),
     invoice_number: input.invoiceNumber ?? '',
     // For <title>: a draft with no number names its PDF "Invoice #" (no "Assigned on save").
