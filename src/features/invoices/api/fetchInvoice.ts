@@ -7,7 +7,7 @@ import { throwIfError } from '@/features/invoices/utils/rpcError'
  * two company links need the foreign key name, because both point at `companies`.
  */
 const INVOICE_SELECT =
-  '*, invoice_lines(position, description, quantity, unit_price), invoice_templates(variant, company_billed_to_id), ' +
+  '*, invoice_lines(position, description, service_date, customer_name, service_address, quantity, unit_price), invoice_templates(variant, company_billed_to_id), ' +
   'issuer:companies!invoices_issued_by_company_id_fkey(name), ' +
   'bill_to_company:companies!invoices_bill_to_company_id_fkey(name), clients(name), ' +
   'invoice_cleaning_jobs(cleaning_job_id, cleaning_jobs(id, schedule, description, rate, clients(name)))'
@@ -26,7 +26,13 @@ export interface InvoiceLinkedCleaningJob {
 export type InvoiceDetail = Tables<'invoices'> & {
   invoice_lines: Pick<
     Tables<'invoice_lines'>,
-    'position' | 'description' | 'quantity' | 'unit_price'
+    | 'position'
+    | 'description'
+    | 'service_date'
+    | 'customer_name'
+    | 'service_address'
+    | 'quantity'
+    | 'unit_price'
   >[]
   invoice_templates: { variant: string; company_billed_to_id?: string | null } | null
   issuer: { name: string } | null

@@ -1,5 +1,6 @@
 /** The text columns of company_billing_details that the company form shows. */
 export const BILLING_TEXT_FIELDS = [
+  'name',
   'invoice_email',
   'address_line_1',
   'address_line_2',

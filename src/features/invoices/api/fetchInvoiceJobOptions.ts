@@ -1,4 +1,5 @@
 import { throwIfError } from '@/features/invoices/utils/rpcError'
+import { billingAddressSummary, type AddressParts } from '@/shared/company/billingAddress'
 import { fetchInvoicesForCleaningJobs } from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
 import { DRAFT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 import type { AppSupabaseClient } from '@/shared/supabase'
@@ -13,6 +14,7 @@ export interface InvoiceJobOption {
   description: string
   client_id: string
   client_name: string | null
+  address: string | null
   cleaning_types: { name: string }[]
   existing_invoice: {
     id: string
@@ -30,7 +32,9 @@ interface QueryOptions {
 }
 
 const JOB_OPTION_SELECT =
-  'id, schedule, rate, description, client_id, clients!inner(name, company_id), cleaning_job_cleaning_types(cleaning_types(name))'
+  'id, schedule, rate, description, client_id, clients!inner(name, company_id), ' +
+  'properties(address_line_1, address_line_2, city, province_state, postal_code, country_code), ' +
+  'cleaning_job_cleaning_types(cleaning_types(name))'
 
 interface RawJobOption {
   id: string
@@ -39,6 +43,7 @@ interface RawJobOption {
   description: string
   client_id: string
   clients: { name: string; company_id?: string } | null
+  properties?: AddressParts | null
   cleaning_job_cleaning_types?: { cleaning_types: { name: string } | null }[]
 }
 
@@ -53,6 +58,7 @@ function mapRow(
     description: row.description,
     client_id: row.client_id,
     client_name: row.clients?.name ?? null,
+    address: billingAddressSummary(row.properties),
     cleaning_types: (row.cleaning_job_cleaning_types ?? []).flatMap((link) =>
       link.cleaning_types ? [link.cleaning_types] : [],
     ),

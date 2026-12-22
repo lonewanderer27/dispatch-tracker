@@ -1,3 +1,4 @@
+import { billingAddressSummary, type AddressParts } from '@/shared/company/billingAddress'
 import type { InvoiceJobPrefillSource } from '@/shared/invoice-prefill/invoicePrefill'
 import type { AppSupabaseClient } from '@/shared/supabase'
 
@@ -5,7 +6,9 @@ import type { AppSupabaseClient } from '@/shared/supabase'
 const DONE_STATUS_ID = '10000000-0000-0000-0000-000000000004'
 
 const DONE_JOBS_SELECT =
-  'id, schedule, rate, description, client_id, cleaning_job_cleaning_types(cleaning_types(name))'
+  'id, schedule, rate, description, client_id, clients(name), ' +
+  'properties(address_line_1, address_line_2, city, province_state, postal_code, country_code), ' +
+  'cleaning_job_cleaning_types(cleaning_types(name))'
 
 interface RawDoneJob {
   id: string
@@ -13,6 +16,8 @@ interface RawDoneJob {
   rate: number
   description: string
   client_id: string
+  clients?: { name: string } | null
+  properties?: AddressParts | null
   cleaning_job_cleaning_types: { cleaning_types: { name: string } | null }[]
 }
 
@@ -37,6 +42,8 @@ export async function fetchDoneJobsForClient(
     id: row.id,
     company_id: companyId,
     client_id: row.client_id,
+    client_name: row.clients?.name ?? null,
+    address: billingAddressSummary(row.properties),
     description: row.description,
     rate: row.rate,
     schedule: row.schedule,

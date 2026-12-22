@@ -108,6 +108,12 @@ export function InvoiceShow() {
                 <Descriptions.Item label="Due date">
                   {formatInvoiceDate(invoice.due_date)}
                 </Descriptions.Item>
+                <Descriptions.Item label="Total manpower hours">
+                  {String(invoice.total_hours)}
+                </Descriptions.Item>
+                {invoice.tip > 0 ? (
+                  <Descriptions.Item label="Tip">{formatCad(invoice.tip)}</Descriptions.Item>
+                ) : null}
                 <Descriptions.Item label="Total">{formatCad(invoice.total)}</Descriptions.Item>
                 <Descriptions.Item label="Cleaning jobs">
                   {invoice.invoice_cleaning_jobs.length === 0 ? (

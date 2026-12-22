@@ -732,7 +732,7 @@ export function CleaningJobList() {
                       onClick={() => {
                         void invoiceCheck.checkAndProceed({
                           cleaningJobIds: [record.id],
-                          createUrl: invoiceCreateUrl(record, jobPrefillOptions),
+                          createUrl: invoiceCreateUrl(record, { ...jobPrefillOptions, timeZone }),
                           jobLabels: buildInvoiceJobLabels([record], timeZone),
                         })
                       }}
@@ -807,13 +807,14 @@ export function CleaningJobList() {
                       selectedJobIds.every((id) => invoiceCheck.checkingJobIds.includes(id))
                     }
                     onClick={() => {
+                      const opts = { ...jobPrefillOptions, timeZone }
                       void invoiceCheck.checkAndProceed({
                         cleaningJobIds: selectedJobIds,
-                        createUrl: invoiceCreateUrl(selectedJobs, jobPrefillOptions),
+                        createUrl: invoiceCreateUrl(selectedJobs, opts),
                         buildUrlForJobIds: (ids) =>
                           invoiceCreateUrl(
                             selectedJobs.filter((item) => ids.includes(item.id)),
-                            jobPrefillOptions,
+                            opts,
                           ),
                         jobLabels: buildInvoiceJobLabels(selectedJobs, timeZone),
                       })

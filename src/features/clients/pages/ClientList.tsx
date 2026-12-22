@@ -358,11 +358,15 @@ export function ClientList() {
         onCreateForJobs={(selectedJobs) => {
           setPickerState(null)
           const selectedIds = selectedJobs.map((job) => job.id)
+          const opts = { ...jobPrefillOptions, timeZone }
           void invoiceCheck.checkAndProceed({
             cleaningJobIds: selectedIds,
-            createUrl: buildCreateInvoiceUrlFromJobs(selectedJobs),
+            createUrl: buildCreateInvoiceUrlFromJobs(selectedJobs, opts),
             buildUrlForJobIds: (ids) =>
-              buildCreateInvoiceUrlFromJobs(selectedJobs.filter((job) => ids.includes(job.id))),
+              buildCreateInvoiceUrlFromJobs(
+                selectedJobs.filter((job) => ids.includes(job.id)),
+                opts,
+              ),
             jobLabels: buildInvoiceJobLabels(selectedJobs, timeZone),
           })
         }}

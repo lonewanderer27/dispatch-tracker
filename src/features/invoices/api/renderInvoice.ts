@@ -3,7 +3,10 @@ import type { AppSupabaseClient } from '@/shared/supabase'
 
 /** One line of an unsaved invoice, as the form holds it. */
 export interface InvoiceLineInput {
-  description: string
+  description: string | null
+  service_date?: string | null
+  customer_name?: string | null
+  service_address?: string | null
   quantity: number
   unit_price: number
 }
@@ -19,6 +22,7 @@ export interface RenderDraft {
   due_date: string | null
   notes: string | null
   terms_and_conditions: string | null
+  tip?: number
   /** An edited draft's number, shown in place of the draft's empty number; display only. */
   invoice_number?: string
   lines: InvoiceLineInput[]
