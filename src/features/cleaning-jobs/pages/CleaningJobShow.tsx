@@ -1,13 +1,15 @@
 import { FileTextOutlined } from '@ant-design/icons'
 import { EditButton, Show } from '@refinedev/antd'
 import { useCan, useOne } from '@refinedev/core'
-import { Button, Descriptions, Flex, Space, Typography } from 'antd'
+import { Button, Card, Col, Descriptions, Flex, Row, Space, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { JobFeedbackSection } from '@/features/cleaning-jobs/components/JobFeedbackSection'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
 import { contactSummary } from '@/features/cleaning-jobs/utils/createJobForm'
-import type { EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
+import { unwrapRecurringJob, type EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
+import { formatEffectivePeriod } from '@/shared/date-range/dateRange'
+import { ScheduleNextCleaningJob } from '@/shared/recurring-job/ScheduleNextCleaningJob'
 import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
 import { SHOW_JOB_SELECT } from '@/features/cleaning-jobs/utils/showJobQuery'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
@@ -27,6 +29,15 @@ import { formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
+const DESCRIPTION_STYLES = { label: { width: 150 } } as const
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Typography.Title level={5} style={{ margin: 0 }}>
+      {children}
+    </Typography.Title>
+  )
+}
 
 /** A cleaning job as loaded for the show screen (see SHOW_JOB_SELECT). */
 type ShowJobRow = Omit<EditJobRow, 'cleaning_job_cleaning_types'> & {
@@ -66,6 +77,7 @@ export function CleaningJobShow() {
   const { id } = useParams()
   const { timeZone } = usePreferredTimeZone()
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
+  const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
   const invoiceCheck = useInvoiceCreationCheck()
   const jobPrefillOptions = useJobInvoicePrefillOptions()
   const { result: job, query } = useOne<ShowJobRow>({
@@ -106,150 +118,225 @@ export function CleaningJobShow() {
       canDelete={false}
       isLoading={query.isLoading}
       headerButtons={
-        lockedInvoice ? (
-          <Link to={`/invoices/show/${lockedInvoice.id}`}>
-            <Button type="primary" icon={<FileTextOutlined />}>
-              View invoice
-            </Button>
-          </Link>
-        ) : canInvoice && job.clients ? (
-          <Button
-            type="primary"
-            icon={<FileTextOutlined />}
-            loading={invoiceCheck.isChecking}
-            onClick={() => {
-              if (!job.clients) return
-              void invoiceCheck.checkAndProceed({
-                cleaningJobIds: [job.id],
-                createUrl: invoiceCreateUrl(
-                  {
-                    id: job.id,
-                    company_id: job.clients.company_id,
-                    client_id: job.client_id,
-                    client_name: job.clients.name,
-                    address: address.data ?? null,
-                    schedule: job.schedule,
-                    description: job.description ?? '',
-                    rate: job.rate,
-                    cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
-                      row.cleaning_types ? [row.cleaning_types] : [],
-                    ),
-                  },
-                  { ...jobPrefillOptions, timeZone },
-                ),
-                jobLabels: buildInvoiceJobLabels(
-                  [
+        <Space wrap>
+          {lockedInvoice ? (
+            <Link to={`/invoices/show/${lockedInvoice.id}`}>
+              <Button type="primary" icon={<FileTextOutlined />}>
+                View invoice
+              </Button>
+            </Link>
+          ) : canInvoice && job.clients ? (
+            <Button
+              type="primary"
+              icon={<FileTextOutlined />}
+              loading={invoiceCheck.isChecking}
+              onClick={() => {
+                if (!job.clients) return
+                void invoiceCheck.checkAndProceed({
+                  cleaningJobIds: [job.id],
+                  createUrl: invoiceCreateUrl(
                     {
                       id: job.id,
-                      schedule: job.schedule,
-                      rate: job.rate,
+                      company_id: job.clients.company_id,
+                      client_id: job.client_id,
                       client_name: job.clients.name,
+                      address: address.data ?? null,
+                      schedule: job.schedule,
+                      description: job.description ?? '',
+                      rate: job.rate,
+                      cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
+                        row.cleaning_types ? [row.cleaning_types] : [],
+                      ),
                     },
-                  ],
-                  timeZone,
-                ),
-              })
-            }}
-          >
-            Create invoice
-          </Button>
-        ) : (
+                    { ...jobPrefillOptions, timeZone },
+                  ),
+                  jobLabels: buildInvoiceJobLabels(
+                    [
+                      {
+                        id: job.id,
+                        schedule: job.schedule,
+                        rate: job.rate,
+                        client_name: job.clients.name,
+                      },
+                    ],
+                    timeZone,
+                  ),
+                })
+              }}
+            >
+              Create invoice
+            </Button>
+          ) : null}
           <EditButton resource="cleaning_jobs" recordItemId={id} />
-        )
+        </Space>
       }
     >
-      <Typography.Title level={5}>When and what</Typography.Title>
-      <Descriptions bordered column={1} size="small">
-        <Descriptions.Item label="Date and time">
-          {job ? formatSchedule(job.schedule, timeZone) : '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label="Status">
-          {job?.cleaning_statuses ? (
-            <ColorMotifTag motif={job.cleaning_statuses.color_motif}>
-              {job.cleaning_statuses.name}
-            </ColorMotifTag>
-          ) : (
-            '-'
-          )}
-        </Descriptions.Item>
-        <Descriptions.Item label="Cleaning types">
-          <Space wrap>
-            {(job?.cleaning_job_cleaning_types ?? []).map((row, index) =>
-              row.cleaning_types ? (
-                <ColorMotifTag key={index} motif={row.cleaning_types.color_motif}>
-                  {row.cleaning_types.name}
-                </ColorMotifTag>
-              ) : null,
-            )}
-          </Space>
-        </Descriptions.Item>
-      </Descriptions>
+      {(() => {
+        const recurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
+        const assignedCleaners = (job?.cleaning_job_assignments ?? [])
+          .map((row) => (row.cleaners ? cleanerFullName(row.cleaners) : ''))
+          .filter(Boolean)
+        const notesText = job?.description?.trim() ? job.description : null
 
-      <Typography.Title level={5} style={{ marginTop: 24 }}>
-        Client
-      </Typography.Title>
-      <Descriptions bordered column={1} size="small">
-        <Descriptions.Item label="Company">
-          {job?.clients?.companies?.name ?? '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label="Client">{job?.clients?.name ?? '-'}</Descriptions.Item>
-        <Descriptions.Item label="Contact">
-          {job?.contacts ? contactSummary(job.contacts) : '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label="Messenger">
-          {orDash(job?.contacts?.messenger_link)}
-        </Descriptions.Item>
-        <Descriptions.Item label="WhatsApp">{orDash(job?.contacts?.whatsapp)}</Descriptions.Item>
-      </Descriptions>
+        return (
+          <Row gutter={[24, 24]} style={{ maxWidth: 1400 }}>
+            <Col xs={24} lg={14}>
+              <Flex vertical gap={16}>
+                <Card size="small" title={<SectionTitle>When and what</SectionTitle>}>
+                  <Descriptions bordered column={1} size="small" styles={DESCRIPTION_STYLES}>
+                    <Descriptions.Item label="Date and time">
+                      {job ? formatSchedule(job.schedule, timeZone) : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Status">
+                      {job?.cleaning_statuses ? (
+                        <ColorMotifTag motif={job.cleaning_statuses.color_motif}>
+                          {job.cleaning_statuses.name}
+                        </ColorMotifTag>
+                      ) : (
+                        '-'
+                      )}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Cleaning types">
+                      <Space wrap size={[4, 4]}>
+                        {(job?.cleaning_job_cleaning_types ?? []).map((row, index) =>
+                          row.cleaning_types ? (
+                            <ColorMotifTag key={index} motif={row.cleaning_types.color_motif}>
+                              {row.cleaning_types.name}
+                            </ColorMotifTag>
+                          ) : null,
+                        )}
+                      </Space>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Recurring">
+                      {!recurring?.recurring_types ? (
+                        <ColorMotifTag motif="default">One-time</ColorMotifTag>
+                      ) : (
+                        <Space wrap>
+                          <ColorMotifTag motif={recurring.recurring_types.color_motif}>
+                            {recurring.recurring_types.name}
+                          </ColorMotifTag>
+                          {recurring.effective_period ? (
+                            <Typography.Text type="secondary">
+                              {formatEffectivePeriod(recurring.effective_period)}
+                            </Typography.Text>
+                          ) : null}
+                        </Space>
+                      )}
+                    </Descriptions.Item>
+                  </Descriptions>
+                </Card>
 
-      <Typography.Title level={5} style={{ marginTop: 24 }}>
-        Job details
-      </Typography.Title>
-      <Descriptions bordered column={1} size="small">
-        <Descriptions.Item label="Property address">
-          <AddressLink address={address.data} />
-        </Descriptions.Item>
-        <Descriptions.Item label="Pets">
-          <span style={{ whiteSpace: 'pre-wrap' }}>{job?.pets ?? '-'}</span>
-        </Descriptions.Item>
-        <Descriptions.Item label="Cleaners">
-          {job && job.cleaning_job_assignments.length > 0
-            ? job.cleaning_job_assignments
-                .map((row) => (row.cleaners ? cleanerFullName(row.cleaners) : ''))
-                .filter(Boolean)
-                .join(', ')
-            : 'Unassigned'}
-        </Descriptions.Item>
-        <Descriptions.Item label="Rate">{job ? CAD.format(job.rate) : '-'}</Descriptions.Item>
-        <Descriptions.Item label="Est. hours">{job?.est_hours ?? '-'}</Descriptions.Item>
-        <Descriptions.Item label="Invoices">
-          {visibleInvoices.length === 0 ? (
-            '-'
-          ) : (
-            <Flex vertical gap={4} align="start">
-              {visibleInvoices.map((inv) => (
-                <Link key={inv.id} to={`/invoices/show/${inv.id}`}>
-                  <Space size={6}>
-                    <span>{`${inv.invoice_number} (${formatCad(inv.total)})`}</span>
-                    <ColorMotifTag motif={invoiceStatus(inv.status_id)?.motif}>
-                      {inv.status_name}
-                    </ColorMotifTag>
-                  </Space>
-                </Link>
-              ))}
-            </Flex>
-          )}
-        </Descriptions.Item>
-      </Descriptions>
+                <Card size="small" title={<SectionTitle>Client</SectionTitle>}>
+                  <Descriptions bordered column={1} size="small" styles={DESCRIPTION_STYLES}>
+                    <Descriptions.Item label="Company">
+                      {job?.clients?.companies?.name ?? '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Client">
+                      {job?.clients?.name ?? '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Contact">
+                      {job?.contacts ? contactSummary(job.contacts) : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Messenger">
+                      {orDash(job?.contacts?.messenger_link)}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="WhatsApp">
+                      {orDash(job?.contacts?.whatsapp)}
+                    </Descriptions.Item>
+                  </Descriptions>
+                </Card>
 
-      <Typography.Title level={5} style={{ marginTop: 24 }}>
-        Notes
-      </Typography.Title>
-      <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-        {job?.description ?? '-'}
-      </Typography.Paragraph>
+                <Card size="small" title={<SectionTitle>Job details</SectionTitle>}>
+                  <Descriptions bordered column={1} size="small" styles={DESCRIPTION_STYLES}>
+                    <Descriptions.Item label="Property address">
+                      <AddressLink address={address.data} />
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Pets">
+                      <span style={{ whiteSpace: 'pre-wrap' }}>{job?.pets ?? '-'}</span>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Cleaners">
+                      {assignedCleaners.length > 0 ? (
+                        <Space wrap size={[4, 4]}>
+                          {assignedCleaners.map((name) => (
+                            <Tag key={name} style={{ marginInlineEnd: 0 }}>
+                              {name}
+                            </Tag>
+                          ))}
+                        </Space>
+                      ) : (
+                        <Typography.Text type="secondary">Unassigned</Typography.Text>
+                      )}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Rate">
+                      {job ? CAD.format(job.rate) : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Est. hours">
+                      {job?.est_hours ?? '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Invoices">
+                      {visibleInvoices.length === 0 ? (
+                        '-'
+                      ) : (
+                        <Flex vertical gap={4} align="start">
+                          {visibleInvoices.map((inv) => (
+                            <Link key={inv.id} to={`/invoices/show/${inv.id}`}>
+                              <Space size={6}>
+                                <span>{`${inv.invoice_number} (${formatCad(inv.total)})`}</span>
+                                <ColorMotifTag motif={invoiceStatus(inv.status_id)?.motif}>
+                                  {inv.status_name}
+                                </ColorMotifTag>
+                              </Space>
+                            </Link>
+                          ))}
+                        </Flex>
+                      )}
+                    </Descriptions.Item>
+                  </Descriptions>
+                </Card>
+              </Flex>
+            </Col>
 
-      <JobFeedbackSection jobId={id} clientName={job?.clients?.name ?? ''} timeZone={timeZone} />
+            <Col xs={24} lg={10}>
+              <Flex vertical gap={16}>
+                {job && recurring?.recurring_types ? (
+                  <Card size="small" title={<SectionTitle>Duplicate recurring clean</SectionTitle>}>
+                    <ScheduleNextCleaningJob
+                      key={job.id}
+                      sourceJobId={job.id}
+                      sourceSchedule={job.schedule}
+                      clientName={job.clients?.name}
+                      recurringType={recurring.recurring_types}
+                      effectivePeriod={recurring.effective_period}
+                      nextCleaningJobId={recurring.next_cleaning_job_id}
+                      timeZone={timeZone}
+                      canSchedule={canCreateJob?.can === true}
+                    />
+                  </Card>
+                ) : null}
+
+                <Card size="small" title={<SectionTitle>Notes</SectionTitle>}>
+                  <Typography.Paragraph
+                    type={notesText ? undefined : 'secondary'}
+                    style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}
+                  >
+                    {notesText ?? 'No notes'}
+                  </Typography.Paragraph>
+                </Card>
+
+                <Card size="small" title={<SectionTitle>Feedback</SectionTitle>}>
+                  <JobFeedbackSection
+                    hideHeading
+                    jobId={id}
+                    clientName={job?.clients?.name ?? ''}
+                    timeZone={timeZone}
+                  />
+                </Card>
+              </Flex>
+            </Col>
+          </Row>
+        )
+      })()}
+
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />
     </Show>
   )
