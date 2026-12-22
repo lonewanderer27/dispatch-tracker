@@ -277,6 +277,7 @@ export function CleaningJobEdit() {
               nextCleaningJobId={savedRecurring.next_cleaning_job_id}
               timeZone={timeZone}
               canSchedule={canCreateJob?.can === true}
+              showSummary={false}
             />
           </Card>
         )

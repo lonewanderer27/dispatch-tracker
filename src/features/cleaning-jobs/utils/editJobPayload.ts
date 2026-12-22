@@ -1,5 +1,8 @@
 import type { EditJobFormValues } from '@/features/cleaning-jobs/utils/editJobForm'
-import { scheduleToIso } from '@/features/cleaning-jobs/utils/createJobPayload'
+import {
+  buildRecurringPayloadFields,
+  scheduleToIso,
+} from '@/features/cleaning-jobs/utils/createJobPayload'
 
 // A `type`, not an `interface`, so it can be sent where the generated Json type is expected.
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
@@ -45,12 +48,10 @@ export function buildUpdateJobPayload(
     cleaner_ids: values.cleaner_ids ?? [],
     contact_id: need(values.contact_id, 'contact'),
     property_id: need(values.property_id, 'property'),
-    ...(values.recurring_type_id
-      ? {
-          recurring_type_id: values.recurring_type_id,
-          effective_from: values.effective_from ? values.effective_from.format('YYYY-MM-DD') : null,
-          effective_to: values.effective_to ? values.effective_to.format('YYYY-MM-DD') : null,
-        }
-      : {}),
+    ...buildRecurringPayloadFields(
+      values.recurring_type_id,
+      values.effective_from,
+      values.effective_to,
+    ),
   }
 }

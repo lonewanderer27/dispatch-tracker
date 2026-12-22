@@ -1,9 +1,10 @@
-import { FileTextOutlined } from '@ant-design/icons'
+import { EditOutlined, FileTextOutlined } from '@ant-design/icons'
 import { EditButton, Show } from '@refinedev/antd'
 import { useCan, useOne } from '@refinedev/core'
 import { Button, Card, Col, Descriptions, Flex, Row, Space, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { EditJobRecurringModal } from '@/features/cleaning-jobs/components/EditJobRecurringModal'
 import { JobFeedbackSection } from '@/features/cleaning-jobs/components/JobFeedbackSection'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
 import { contactSummary } from '@/features/cleaning-jobs/utils/createJobForm'
@@ -78,6 +79,7 @@ export function CleaningJobShow() {
   const { timeZone } = usePreferredTimeZone()
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
   const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
+  const { data: canEditJob } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
   const invoiceCheck = useInvoiceCreationCheck()
   const jobPrefillOptions = useJobInvoicePrefillOptions()
   const { result: job, query } = useOne<ShowJobRow>({
@@ -88,6 +90,7 @@ export function CleaningJobShow() {
   })
   const address = useCompleteAddress(job?.property_id)
   const [linkedInvoices, setLinkedInvoices] = useState<ExistingJobInvoice[]>([])
+  const [recurringModalOpen, setRecurringModalOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -208,20 +211,35 @@ export function CleaningJobShow() {
                       </Space>
                     </Descriptions.Item>
                     <Descriptions.Item label="Recurring">
-                      {!recurring?.recurring_types ? (
-                        <ColorMotifTag motif="default">One-time</ColorMotifTag>
-                      ) : (
-                        <Space wrap>
-                          <ColorMotifTag motif={recurring.recurring_types.color_motif}>
-                            {recurring.recurring_types.name}
-                          </ColorMotifTag>
-                          {recurring.effective_period ? (
-                            <Typography.Text type="secondary">
-                              {formatEffectivePeriod(recurring.effective_period)}
-                            </Typography.Text>
-                          ) : null}
-                        </Space>
-                      )}
+                      <Space wrap align="center">
+                        {!recurring?.recurring_types ? (
+                          <ColorMotifTag motif="default">One-time</ColorMotifTag>
+                        ) : (
+                          <>
+                            <ColorMotifTag motif={recurring.recurring_types.color_motif}>
+                              {recurring.recurring_types.name}
+                            </ColorMotifTag>
+                            {recurring.effective_period ? (
+                              <Typography.Text type="secondary">
+                                {formatEffectivePeriod(recurring.effective_period)}
+                              </Typography.Text>
+                            ) : null}
+                          </>
+                        )}
+                        {canEditJob?.can === true && job ? (
+                          <Button
+                            type="link"
+                            size="small"
+                            icon={<EditOutlined />}
+                            style={{ paddingInline: 4 }}
+                            onClick={() => {
+                              setRecurringModalOpen(true)
+                            }}
+                          >
+                            {recurring?.recurring_types ? 'Edit' : 'Set recurring'}
+                          </Button>
+                        ) : null}
+                      </Space>
                     </Descriptions.Item>
                   </Descriptions>
                 </Card>
@@ -310,6 +328,7 @@ export function CleaningJobShow() {
                       nextCleaningJobId={recurring.next_cleaning_job_id}
                       timeZone={timeZone}
                       canSchedule={canCreateJob?.can === true}
+                      showSummary={false}
                     />
                   </Card>
                 ) : null}
@@ -337,6 +356,15 @@ export function CleaningJobShow() {
         )
       })()}
 
+      {recurringModalOpen && job ? (
+        <EditJobRecurringModal
+          jobId={job.id}
+          currentRecurring={unwrapRecurringJob(job.recurring_cleaning_jobs)}
+          onClose={() => {
+            setRecurringModalOpen(false)
+          }}
+        />
+      ) : null}
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />
     </Show>
   )
