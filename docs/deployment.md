@@ -59,6 +59,28 @@ where id = (select id from auth.users where email = 'YOUR_EMAIL_HERE');
 
 Never run the seeds (`supabase/seeds/`) on a hosted project. They create accounts with passwords that are printed in the README of a public repository.
 
+### What CI does not provision
+
+The database tests run against a temporary local Supabase stack, where migrations and all configured
+seeds are applied. A green CI run does **not** mean UAT or production has seed data. `deploy-uat`
+applies migrations, deploys Edge Functions and the web app; it deliberately does not run seeds or
+reset the hosted database.
+
+| Data or setting                                                                           | Provisioned on hosted deploy?    | How to provide it safely                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tables, columns, RLS, policies, RPCs and other schema changes                             | Yes, by migrations               | Add a migration; never change hosted schema manually.                                                                                                                                                   |
+| Required system/reference rows used by application code (for example invoice statuses)    | Only if a migration inserts them | Put stable, environment-independent rows in an idempotent migration. A row present only in `supabase/seeds/` exists locally, not on hosted databases.                                                   |
+| Environment-specific business data (companies, billing details, clients, templates, etc.) | No                               | Provision intentionally for that environment using a reviewed, non-destructive procedure. Do not copy the full local seed set.                                                                          |
+| Demo accounts and sample operational data (jobs, invoices, payments, and related rows)    | No                               | Keep these in local seeds and out of hosted environments.                                                                                                                                               |
+| Supabase Storage objects (for example invoice logos and fonts)                            | No                               | Upload the required files to the correct bucket and company folder separately. `objects_path` in `supabase/config.jsonc` is for the local stack; Storage files are not included in the database backup. |
+| Supabase Auth project settings and dashboard email templates                              | No                               | Configure them in the Supabase dashboard as described above under “Setting up an environment” and “Auth emails.”                                                                                        |
+
+When adding a feature that relies on seed data, classify each row before shipping: required shared
+reference data belongs in a migration; tenant-specific data needs a documented provisioning step;
+fixtures belong only in local seeds. Test required rows on a clean database created from migrations
+without seeds, so local seed data cannot hide a missing hosted prerequisite. For Storage, record the
+bucket, object paths and required files in the feature’s deployment instructions.
+
 ### The backup key
 
 ```bash
