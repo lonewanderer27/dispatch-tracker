@@ -38,6 +38,7 @@ export async function fetchCleaningJobs(
     ...(filters.recurringTypeIds.length > 0
       ? { p_recurring_type_ids: filters.recurringTypeIds }
       : {}),
+    ...(filters.paymentStatuses.length > 0 ? { p_payment_statuses: filters.paymentStatuses } : {}),
   })
   if (error) throw new Error(error.message)
   const rows = data as unknown as CleaningJobListRow[]

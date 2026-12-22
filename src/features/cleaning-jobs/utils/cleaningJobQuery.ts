@@ -1,7 +1,35 @@
 // The Cleaning Jobs list's filter and query model. Pure data: no database calls.
 export type CleaningJobSortKey =
-  'schedule' | 'client' | 'status' | 'cleaning_type' | 'recurring_type' | 'rating' | 'rate'
+  | 'schedule'
+  | 'client'
+  | 'status'
+  | 'cleaning_type'
+  | 'recurring_type'
+  | 'payment_status'
+  | 'rating'
+  | 'rate'
 type SortDirection = 'asc' | 'desc'
+export type PaymentStatusFilter = 'no_invoice' | 'draft' | 'awaiting_payment' | 'partial' | 'paid'
+
+export const PAYMENT_STATUS_FILTER_OPTIONS: readonly {
+  value: PaymentStatusFilter
+  label: string
+}[] = [
+  { value: 'no_invoice', label: 'No Invoice' },
+  { value: 'draft', label: 'Draft Invoice' },
+  { value: 'awaiting_payment', label: 'Awaiting Payment' },
+  { value: 'partial', label: 'Downpayment' },
+  { value: 'paid', label: 'Fully Paid' },
+]
+
+export const PAYMENT_STATUS_FILTER_LABELS: Record<PaymentStatusFilter, string> = {
+  no_invoice: 'No Invoice',
+  draft: 'Draft Invoice',
+  awaiting_payment: 'Awaiting Payment',
+  partial: 'Downpayment',
+  paid: 'Fully Paid',
+}
+
 export type DateRangeKey =
   | 'all'
   | 'next_month'
@@ -28,6 +56,7 @@ export interface CleaningJobFilters {
   cleaningTypeIds: string[]
   cleaningStatusIds: string[]
   recurringTypeIds: string[]
+  paymentStatuses: PaymentStatusFilter[]
   search: string
   ratings: number[]
   dateRange: DateRangeKey
@@ -53,6 +82,7 @@ export const EMPTY_FILTERS: CleaningJobFilters = {
   cleaningTypeIds: [],
   cleaningStatusIds: [],
   recurringTypeIds: [],
+  paymentStatuses: [],
   search: '',
   ratings: [],
   dateRange: 'all',
@@ -86,6 +116,7 @@ export function hasActiveFilters(filters: CleaningJobFilters): boolean {
     filters.cleaningTypeIds.length > 0 ||
     filters.cleaningStatusIds.length > 0 ||
     filters.recurringTypeIds.length > 0 ||
+    filters.paymentStatuses.length > 0 ||
     filters.search.trim() !== '' ||
     filters.ratings.length > 0 ||
     isDateFilterActive(filters)

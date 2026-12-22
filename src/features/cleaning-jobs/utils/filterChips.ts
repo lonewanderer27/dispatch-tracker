@@ -1,6 +1,7 @@
 // Turns the Cleaning Jobs filters into removable chips ("Client: Xavier"). Pure, so it is easy to test.
 import {
   DATE_RANGE_LABELS,
+  PAYMENT_STATUS_FILTER_LABELS,
   isDateFilterActive,
   type CleaningJobFilters,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
@@ -83,6 +84,16 @@ export function buildFilterChips(
       })
     }
   }
+  for (const status of filters.paymentStatuses) {
+    chips.push({
+      key: `paymentStatuses:${status}`,
+      label: `Payment: ${PAYMENT_STATUS_FILTER_LABELS[status]}`,
+      next: {
+        ...filters,
+        paymentStatuses: filters.paymentStatuses.filter((other) => other !== status),
+      },
+    })
+  }
   for (const rating of filters.ratings) {
     chips.push({
       key: `ratings:${String(rating)}`,
@@ -110,6 +121,7 @@ export function countPanelFilters(filters: CleaningJobFilters): number {
       filters.clientIds,
       filters.cleaningTypeIds,
       filters.recurringTypeIds,
+      filters.paymentStatuses,
       filters.ratings,
     ].filter((values) => values.length > 0).length + (filters.uninvoicedOnly ? 1 : 0)
   )
