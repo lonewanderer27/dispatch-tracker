@@ -390,7 +390,7 @@ from (values
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
-          <p class="sender">{{company_name}}</p>
+          <p class="sender">{{company_billing_name}}</p>
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -460,6 +460,12 @@ from (values
                 <th scope="row">GST ({{gst_percent}}%)</th>
                 <td>{{gst_amount}}</td>
               </tr>
+              {{#tip}}
+              <tr>
+                <th scope="row">Tip</th>
+                <td>{{tip}}</td>
+              </tr>
+              {{/tip}}
               <tr class="grand">
                 <th scope="row">TOTAL</th>
                 <td>{{total_due}}</td>
@@ -893,7 +899,7 @@ $html$),
             {{#has_logo}}
             <img class="logo" src="{{assets_url}}/logo.png" alt="" />
             {{/has_logo}}
-            <p class="sender">{{company_name}}</p>
+            <p class="sender">{{company_billing_name}}</p>
           </div>
           <h1>Invoice</h1>
         </div>
@@ -903,7 +909,7 @@ $html$),
       <section class="parties">
         <div class="party">
           <p class="label">From</p>
-          <p class="name">{{company_name}}</p>
+          <p class="name">{{company_billing_name}}</p>
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -966,6 +972,12 @@ $html$),
                 <th scope="row">GST ({{gst_percent}}%)</th>
                 <td>{{gst_amount}}</td>
               </tr>
+              {{#tip}}
+              <tr>
+                <th scope="row">Tip</th>
+                <td>{{tip}}</td>
+              </tr>
+              {{/tip}}
               <tr class="grand">
                 <th scope="row">Total (CAD)</th>
                 <td>{{total_due}}</td>
@@ -1396,7 +1408,7 @@ $html$),
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
-          <p class="sender">{{company_name}}</p>
+          <p class="sender">{{company_billing_name}}</p>
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -1465,6 +1477,12 @@ $html$),
                   <th scope="row">GST ({{gst_percent}}%)</th>
                   <td>{{gst_amount}}</td>
                 </tr>
+                {{#tip}}
+                <tr>
+                  <th scope="row">Tip</th>
+                  <td>{{tip}}</td>
+                </tr>
+                {{/tip}}
                 <tr class="grand">
                   <th scope="row">Total (CAD)</th>
                   <td>{{total_due}}</td>
@@ -1933,7 +1951,7 @@ $html$),
           {{#has_logo}}
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
-          <p class="sender">{{company_name}}</p>
+          <p class="sender">{{company_billing_name}}</p>
           {{#company_contact_no}}
           <p>{{company_contact_no}}</p>
           {{/company_contact_no}}
@@ -1998,6 +2016,12 @@ $html$),
                   <th scope="row">GST ({{gst_percent}}%)</th>
                   <td>{{gst_amount}}</td>
                 </tr>
+                {{#tip}}
+                <tr>
+                  <th scope="row">Tip</th>
+                  <td>{{tip}}</td>
+                </tr>
+                {{/tip}}
                 <tr class="grand">
                   <th scope="row">Total (CAD)</th>
                   <td>{{total_due}}</td>
@@ -2049,9 +2073,10 @@ $html$),
     <base href="{{assets_url}}/" />
     <title>{{invoice_title}}</title>
     <style>
-      /* The Tidy Team -> Maids in Pink invoice template (T3C-S86). Matches the MIP partner
+      /* The Tidy Team -> Maids in Pink invoice template (T3C-S86 / T3C-S106). Matches the MIP partner
          invoice layout: coral-pink wordmark and tagline top-left, bold INVOICE top-right, two-column
-         Billed To and From blocks, pink-header black-bordered line table, pink TOTAL DUE bar,
+         Billed To and From blocks, pink-header black-bordered line table (Date / Customer, Service
+         Address, Hours, Rate, Amount), Total Manpower Hours + optional Tip + pink TOTAL DUE bar,
          PAYMENT TERMS with invoice reference, and partner-rate notes. */
 
       @font-face {
@@ -2227,21 +2252,38 @@ $html$),
         vertical-align: middle;
       }
 
-      .lines .desc {
+      .lines .date-customer {
+        width: 24%;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+
+      .lines .line-date {
+        color: var(--muted);
+        font-size: 9pt;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lines .line-customer {
+        font-weight: 600;
+      }
+
+      .lines .address {
+        width: 36%;
         text-align: left;
         overflow-wrap: anywhere;
         white-space: pre-line;
       }
 
       .lines .num {
-        width: 15%;
+        width: 14.5%;
         text-align: center;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }
 
-      .lines th.qty,
-      .lines td.qty {
+      .lines th.hours,
+      .lines td.hours {
         width: 11%;
       }
 
@@ -2411,6 +2453,12 @@ $html$),
           {{/billing_email}} {{#billing_contact_no}}
           <p>{{billing_contact_no}}</p>
           {{/billing_contact_no}}
+          <div class="meta">
+            <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
+            {{#due_date}}
+            <p><span>Due date:</span> <span>{{due_date}}</span></p>
+            {{/due_date}}
+          </div>
         </div>
         <div class="party">
           <p class="pink-label">From :</p>
@@ -2422,20 +2470,15 @@ $html$),
           {{/company_contact_no}} {{#invoice_email}}
           <p>{{invoice_email}}</p>
           {{/invoice_email}}
-          <div class="meta">
-            <p><span>Invoice date:</span> <span>{{date_today}}</span></p>
-            {{#due_date}}
-            <p><span>Due date:</span> <span>{{due_date}}</span></p>
-            {{/due_date}}
-          </div>
         </div>
       </section>
 
       <table class="lines">
         <thead>
           <tr>
-            <th class="desc" scope="col">Description</th>
-            <th class="num qty" scope="col">Qty</th>
+            <th class="date-customer" scope="col">Date / Customer</th>
+            <th class="address" scope="col">Service Address</th>
+            <th class="num hours" scope="col">Hours</th>
             <th class="num" scope="col">Rate</th>
             <th class="num" scope="col">Amount</th>
           </tr>
@@ -2443,8 +2486,11 @@ $html$),
         <tbody>
           {{#lines}}
           <tr>
-            <td class="desc">{{description}}</td>
-            <td class="num qty">{{quantity}}</td>
+            <td class="date-customer">
+              {{#service_date}}<div class="line-date">{{service_date}}</div>{{/service_date}}{{#customer_name}}<div class="line-customer">{{customer_name}}</div>{{/customer_name}}{{^service_date}}{{^customer_name}}{{description}}{{/customer_name}}{{/service_date}}
+            </td>
+            <td class="address">{{service_address}}</td>
+            <td class="num hours">{{hours}}</td>
             <td class="num">{{unit_price}}</td>
             <td class="num">{{amount}}</td>
           </tr>
@@ -2457,6 +2503,10 @@ $html$),
           <table class="totals">
             <tbody>
               <tr>
+                <th scope="row">Total Manpower Hours</th>
+                <td>{{total_hours}}</td>
+              </tr>
+              <tr>
                 <th scope="row">Subtotal</th>
                 <td>{{subtotal}}</td>
               </tr>
@@ -2464,6 +2514,12 @@ $html$),
                 <th scope="row">GST {{gst_percent}}%</th>
                 <td>{{gst_amount}}</td>
               </tr>
+              {{#tip}}
+              <tr>
+                <th scope="row">Tip</th>
+                <td>{{tip}}</td>
+              </tr>
+              {{/tip}}
               <tr class="grand">
                 <th scope="row">TOTAL DUE</th>
                 <td>{{total_due}}</td>
@@ -2481,8 +2537,9 @@ $html$),
           <p class="text">{{terms_and_conditions}}</p>
           {{/terms_and_conditions}} {{^terms_and_conditions}}
           <p class="text">
-            Payment is due upon receipt.{{#invoice_number}} Please reference invoice
-            <strong>{{invoice_number}}</strong> with payment.{{/invoice_number}}
+            Payment is due upon receipt. Please reference invoice
+            <strong>{{#invoice_number}}{{invoice_number}}{{/invoice_number}}{{^invoice_number}}Assigned on save{{/invoice_number}}</strong>
+            with payment.
           </p>
           {{/terms_and_conditions}}
         </div>

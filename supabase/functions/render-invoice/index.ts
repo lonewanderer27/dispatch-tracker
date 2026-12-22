@@ -4,8 +4,8 @@
 // - POST { invoice_id } renders a saved invoice as it was issued (its stored template, lines and totals).
 // - POST { draft } renders an unsaved invoice for the live preview. The draft is
 //   { issued_by_company_id, client_id | null, bill_to_company_id | null, variant, invoice_date, due_date,
-//     notes, terms_and_conditions, lines: [{ description, quantity, unit_price }] }. Totals come from the
-//   database function price_invoice_lines, the same one a save uses.
+//     notes, terms_and_conditions, tip?, lines: [{ description?, service_date?, customer_name?, service_address?, quantity, unit_price }] }.
+//   Totals come from the database function price_invoice_lines, the same one a save uses.
 // - Returns { html }: the template with every placeholder filled.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { renderInvoice, UnsafeTemplateError } from './render.ts'
@@ -66,7 +66,7 @@ async function billingDetails(db: Db, companyId: string) {
   const { data, error } = await db
     .from('company_billing_details')
     .select(
-      'invoice_email, address_line_1, address_line_2, city, province_state, postal_code, country_code',
+      'name, invoice_email, address_line_1, address_line_2, city, province_state, postal_code, country_code',
     )
     .eq('company_id', companyId)
     .maybeSingle()
@@ -81,7 +81,11 @@ async function billingDetails(db: Db, companyId: string) {
         country_code: data.country_code,
       }
     : null
-  return { invoiceEmail: (data?.invoice_email as string | null) ?? null, address }
+  return {
+    billingName: (data?.name as string | null) ?? null,
+    invoiceEmail: (data?.invoice_email as string | null) ?? null,
+    address,
+  }
 }
 
 async function companyContact(
@@ -178,10 +182,13 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
   const issuer = await companyContact(db, issuerId)
   const hasLogo = await hasCompanyLogo(db, issuerId)
 
-  const lines = [...(inv.invoice_lines as Array<Record<string, number | string>>)]
+  const lines = [...(inv.invoice_lines as Array<Record<string, unknown>>)]
     .sort((a, b) => Number(a.position) - Number(b.position))
     .map((l): RenderLine => ({
-      description: String(l.description),
+      description: l.description == null ? null : String(l.description),
+      service_date: l.service_date == null ? null : String(l.service_date),
+      customer_name: l.customer_name == null ? null : String(l.customer_name),
+      service_address: l.service_address == null ? null : String(l.service_address),
       quantity: Number(l.quantity),
       unit_price: Number(l.unit_price),
       amount: Math.round(Number(l.quantity) * Number(l.unit_price) * 100) / 100,
@@ -198,6 +205,7 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       voided: inv.invoice_status_id === VOID_STATUS_ID,
       issuer: {
         name: issuer.name,
+        billingName: issuerBilling.billingName,
         invoiceEmail: issuerBilling.invoiceEmail,
         contactNo: issuer.contactNo,
         address: issuerBilling.address,
@@ -206,7 +214,9 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       gstPercent: Number(inv.gst_percent),
       subtotal: Number(inv.subtotal),
       gstAmount: Number(inv.gst_amount),
+      tip: Number(inv.tip ?? 0),
       total: Number(inv.total),
+      totalHours: Number(inv.total_hours ?? lines.reduce((sum, line) => sum + line.quantity, 0)),
       lines,
       assetsUrl: assetsBaseUrl(issuerId),
       hasLogo,
@@ -277,9 +287,15 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
     throw new HttpError(400, 'due_date must be YYYY-MM-DD')
   }
 
+  const rawTip = draft.tip ?? 0
+  if (typeof rawTip !== 'number' || !Number.isFinite(rawTip) || rawTip < 0) {
+    throw new HttpError(400, 'tip must be 0 or more')
+  }
+
   const { data: priced, error: priceError } = await db.rpc('price_invoice_lines', {
     p_lines: draft.lines,
     p_company_id: issuerId,
+    p_tip: rawTip,
   })
   if (priceError) throw new HttpError(priceError.code === '22023' ? 422 : 500, priceError.message)
 
@@ -289,6 +305,16 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
   const billTo = await loadBillTo(db, clientId, billToCompanyId)
   const issuer = await companyContact(db, issuerId)
   const hasLogo = await hasCompanyLogo(db, issuerId)
+
+  const pricedLines = (priced.lines as RenderLine[]).map((l) => ({
+    description: l.description ?? null,
+    service_date: l.service_date ?? null,
+    customer_name: l.customer_name ?? null,
+    service_address: l.service_address ?? null,
+    quantity: Number(l.quantity),
+    unit_price: Number(l.unit_price),
+    amount: Number(l.amount),
+  }))
 
   return {
     template,
@@ -306,6 +332,7 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
       voided: false,
       issuer: {
         name: issuer.name,
+        billingName: issuerBilling.billingName,
         invoiceEmail: issuerBilling.invoiceEmail,
         contactNo: issuer.contactNo,
         address: issuerBilling.address,
@@ -314,13 +341,12 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
       gstPercent: Number(priced.gst_percent),
       subtotal: Number(priced.subtotal),
       gstAmount: Number(priced.gst_amount),
+      tip: Number(priced.tip ?? 0),
       total: Number(priced.total),
-      lines: (priced.lines as RenderLine[]).map((l) => ({
-        description: l.description,
-        quantity: Number(l.quantity),
-        unit_price: Number(l.unit_price),
-        amount: Number(l.amount),
-      })),
+      totalHours: Number(
+        priced.total_hours ?? pricedLines.reduce((sum, line) => sum + line.quantity, 0),
+      ),
+      lines: pricedLines,
       assetsUrl: assetsBaseUrl(issuerId),
       hasLogo,
     },

@@ -11,7 +11,10 @@ export interface Address {
 }
 
 export interface RenderLine {
-  description: string
+  description: string | null
+  service_date?: string | null
+  customer_name?: string | null
+  service_address?: string | null
   quantity: number
   unit_price: number
   amount: number
@@ -28,6 +31,7 @@ export interface RenderInput {
   voided: boolean
   issuer: {
     name: string
+    billingName?: string | null
     invoiceEmail: string | null
     contactNo: string | null
     address: Address | null
@@ -43,7 +47,9 @@ export interface RenderInput {
   gstPercent: number
   subtotal: number
   gstAmount: number
+  tip?: number
   total: number
+  totalHours?: number
   lines: RenderLine[]
   // Where the company's asset folder is served from, without a trailing slash.
   assetsUrl: string
@@ -92,18 +98,30 @@ export function formatAddress(address: Address | null): string {
 
 // The placeholders 0018 lists, plus the three older ones (line_items, property_address, service_date) that
 // the templates of the other companies still use. Money and dates are already formatted. A section
-// ({{#notes}}) is false when there is nothing to show.
+// ({{#notes}}, {{#tip}}) is false when there is nothing to show.
 export function buildView(input: RenderInput): Record<string, unknown> {
-  const lines = input.lines.map((line, index) => ({
-    position: String(index + 1),
-    description: line.description,
-    quantity: formatQuantity(line.quantity),
-    unit_price: formatMoney(line.unit_price),
-    amount: formatMoney(line.amount),
-  }))
+  const lines = input.lines.map((line, index) => {
+    const qty = formatQuantity(line.quantity)
+    return {
+      position: String(index + 1),
+      description: line.description ?? '',
+      service_date: line.service_date ? formatDate(line.service_date) : '',
+      customer_name: line.customer_name ?? '',
+      service_address: line.service_address ?? '',
+      quantity: qty,
+      hours: qty,
+      unit_price: formatMoney(line.unit_price),
+      amount: formatMoney(line.amount),
+    }
+  })
+
+  const tipValue = Number(input.tip ?? 0)
+  const totalHoursValue =
+    input.totalHours ?? input.lines.reduce((sum, line) => sum + Number(line.quantity), 0)
 
   return {
     company_name: input.issuer.name,
+    company_billing_name: input.issuer.billingName?.trim() || input.issuer.name,
     company_address: formatAddress(input.issuer.address),
     invoice_number: input.invoiceNumber ?? '',
     // For <title>: a draft with no number names its PDF "Invoice #" (no "Assigned on save").
@@ -121,9 +139,13 @@ export function buildView(input: RenderInput): Record<string, unknown> {
     gst_percent: String(Number(input.gstPercent)),
     subtotal: formatMoney(input.subtotal),
     gst_amount: formatMoney(input.gstAmount),
+    tip: tipValue > 0 ? formatMoney(tipValue) : false,
     total_due: formatMoney(input.total),
+    total_hours: formatQuantity(totalHoursValue),
     lines,
-    line_items: lines.map((line) => `${line.description}: ${line.amount}`).join('\n'),
+    line_items: lines
+      .map((line) => `${line.description || line.customer_name}: ${line.amount}`)
+      .join('\n'),
     notes: input.notes && input.notes.trim().length > 0 ? input.notes : false,
     // The Tidy Team pages print a default sentence when the invoice has no terms and conditions.
     terms_and_conditions:
