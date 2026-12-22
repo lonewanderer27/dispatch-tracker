@@ -424,6 +424,9 @@
           <img class="logo" src="{{assets_url}}/logo.png" alt="" />
           {{/has_logo}}
           <p class="sender">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_contact_no}}
           <p>{{company_contact_no}}</p>
           {{/company_contact_no}}
@@ -488,6 +491,12 @@
                   <th scope="row">GST ({{gst_percent}}%)</th>
                   <td>{{gst_amount}}</td>
                 </tr>
+                {{#tip}}
+                <tr>
+                  <th scope="row">Tip</th>
+                  <td>{{tip}}</td>
+                </tr>
+                {{/tip}}
                 <tr class="grand">
                   <th scope="row">Total (CAD)</th>
                   <td>{{total_due}}</td>

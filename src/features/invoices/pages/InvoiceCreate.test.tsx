@@ -88,6 +88,15 @@ describe('InvoiceCreate', () => {
     const values = lastProps().initialValues
     expect(values.issued_by_company_id).toBeUndefined()
     expect(values.client_id).toBeUndefined()
-    expect(values.lines).toEqual([{ description: '', quantity: 1, unit_price: null }])
+    expect(values.lines).toEqual([
+      {
+        description: '',
+        service_date: null,
+        customer_name: '',
+        service_address: '',
+        quantity: 1,
+        unit_price: null,
+      },
+    ])
   })
 })

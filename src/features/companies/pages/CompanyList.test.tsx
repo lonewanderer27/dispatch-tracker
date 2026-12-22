@@ -38,12 +38,7 @@ vi.mock('antd', async (importOriginal) => {
   return { ...actual, message: { success: mocks.messageSuccess, error: mocks.messageError } }
 })
 
-function company(
-  id: string,
-  name: string,
-  color_motif = 'default',
-  isDefault = false,
-): Company {
+function company(id: string, name: string, color_motif = 'default', isDefault = false): Company {
   return {
     id,
     name,
@@ -156,6 +151,7 @@ const BILLED: CompanyListRow = {
   whatsapp: '+17805550201',
   company_billing_details: {
     company_id: 'b',
+    name: null,
     invoice_email: 'accounts@billed.example',
     gst_percent: 7.5,
     address_line_1: '100 Sample Avenue NW',

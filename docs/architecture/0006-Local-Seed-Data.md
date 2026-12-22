@@ -30,9 +30,9 @@ to follow in a demo.
   6. `19_preferred_cleaners.sql`.
   7. `20_invoice_statuses.sql`: the invoice statuses Draft, Sent, Paid and Void, with fixed ids.
   8. `21_invoice_templates.sql`: one starting invoice template per company, from the pages in `supabase/seeds/invoice_templates/`.
-  9. `22_company_billing_details.sql`: each company's invoice email, GST rate, address and contact details: one company fully filled, one partly, one empty.
-  10. `23_invoices.sql`: four demo invoices issued by The Tidy Team, one per status (T3C-B73). The Sent one, billed to Maids in Pink, covers two Done jobs of Wren Whitcombe (T3C-F81, T3C-S84).
-  11. `24_invoice_template_styles.sql`: The Tidy Team's four invoice styles (`classic`, `modern`, `two-tone`, `bold-header`) from `supabase/seeds/invoice_templates/tidy-team-<variant>.html`; it gives the classic row, made by `21_invoice_templates.sql`, its new page (T3C-F79).
+  9. `22_company_billing_details.sql`: each company's billing name (The Tidy Team seeded as `Dally Summers`), invoice email, GST rate, address and contact details: one company fully filled, one partly, one empty.
+  10. `24_invoice_template_styles.sql`: The Tidy Team's four invoice styles (`classic`, `modern`, `two-tone`, `bold-header`) from `supabase/seeds/invoice_templates/tidy-team-<variant>.html` and its Maids in Pink billed-to template (`tidy-team-to-maids-in-pink.html`); it gives the classic row, made by `21_invoice_templates.sql`, its new page (T3C-F79, T3C-S86).
+  11. `23_invoices.sql`: four demo invoices issued by The Tidy Team, one per status (T3C-B73). The Sent one, billed to Maids in Pink, covers two Done jobs of Wren Whitcombe (T3C-F81, T3C-S84) and uses the Maids in Pink billed-to template.
   12. `supabase/seeds/invoice_assets/<company id>/`: Storage objects uploaded into the `invoice-assets` bucket by `supabase start` and `supabase db reset --yes` via `storage.buckets."invoice-assets".objects_path` in `supabase/config.jsonc` (The Tidy Team's `logo.png` and `Figtree-Variable.woff2`, plus Maids in Pink's `logo.png`; Diamond MIP has no `logo.png` so the no-icon path stays exercised, T3C-B82/F83).
 
   New rows go in the file of their table; a new table gets its own file, numbered after the

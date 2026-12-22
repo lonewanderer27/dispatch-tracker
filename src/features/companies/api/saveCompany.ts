@@ -45,6 +45,7 @@ export async function saveCompany(
     p_postal_code: billing.postal_code ?? undefined,
     p_country_code: billing.country_code ?? undefined,
     p_subcontractor_ids: input.subcontractorIds ?? undefined,
+    p_billing_name: billing.name ?? undefined,
   })
   if (error) throw new Error(error.message)
   return data

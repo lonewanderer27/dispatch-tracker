@@ -37,6 +37,7 @@ const COMPLETE = {
   color_motif: 'red',
   email: 'hello@edited.example',
   company_billing_details: {
+    name: null,
     invoice_email: 'accounts@edited.example',
     gst_percent: 10,
     address_line_1: '1 Road',

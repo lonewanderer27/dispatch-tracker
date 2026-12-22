@@ -45,8 +45,8 @@ supabase/
                                12-16 anonymised demo jobs (properties, cleaning_jobs, cleaning_job_assignments,
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
                                19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details,
-                               23_invoices, 24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
-                               invoice_templates/tidy-team-<variant>.html), 25_cleaners_hours, plus invoice_assets/ (seeded into Storage bucket
+                               24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
+                               invoice_templates/tidy-team-<variant>.html), 23_invoices, 25_cleaners_hours, plus invoice_assets/ (seeded into Storage bucket
                                invoice-assets via config.jsonc objects_path)
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   functions/render-invoice/    edge function + Deno tests; fills an invoice template (Mustache) for the preview and the print (0022)

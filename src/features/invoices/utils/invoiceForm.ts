@@ -20,6 +20,9 @@ export const DEFAULT_INVOICE_TERMS = 'Please make the payment by the due date.'
 
 export interface InvoiceLineValues {
   description?: string
+  service_date?: Dayjs | null
+  customer_name?: string
+  service_address?: string
   quantity?: number | null
   unit_price?: number | null
 }
@@ -36,6 +39,7 @@ export interface InvoiceFormValues {
   variant?: string
   invoice_date?: Dayjs
   due_date?: Dayjs | null
+  tip?: number | null
   notes?: string
   terms_and_conditions?: string
   lines?: InvoiceLineValues[]
@@ -51,31 +55,55 @@ export function newInvoiceValues(): InvoiceFormValues {
     cleaning_job_ids: [],
     invoice_date: dayjs(),
     due_date: null,
+    tip: null,
     notes: DEFAULT_INVOICE_NOTES,
     terms_and_conditions: DEFAULT_INVOICE_TERMS,
-    lines: [{ description: '', quantity: 1, unit_price: null }],
+    lines: [
+      {
+        description: '',
+        service_date: null,
+        customer_name: '',
+        service_address: '',
+        quantity: 1,
+        unit_price: null,
+      },
+    ],
   }
 }
 
-/** A line the database will accept: a description, a quantity above 0 and a price of 0 or more. */
+function trimmedOrNull(text: string | undefined): string | null {
+  const trimmed = text?.trim() ?? ''
+  return trimmed === '' ? null : trimmed
+}
+
+function mapLineInput(line: InvoiceLineValues | undefined): InvoiceLineInput {
+  return {
+    description: trimmedOrNull(line?.description),
+    service_date: line?.service_date ? toIsoDate(line.service_date) : null,
+    customer_name: trimmedOrNull(line?.customer_name),
+    service_address: trimmedOrNull(line?.service_address),
+    quantity: line?.quantity ?? 0,
+    unit_price: line?.unit_price ?? 0,
+  }
+}
+
+/** A line the database will accept: a description or service detail, quantity above 0, price >= 0. */
 function completeLine(line: InvoiceLineValues | undefined): InvoiceLineInput | null {
-  const description = line?.description?.trim() ?? ''
-  const quantity = line?.quantity
-  const unitPrice = line?.unit_price
-  if (description === '' || quantity == null || quantity <= 0) return null
-  if (unitPrice == null || unitPrice < 0) return null
-  return { description, quantity, unit_price: unitPrice }
+  const mapped = mapLineInput(line)
+  const hasText =
+    mapped.description !== null ||
+    mapped.service_date !== null ||
+    mapped.customer_name !== null ||
+    mapped.service_address !== null
+  if (!hasText || line?.quantity == null || mapped.quantity <= 0) return null
+  if (line.unit_price == null || mapped.unit_price < 0) return null
+  return mapped
 }
 
 function billTo(values: InvoiceFormValues) {
   return values.bill_to_kind === 'client'
     ? { client_id: values.client_id ?? null, bill_to_company_id: null }
     : { client_id: null, bill_to_company_id: values.bill_to_company_id ?? null }
-}
-
-function trimmedOrNull(text: string | undefined): string | null {
-  const trimmed = text?.trim() ?? ''
-  return trimmed === '' ? null : trimmed
 }
 
 /**
@@ -90,6 +118,7 @@ export function toDraft(
   if (!values?.issued_by_company_id || !values.variant || !values.invoice_date) return null
   const who = billTo(values)
   if (!who.client_id && !who.bill_to_company_id) return null
+  if (values.tip != null && values.tip < 0) return null
   const lines = (values.lines ?? []).flatMap((line) => {
     const complete = completeLine(line)
     return complete ? [complete] : []
@@ -103,6 +132,7 @@ export function toDraft(
     due_date: values.due_date ? toIsoDate(values.due_date) : null,
     notes: trimmedOrNull(values.notes),
     terms_and_conditions: trimmedOrNull(values.terms_and_conditions),
+    tip: values.tip ?? 0,
     ...(invoiceNumber ? { invoice_number: invoiceNumber } : {}),
     lines,
   }
@@ -133,12 +163,9 @@ export function toSaveInput(
     dueDate: values.due_date ? toIsoDate(values.due_date) : null,
     notes: trimmedOrNull(values.notes),
     termsAndConditions: trimmedOrNull(values.terms_and_conditions),
+    tip: values.tip ?? 0,
     cleaningJobIds: values.cleaning_job_ids ?? [],
     replaceDraftIds: target.replaceDraftIds ?? null,
-    lines: (values.lines ?? []).map((line) => ({
-      description: line.description?.trim() ?? '',
-      quantity: line.quantity ?? 0,
-      unit_price: line.unit_price ?? 0,
-    })),
+    lines: (values.lines ?? []).map((line) => mapLineInput(line)),
   }
 }

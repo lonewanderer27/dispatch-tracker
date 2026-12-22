@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 -- Alice is a User, Carol an Admin. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -120,6 +120,16 @@ select throws_ok(
   '23514',
   null,
   'gst_percent cannot be above 100'
+);
+select throws_ok(
+  $$update public.company_billing_details set name = '   ' where company_id = 'b9300000-0000-0000-0000-00000000000a'$$,
+  '23514',
+  null,
+  'billing name cannot be blank'
+);
+select lives_ok(
+  $$update public.company_billing_details set name = 'BD Co Inc.' where company_id = 'b9300000-0000-0000-0000-00000000000a'$$,
+  'billing name can be set'
 );
 select throws_ok(
   $$update public.company_billing_details set invoice_email = '   ' where company_id = 'b9300000-0000-0000-0000-00000000000a'$$,

@@ -4,7 +4,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 -- Alice is a User, Carol an Admin. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -39,8 +39,15 @@ select lives_ok(
       p_email => 'hello@save.test.local', p_contact_no => '+1 780 555 0101',
       p_invoice_email => 'accounts@save.test.local', p_gst_percent => 10,
       p_address_line_1 => '1 Main Street', p_address_line_2 => 'Suite 1',
-      p_city => 'Edmonton', p_province_state => 'AB', p_postal_code => 'T5J 0A1', p_country_code => 'CA')$$,
+      p_city => 'Edmonton', p_province_state => 'AB', p_postal_code => 'T5J 0A1', p_country_code => 'CA',
+      p_billing_name => '  Save Co Inc.  ')$$,
   'an Admin can create a company with its contact and billing details'
+);
+select is(
+  (select b.name from public.company_billing_details b
+     join public.companies c on c.id = b.company_id where c.name = 'Save Co'),
+  'Save Co Inc.',
+  'the billing name is saved trimmed'
 );
 select is(
   (select count(*) from public.companies where name = 'Save Co'),
@@ -81,6 +88,12 @@ select is(
      join public.companies c on c.id = b.company_id where c.name = 'Save Co Renamed'),
   null::text,
   'an address line left out is cleared'
+);
+select is(
+  (select b.name from public.company_billing_details b
+     join public.companies c on c.id = b.company_id where c.name = 'Save Co Renamed'),
+  null::text,
+  'a billing name left out is cleared'
 );
 select is(
   (select contact_no from public.companies where name = 'Save Co Renamed'),

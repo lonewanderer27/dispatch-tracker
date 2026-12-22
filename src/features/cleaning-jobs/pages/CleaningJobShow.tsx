@@ -126,13 +126,16 @@ export function CleaningJobShow() {
                     id: job.id,
                     company_id: job.clients.company_id,
                     client_id: job.client_id,
+                    client_name: job.clients.name,
+                    address: address.data ?? null,
+                    schedule: job.schedule,
                     description: job.description ?? '',
                     rate: job.rate,
                     cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
                       row.cleaning_types ? [row.cleaning_types] : [],
                     ),
                   },
-                  jobPrefillOptions,
+                  { ...jobPrefillOptions, timeZone },
                 ),
                 jobLabels: buildInvoiceJobLabels(
                   [

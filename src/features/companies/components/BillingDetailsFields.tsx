@@ -20,6 +20,15 @@ export function BillingDetailsFields() {
       <Row gutter={16}>
         <Col xs={24} md={12} xl={6}>
           <Form.Item
+            label="Billing name"
+            name={[B, 'name']}
+            rules={[{ max: 200, message: 'Keep it under 200 characters' }]}
+          >
+            <Input placeholder="Optional" />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12} xl={6}>
+          <Form.Item
             label="Invoice email"
             name={[B, 'invoice_email']}
             rules={REQUIRED('Invoice email')}

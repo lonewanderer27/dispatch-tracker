@@ -229,7 +229,8 @@ describe('CleaningJobShow', () => {
     await waitFor(() => {
       expect(screen.getByTestId('path')).toHaveTextContent(
         `/invoices/create?issuer=${COMPANY_ID}&client=${CLIENT_ID}` +
-          `&description=Oven+clean&amount=75.5&jobs=${JOB_ID}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
+          `&description=Oven+clean&amount=75.5&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
+          `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB&jobs=${JOB_ID}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
       )
     })
   })

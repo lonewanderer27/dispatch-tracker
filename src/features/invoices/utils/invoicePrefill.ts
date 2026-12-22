@@ -1,4 +1,5 @@
 // Turns a Create invoice prefill into the invoice form's starting values. Pure.
+import dayjs from 'dayjs'
 import type { InvoicePrefill } from '@/shared/invoice-prefill/invoicePrefill'
 import { newInvoiceValues, type InvoiceFormValues } from '@/features/invoices/utils/invoiceForm'
 
@@ -11,15 +12,31 @@ export function invoicePrefillValues(prefill: InvoicePrefill): InvoiceFormValues
   const values = newInvoiceValues()
   const description = prefill.description?.trim() ?? ''
   const amount = prefill.amount
+  const hasSingleExtras =
+    prefill.serviceDate !== undefined ||
+    prefill.customerName !== undefined ||
+    prefill.serviceAddress !== undefined
   const prefillLines =
     prefill.lines && prefill.lines.length > 0
       ? prefill.lines.map((line) => ({
           description: line.description.trim(),
+          service_date: line.serviceDate ? dayjs(line.serviceDate) : null,
+          customer_name: line.customerName ?? '',
+          service_address: line.serviceAddress ?? '',
           quantity: 1,
           unit_price: line.amount ?? null,
         }))
-      : description !== '' || amount !== undefined
-        ? [{ description, quantity: 1, unit_price: amount ?? null }]
+      : description !== '' || amount !== undefined || hasSingleExtras
+        ? [
+            {
+              description,
+              service_date: prefill.serviceDate ? dayjs(prefill.serviceDate) : null,
+              customer_name: prefill.customerName ?? '',
+              service_address: prefill.serviceAddress ?? '',
+              quantity: 1,
+              unit_price: amount ?? null,
+            },
+          ]
         : undefined
   return {
     ...values,

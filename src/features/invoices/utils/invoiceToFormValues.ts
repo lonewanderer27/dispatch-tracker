@@ -13,12 +13,16 @@ export function invoiceToFormValues(invoice: InvoiceDetail): InvoiceFormValues {
     variant: invoice.invoice_templates?.variant,
     invoice_date: dayjs(invoice.invoice_date),
     due_date: invoice.due_date ? dayjs(invoice.due_date) : null,
+    tip: invoice.tip > 0 ? invoice.tip : null,
     notes: invoice.notes ?? '',
     terms_and_conditions: invoice.terms_and_conditions ?? '',
     lines: [...invoice.invoice_lines]
       .sort((a, b) => a.position - b.position)
       .map((line) => ({
-        description: line.description,
+        description: line.description ?? '',
+        service_date: line.service_date ? dayjs(line.service_date) : null,
+        customer_name: line.customer_name ?? '',
+        service_address: line.service_address ?? '',
         quantity: line.quantity,
         unit_price: line.unit_price,
       })),

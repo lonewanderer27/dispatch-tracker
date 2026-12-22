@@ -27,3 +27,16 @@ export function formatSchedule(schedule: string, timeZone: string): string {
     parts.find((candidate) => candidate.type === type)?.value ?? ''
   return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}, ${part('hour')}:${part('minute')} ${part('dayPeriod')}`
 }
+
+/** Formats a timestamptz string as YYYY-MM-DD in the given IANA zone. */
+export function scheduleIsoDate(schedule: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(schedule))
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}

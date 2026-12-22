@@ -404,6 +404,9 @@
         <div class="party">
           <p class="label">From</p>
           <p class="name">{{company_name}}</p>
+          {{#company_billing_name}}
+          <p>{{company_billing_name}}</p>
+          {{/company_billing_name}}
           {{#company_address}}
           <p>{{company_address}}</p>
           {{/company_address}} {{#invoice_email}}
@@ -466,6 +469,12 @@
                 <th scope="row">GST ({{gst_percent}}%)</th>
                 <td>{{gst_amount}}</td>
               </tr>
+              {{#tip}}
+              <tr>
+                <th scope="row">Tip</th>
+                <td>{{tip}}</td>
+              </tr>
+              {{/tip}}
               <tr class="grand">
                 <th scope="row">Total (CAD)</th>
                 <td>{{total_due}}</td>

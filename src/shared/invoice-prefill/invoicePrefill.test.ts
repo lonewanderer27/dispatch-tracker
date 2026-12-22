@@ -49,6 +49,9 @@ describe('buildInvoicePrefillParams', () => {
       billToCompanyId: undefined,
       description: undefined,
       amount: undefined,
+      serviceDate: undefined,
+      customerName: undefined,
+      serviceAddress: undefined,
       lines: [
         { description: 'Clean 1', amount: 120 },
         { description: 'Clean 2', amount: 180 },
@@ -70,6 +73,48 @@ describe('buildInvoicePrefillParams', () => {
     ).toBe('')
     expect(buildInvoicePrefillParams({ amount: -1 }).toString()).toBe('')
   })
+
+  it('preserves serviceDate, customerName and serviceAddress for single and multi-line prefills', () => {
+    const single = buildInvoicePrefillParams({
+      issuerId: ISSUER,
+      description: 'Deep clean',
+      amount: 150,
+      serviceDate: '2026-11-09',
+      customerName: 'Wren Whitcombe',
+      serviceAddress: '42 Oak Ave, Edmonton, AB',
+    })
+    expect(parseInvoicePrefill(single)).toMatchObject({
+      description: 'Deep clean',
+      amount: 150,
+      serviceDate: '2026-11-09',
+      customerName: 'Wren Whitcombe',
+      serviceAddress: '42 Oak Ave, Edmonton, AB',
+    })
+
+    const multi = buildInvoicePrefillParams({
+      issuerId: ISSUER,
+      lines: [
+        {
+          description: 'Clean 1',
+          amount: 120,
+          serviceDate: '2026-11-09',
+          customerName: 'Wren Whitcombe',
+          serviceAddress: '42 Oak Ave',
+        },
+        { description: 'Clean 2', amount: 180 },
+      ],
+    })
+    expect(parseInvoicePrefill(multi).lines).toEqual([
+      {
+        description: 'Clean 1',
+        amount: 120,
+        serviceDate: '2026-11-09',
+        customerName: 'Wren Whitcombe',
+        serviceAddress: '42 Oak Ave',
+      },
+      { description: 'Clean 2', amount: 180 },
+    ])
+  })
 })
 
 describe('parseInvoicePrefill', () => {
@@ -84,6 +129,9 @@ describe('parseInvoicePrefill', () => {
       billToCompanyId: undefined,
       description: 'Deep clean',
       amount: 150.5,
+      serviceDate: undefined,
+      customerName: undefined,
+      serviceAddress: undefined,
       lines: undefined,
       cleaningJobIds: [JOB_1, JOB_2],
       replaceDraftIds: [DRAFT_1],
@@ -92,7 +140,7 @@ describe('parseInvoicePrefill', () => {
 
   it('ignores bad values instead of failing', () => {
     const params = new URLSearchParams(
-      'issuer=nope&client=&description=%20%20&amount=abc&lines=bad&jobs=nope&replaceDrafts=nope',
+      'issuer=nope&client=&description=%20%20&amount=abc&serviceDate=bad-date&lines=bad&jobs=nope&replaceDrafts=nope',
     )
     expect(parseInvoicePrefill(params)).toEqual({
       issuerId: undefined,
@@ -101,6 +149,9 @@ describe('parseInvoicePrefill', () => {
       billToCompanyId: undefined,
       description: undefined,
       amount: undefined,
+      serviceDate: undefined,
+      customerName: undefined,
+      serviceAddress: undefined,
       lines: undefined,
       cleaningJobIds: undefined,
       replaceDraftIds: undefined,
@@ -151,6 +202,9 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
       billToCompanyId: undefined,
       description: undefined,
       amount: undefined,
+      serviceDate: undefined,
+      customerName: undefined,
+      serviceAddress: undefined,
       lines: [
         { description: 'Job 1', amount: 120 },
         { description: 'Deep', amount: 180 },
@@ -182,7 +236,9 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
       ],
       { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS, DIAMOND] },
     )
-    expect(parseInvoicePrefill(new URLSearchParams(multiParentJobsUrl.split('?')[1]))).toMatchObject({
+    expect(
+      parseInvoicePrefill(new URLSearchParams(multiParentJobsUrl.split('?')[1])),
+    ).toMatchObject({
       issuerId: ISSUER,
       billToKind: 'company',
       billToCompanyId: MAIDS,
@@ -203,7 +259,9 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
       ],
       { userCompanyId: ISSUER, worksForCompanyIds: [MAIDS, DIAMOND] },
     )
-    expect(parseInvoicePrefill(new URLSearchParams(singleParentJobUrl.split('?')[1]))).toMatchObject({
+    expect(
+      parseInvoicePrefill(new URLSearchParams(singleParentJobUrl.split('?')[1])),
+    ).toMatchObject({
       issuerId: ISSUER,
       billToKind: 'company',
       billToCompanyId: DIAMOND,

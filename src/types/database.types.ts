@@ -337,14 +337,14 @@ isOneToOne: false
                   ]
                 },"company_billing_details": {
                   Row: {
-                    "address_line_1": string | null,"address_line_2": string | null,"city": string | null,"company_id": string,"country_code": string | null,"gst_percent": number | null,"invoice_email": string | null,"postal_code": string | null,"province_state": string | null
+                    "address_line_1": string | null,"address_line_2": string | null,"city": string | null,"company_id": string,"country_code": string | null,"gst_percent": number | null,"invoice_email": string | null,"name": string | null,"postal_code": string | null,"province_state": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id": string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id": string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"name"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
                   }
                   Update: {
-                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id"?: string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
+                    "address_line_1"?: string | null,"address_line_2"?: string | null,"city"?: string | null,"company_id"?: string,"country_code"?: string | null,"gst_percent"?: number | null,"invoice_email"?: string | null,"name"?: string | null,"postal_code"?: string | null,"province_state"?: string | null
                   }
                   Relationships: [
                     {
@@ -455,14 +455,14 @@ isOneToOne: false
                   ]
                 },"invoice_lines": {
                   Row: {
-                    "description": string,"id": string,"invoice_id": string,"position": number,"quantity": number,"unit_price": number
+                    "customer_name": string | null,"description": string | null,"id": string,"invoice_id": string,"position": number,"quantity": number,"service_address": string | null,"service_date": string | null,"unit_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "description": string,"id"?: string,"invoice_id": string,"position": number,"quantity": number,"unit_price": number
+                    "customer_name"?: string | null,"description"?: string | null,"id"?: string,"invoice_id": string,"position": number,"quantity": number,"service_address"?: string | null,"service_date"?: string | null,"unit_price": number
                   }
                   Update: {
-                    "description"?: string,"id"?: string,"invoice_id"?: string,"position"?: number,"quantity"?: number,"unit_price"?: number
+                    "customer_name"?: string | null,"description"?: string | null,"id"?: string,"invoice_id"?: string,"position"?: number,"quantity"?: number,"service_address"?: string | null,"service_date"?: string | null,"unit_price"?: number
                   }
                   Relationships: [
                     {
@@ -515,14 +515,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "bill_to_company_id": string | null,"client_id": string | null,"data": NonNullable<Json>,"description": string | null,"due_date": string | null,"gst_amount": number,"gst_percent": number,"id": string,"invoice_date": string,"invoice_number": string,"invoice_status_id": string,"invoice_template_id": string,"issued_by_company_id": string,"notes": string | null,"paid_on": string | null,"payment_method": string | null,"payment_reference": string | null,"subtotal": number,"terms_and_conditions": string | null,"total": number,"updated_at": string,"void_reason": string | null
+                    "bill_to_company_id": string | null,"client_id": string | null,"description": string | null,"due_date": string | null,"gst_amount": number,"gst_percent": number,"id": string,"invoice_date": string,"invoice_number": string,"invoice_status_id": string,"invoice_template_id": string,"issued_by_company_id": string,"notes": string | null,"paid_on": string | null,"payment_method": string | null,"payment_reference": string | null,"subtotal": number,"terms_and_conditions": string | null,"tip": number,"total": number,"total_hours": number,"updated_at": string,"void_reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_to_company_id"?: string | null,"client_id"?: string | null,"data"?: NonNullable<Json>,"description"?: string | null,"due_date"?: string | null,"gst_amount"?: number,"gst_percent"?: number,"id"?: string,"invoice_date"?: string,"invoice_number": string,"invoice_status_id"?: string,"invoice_template_id": string,"issued_by_company_id": string,"notes"?: string | null,"paid_on"?: string | null,"payment_method"?: string | null,"payment_reference"?: string | null,"subtotal"?: number,"terms_and_conditions"?: string | null,"total"?: number,"updated_at"?: string,"void_reason"?: string | null
+                    "bill_to_company_id"?: string | null,"client_id"?: string | null,"description"?: string | null,"due_date"?: string | null,"gst_amount"?: number,"gst_percent"?: number,"id"?: string,"invoice_date"?: string,"invoice_number": string,"invoice_status_id"?: string,"invoice_template_id": string,"issued_by_company_id": string,"notes"?: string | null,"paid_on"?: string | null,"payment_method"?: string | null,"payment_reference"?: string | null,"subtotal"?: number,"terms_and_conditions"?: string | null,"tip"?: number,"total"?: number,"total_hours"?: number,"updated_at"?: string,"void_reason"?: string | null
                   }
                   Update: {
-                    "bill_to_company_id"?: string | null,"client_id"?: string | null,"data"?: NonNullable<Json>,"description"?: string | null,"due_date"?: string | null,"gst_amount"?: number,"gst_percent"?: number,"id"?: string,"invoice_date"?: string,"invoice_number"?: string,"invoice_status_id"?: string,"invoice_template_id"?: string,"issued_by_company_id"?: string,"notes"?: string | null,"paid_on"?: string | null,"payment_method"?: string | null,"payment_reference"?: string | null,"subtotal"?: number,"terms_and_conditions"?: string | null,"total"?: number,"updated_at"?: string,"void_reason"?: string | null
+                    "bill_to_company_id"?: string | null,"client_id"?: string | null,"description"?: string | null,"due_date"?: string | null,"gst_amount"?: number,"gst_percent"?: number,"id"?: string,"invoice_date"?: string,"invoice_number"?: string,"invoice_status_id"?: string,"invoice_template_id"?: string,"issued_by_company_id"?: string,"notes"?: string | null,"paid_on"?: string | null,"payment_method"?: string | null,"payment_reference"?: string | null,"subtotal"?: number,"terms_and_conditions"?: string | null,"tip"?: number,"total"?: number,"total_hours"?: number,"updated_at"?: string,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -781,19 +781,19 @@ isOneToOne: false
 { Args: { "p_expected_status_id": string,"p_invoice_id": string,"p_paid_on": string,"p_payment_method"?: string,"p_payment_reference"?: string }; Returns: undefined
                            },
 "price_invoice_lines":
-{ Args: { "p_company_id": string,"p_lines": Json }; Returns: Json
+{ Args: { "p_company_id": string,"p_lines": Json,"p_tip"?: number }; Returns: Json
                            },
 "save_client":
 { Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
                            },
 "save_company":
-{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_color_motif"?: string,"p_company_id"?: string,"p_contact_no"?: string,"p_country_code"?: string,"p_email"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_messenger_link"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string,"p_subcontractor_ids"?: (string)[],"p_whatsapp"?: string,"p_works_for_company_ids"?: (string)[] }; Returns: string
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_billing_name"?: string,"p_city"?: string,"p_color_motif"?: string,"p_company_id"?: string,"p_contact_no"?: string,"p_country_code"?: string,"p_email"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_messenger_link"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string,"p_subcontractor_ids"?: (string)[],"p_whatsapp"?: string,"p_works_for_company_ids"?: (string)[] }; Returns: string
                            },
 "save_company_billing_details":
-{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_company_id": string,"p_country_code"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_postal_code"?: string,"p_province_state"?: string }; Returns: undefined
+{ Args: { "p_address_line_1"?: string,"p_address_line_2"?: string,"p_city"?: string,"p_company_id": string,"p_country_code"?: string,"p_gst_percent"?: number,"p_invoice_email"?: string,"p_name"?: string,"p_postal_code"?: string,"p_province_state"?: string }; Returns: undefined
                            },
 "save_invoice":
-{ Args: { "p_bill_to_company_id": string,"p_cleaning_job_ids"?: (string)[],"p_client_id": string,"p_due_date": string,"p_expected_updated_at": string,"p_invoice_date": string,"p_invoice_id": string,"p_invoice_template_id": string,"p_issued_by_company_id": string,"p_lines": Json,"p_notes": string,"p_replace_draft_invoice_ids"?: (string)[],"p_terms_and_conditions"?: string }; Returns: string
+{ Args: { "p_bill_to_company_id": string,"p_cleaning_job_ids"?: (string)[],"p_client_id": string,"p_due_date": string,"p_expected_updated_at": string,"p_invoice_date": string,"p_invoice_id": string,"p_invoice_template_id": string,"p_issued_by_company_id": string,"p_lines": Json,"p_notes": string,"p_replace_draft_invoice_ids"?: (string)[],"p_terms_and_conditions"?: string,"p_tip"?: number }; Returns: string
                            },
 "set_cleaner_hours":
 { Args: { "p_cleaner_id": string,"p_effective_from": string,"p_effective_to"?: string,"p_hours": number }; Returns: string

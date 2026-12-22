@@ -14,7 +14,17 @@ const input = {
   dueDate: null,
   notes: null,
   termsAndConditions: null,
-  lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
+  tip: 0,
+  lines: [
+    {
+      description: 'Deep clean',
+      service_date: null,
+      customer_name: null,
+      service_address: null,
+      quantity: 2,
+      unit_price: 100,
+    },
+  ],
 }
 
 describe('saveInvoice', () => {
@@ -31,17 +41,28 @@ describe('saveInvoice', () => {
       p_invoice_date: '2026-12-09',
       p_due_date: null,
       p_notes: null,
-      p_lines: [{ description: 'Deep clean', quantity: 2, unit_price: 100 }],
+      p_lines: [
+        {
+          description: 'Deep clean',
+          service_date: null,
+          customer_name: null,
+          service_address: null,
+          quantity: 2,
+          unit_price: 100,
+        },
+      ],
       p_terms_and_conditions: null,
       p_cleaning_job_ids: null,
       p_replace_draft_invoice_ids: null,
+      p_tip: 0,
     })
   })
 
-  it('forwards cleaningJobIds and replaceDraftIds when provided', async () => {
+  it('forwards cleaningJobIds, replaceDraftIds and tip when provided', async () => {
     const client = { rpc: vi.fn().mockResolvedValue({ data: 'i1', error: null }) }
     await saveInvoice(client as unknown as AppSupabaseClient, {
       ...input,
+      tip: 25,
       cleaningJobIds: ['j1', 'j2'],
       replaceDraftIds: ['d1'],
     })
@@ -50,6 +71,7 @@ describe('saveInvoice', () => {
       expect.objectContaining({
         p_cleaning_job_ids: ['j1', 'j2'],
         p_replace_draft_invoice_ids: ['d1'],
+        p_tip: 25,
       }),
     )
   })

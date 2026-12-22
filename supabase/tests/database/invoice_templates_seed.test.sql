@@ -80,10 +80,13 @@ select is(
 
 select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
+     and company_billed_to_id is null
      and template like '%<title>{{invoice_title}}</title>%'
+     and template like '%{{company_name}}%'
+     and template like '%{{company_billing_name}}%'
      and template like '%{{#lines}}%{{description}}%{{quantity}}%{{unit_price}}%{{amount}}%{{/lines}}%'),
-  5::bigint,
-  'every Tidy Team template is titled by the invoice number (or "Invoice #") and has a table of its lines'
+  4::bigint,
+  'every general Tidy Team template is titled by the invoice number (or "Invoice #"), uses {{company_name}} and {{company_billing_name}}, and has a table of its lines'
 );
 
 select is(
@@ -111,12 +114,19 @@ select is(
   (select count(*) from public.invoice_templates where company_id = 'b0000000-0000-0000-0000-000000000001'
      and company_billed_to_id = 'b0000000-0000-0000-0000-000000000003'
      and variant = 'classic' and not draft
+     and template like '%<title>{{invoice_title}}</title>%'
+     and template like '%{{company_name}}%'
+     and template not like '%{{company_billing_name}}%'
+     and template like '%{{#lines}}%{{service_date}}%{{customer_name}}%{{service_address}}%{{hours}}%{{unit_price}}%{{amount}}%{{/lines}}%'
+     and template not like '%{{quantity}}%'
+     and template like '%{{total_hours}}%'
+     and template like '%{{#tip}}%{{tip}}%{{/tip}}%'
      and template like '%{{#notes}}%' and template like '%{{#voided}}%' and template not ilike '%paid%'
      and template like '%{{#terms_and_conditions}}%'
      and template like '%class="terms_and_conditions"%'
      and template like '%Payment Terms%'),
   1::bigint,
-  'The Tidy Team has an approved classic template for billing Maids in Pink'
+  'The Tidy Team has an approved classic template for billing Maids in Pink with MIP columns, tip and total hours'
 );
 
 select is(

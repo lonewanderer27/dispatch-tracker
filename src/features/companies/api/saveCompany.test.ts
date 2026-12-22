@@ -17,6 +17,7 @@ const CONTACT = {
 }
 
 const BILLING = {
+  name: null as string | null,
   invoice_email: 'accounts@tidyteam.example',
   gst_percent: 10,
   address_line_1: '100 Sample Avenue NW',
@@ -66,9 +67,16 @@ describe('saveCompany', () => {
     expect(args.p_company_id).toBeUndefined()
     expect(args.p_works_for_company_ids).toBeUndefined()
     expect(args.p_subcontractor_ids).toBeUndefined()
+    expect(args.p_billing_name).toBeUndefined()
     expect(args.p_address_line_2).toBeUndefined()
     expect(args.p_messenger_link).toBeUndefined()
     expect(args.p_whatsapp).toBeUndefined()
+  })
+
+  it('sends p_billing_name when billing.name is set', async () => {
+    const { client, rpc } = fakeClient({ data: 'c1', error: null })
+    await saveCompany(client, { ...EDIT, billing: { ...BILLING, name: 'Legal Co Inc.' } })
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_billing_name: 'Legal Co Inc.' })
   })
 
   it('sends works-for parent company ids when picked', async () => {

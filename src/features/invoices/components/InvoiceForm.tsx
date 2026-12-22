@@ -19,7 +19,7 @@ import {
   Space,
   Typography,
 } from 'antd'
-import type { Dayjs } from 'dayjs'
+import dayjs, { type Dayjs } from 'dayjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { issueInvoice } from '@/features/invoices/api/issueInvoice'
@@ -51,7 +51,7 @@ import { billingAddressSummary } from '@/shared/company/billingAddress'
 import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
 import { jobInvoiceLineDescription } from '@/shared/invoice-prefill/invoicePrefill'
 import { supabase } from '@/shared/supabase'
-import { formatSchedule } from '@/shared/time-zone/timeZone'
+import { formatSchedule, scheduleIsoDate } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Client, Company } from '@/types/db'
 
@@ -187,6 +187,9 @@ export function InvoiceForm({
       'lines',
       selectedJobs.map((job) => ({
         description: jobInvoiceLineDescription(job),
+        service_date: dayjs(scheduleIsoDate(job.schedule, timeZone)),
+        customer_name: job.client_name ?? '',
+        service_address: job.address ?? '',
         quantity: 1,
         unit_price: job.rate,
       })),
@@ -411,6 +414,9 @@ export function InvoiceForm({
           </Form.Item>
           {details ? (
             <Descriptions size="small" column={1} style={{ marginBottom: 16 }}>
+              {details.name?.trim() ? (
+                <Descriptions.Item label="Billing name">{details.name}</Descriptions.Item>
+              ) : null}
               <Descriptions.Item label="Address">
                 {billingAddressSummary(details) ?? 'Not set'}
               </Descriptions.Item>
@@ -631,6 +637,17 @@ export function InvoiceForm({
             >
               <DatePicker />
             </Form.Item>
+            <Form.Item name="tip" label="Tip (optional)" rules={[{ validator: notNegative }]}>
+              <InputNumber
+                aria-label="Tip"
+                placeholder="0.00"
+                prefix="$"
+                min={0}
+                step={0.01}
+                precision={2}
+                style={{ width: 120 }}
+              />
+            </Form.Item>
           </Flex>
           {noTemplates ? (
             <Alert
@@ -645,77 +662,137 @@ export function InvoiceForm({
           <Form.List name="lines" rules={[{ validator: atLeastOneLine }]}>
             {(fields, { add, remove }, { errors }) => (
               <div style={{ marginTop: 8 }}>
-                {fields.length > 0 ? (
-                  <Flex gap={8} style={{ marginBottom: 4 }}>
-                    <Typography.Text type="secondary" style={{ flex: 1, fontSize: 12 }}>
-                      Description
-                    </Typography.Text>
-                    <Typography.Text type="secondary" style={{ width: 90, fontSize: 12 }}>
-                      Qty
-                    </Typography.Text>
-                    <Typography.Text type="secondary" style={{ width: 130, fontSize: 12 }}>
-                      Unit price
-                    </Typography.Text>
-                    <span style={{ width: 32 }} />
-                  </Flex>
-                ) : null}
                 {fields.map((field, index) => (
-                  <Flex key={field.key} gap={8} align="start">
-                    <Form.Item
-                      name={[field.name, 'description']}
-                      rules={[{ required: true, whitespace: true, message: 'Describe the item' }]}
-                      style={{ flex: 1 }}
-                    >
-                      <Input
-                        aria-label={`Item ${String(index + 1)} description`}
-                        placeholder="Description"
-                        maxLength={500}
+                  <div
+                    key={field.key}
+                    style={{
+                      border: '1px solid #f0f0f0',
+                      borderRadius: 6,
+                      padding: '10px 10px 0',
+                      marginBottom: 10,
+                    }}
+                  >
+                    <Flex gap={8} wrap align="start">
+                      <Form.Item
+                        name={[field.name, 'service_date']}
+                        label="Service date"
+                        style={{ width: 140 }}
+                      >
+                        <DatePicker
+                          aria-label={`Item ${String(index + 1)} service date`}
+                          placeholder="Date"
+                          style={{ width: '100%' }}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        name={[field.name, 'customer_name']}
+                        label="Customer"
+                        style={{ flex: 1, minWidth: 140 }}
+                      >
+                        <Input
+                          aria-label={`Item ${String(index + 1)} customer`}
+                          placeholder="Customer"
+                          maxLength={200}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        name={[field.name, 'quantity']}
+                        label="Qty / Hours"
+                        rules={[{ required: true, message: 'Quantity' }, { validator: aboveZero }]}
+                      >
+                        <InputNumber
+                          aria-label={`Item ${String(index + 1)} quantity`}
+                          placeholder="Qty / Hrs"
+                          min={0}
+                          step={0.5}
+                          style={{ width: 96 }}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        name={[field.name, 'unit_price']}
+                        label="Rate"
+                        rules={[{ required: true, message: 'Price' }, { validator: notNegative }]}
+                      >
+                        <InputNumber
+                          aria-label={`Item ${String(index + 1)} unit price`}
+                          placeholder="Unit price"
+                          prefix="$"
+                          min={0}
+                          step={0.01}
+                          precision={2}
+                          style={{ width: 118 }}
+                        />
+                      </Form.Item>
+                      <Button
+                        type="text"
+                        aria-label={`Remove item ${String(index + 1)}`}
+                        icon={<MinusCircleOutlined />}
+                        style={{ marginTop: 30 }}
+                        // An invoice always keeps at least one item.
+                        disabled={fields.length <= 1}
+                        onClick={() => {
+                          remove(field.name)
+                        }}
                       />
-                    </Form.Item>
-                    <Form.Item
-                      name={[field.name, 'quantity']}
-                      rules={[{ required: true, message: 'Quantity' }, { validator: aboveZero }]}
-                    >
-                      <InputNumber
-                        aria-label={`Item ${String(index + 1)} quantity`}
-                        placeholder="Qty"
-                        min={0}
-                        step={1}
-                        style={{ width: 90 }}
-                      />
-                    </Form.Item>
-                    <Form.Item
-                      name={[field.name, 'unit_price']}
-                      rules={[{ required: true, message: 'Price' }, { validator: notNegative }]}
-                    >
-                      <InputNumber
-                        aria-label={`Item ${String(index + 1)} unit price`}
-                        placeholder="Unit price"
-                        prefix="$"
-                        min={0}
-                        step={0.01}
-                        precision={2}
-                        style={{ width: 130 }}
-                      />
-                    </Form.Item>
-                    <Button
-                      type="text"
-                      aria-label={`Remove item ${String(index + 1)}`}
-                      icon={<MinusCircleOutlined />}
-                      // An invoice always keeps at least one item.
-                      disabled={fields.length <= 1}
-                      onClick={() => {
-                        remove(field.name)
-                      }}
-                    />
-                  </Flex>
+                    </Flex>
+                    <Flex gap={8} wrap align="start">
+                      <Form.Item
+                        name={[field.name, 'service_address']}
+                        label="Service address"
+                        style={{ flex: 1, minWidth: 180 }}
+                      >
+                        <Input
+                          aria-label={`Item ${String(index + 1)} service address`}
+                          placeholder="Service address"
+                          maxLength={500}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        name={[field.name, 'description']}
+                        label="Description"
+                        dependencies={[
+                          ['lines', field.name, 'service_date'],
+                          ['lines', field.name, 'customer_name'],
+                          ['lines', field.name, 'service_address'],
+                        ]}
+                        rules={[
+                          ({ getFieldValue }) => ({
+                            validator: (_rule, value: string | undefined) => {
+                              const line = getFieldValue(['lines', field.name]) as
+                                InvoiceLineValues | undefined
+                              const hasText =
+                                (value?.trim() ?? '') !== '' ||
+                                line?.service_date != null ||
+                                (line?.customer_name?.trim() ?? '') !== '' ||
+                                (line?.service_address?.trim() ?? '') !== ''
+                              return check(hasText, 'Describe the item')
+                            },
+                          }),
+                        ]}
+                        style={{ flex: 1, minWidth: 180 }}
+                      >
+                        <Input
+                          aria-label={`Item ${String(index + 1)} description`}
+                          placeholder="Description"
+                          maxLength={500}
+                        />
+                      </Form.Item>
+                    </Flex>
+                  </div>
                 ))}
                 <Form.Item>
                   <Button
                     type="dashed"
                     icon={<PlusOutlined />}
                     onClick={() => {
-                      add({ description: '', quantity: 1, unit_price: null })
+                      add({
+                        description: '',
+                        service_date: null,
+                        customer_name: '',
+                        service_address: '',
+                        quantity: 1,
+                        unit_price: null,
+                      })
                     }}
                   >
                     Add item

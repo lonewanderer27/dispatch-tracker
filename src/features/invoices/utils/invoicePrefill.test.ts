@@ -11,7 +11,13 @@ describe('invoicePrefillValues', () => {
       issuerId: ISSUER,
       clientId: CLIENT,
       lines: [
-        { description: 'Deep clean', amount: 150 },
+        {
+          description: 'Deep clean',
+          amount: 150,
+          serviceDate: '2026-11-09',
+          customerName: 'Wren Whitcombe',
+          serviceAddress: '42 Oak Ave',
+        },
         { description: 'Oven clean', amount: 50 },
       ],
       cleaningJobIds: ['j1', 'j2'],
@@ -21,11 +27,26 @@ describe('invoicePrefillValues', () => {
       bill_to_kind: 'client',
       client_id: CLIENT,
       cleaning_job_ids: ['j1', 'j2'],
+      tip: null,
       lines: [
-        { description: 'Deep clean', quantity: 1, unit_price: 150 },
-        { description: 'Oven clean', quantity: 1, unit_price: 50 },
+        {
+          description: 'Deep clean',
+          customer_name: 'Wren Whitcombe',
+          service_address: '42 Oak Ave',
+          quantity: 1,
+          unit_price: 150,
+        },
+        {
+          description: 'Oven clean',
+          service_date: null,
+          customer_name: '',
+          service_address: '',
+          quantity: 1,
+          unit_price: 50,
+        },
       ],
     })
+    expect(values.lines?.[0]?.service_date?.format('YYYY-MM-DD')).toBe('2026-11-09')
     expect(values.invoice_date).toBeDefined()
   })
 
@@ -34,18 +55,41 @@ describe('invoicePrefillValues', () => {
     expect(values.issued_by_company_id).toBeUndefined()
     expect(values.client_id).toBeUndefined()
     expect(values.terms_and_conditions).toBe(DEFAULT_INVOICE_TERMS)
-    expect(values.lines).toEqual([{ description: '', quantity: 1, unit_price: null }])
+    expect(values.lines).toEqual([
+      {
+        description: '',
+        service_date: null,
+        customer_name: '',
+        service_address: '',
+        quantity: 1,
+        unit_price: null,
+      },
+    ])
   })
 
   it('keeps the empty line when the prefill has only whitespace and no amount', () => {
     expect(invoicePrefillValues({ description: '  ' }).lines).toEqual([
-      { description: '', quantity: 1, unit_price: null },
+      {
+        description: '',
+        service_date: null,
+        customer_name: '',
+        service_address: '',
+        quantity: 1,
+        unit_price: null,
+      },
     ])
   })
 
   it('keeps a zero rate instead of dropping the line', () => {
     expect(invoicePrefillValues({ amount: 0 }).lines).toEqual([
-      { description: '', quantity: 1, unit_price: 0 },
+      {
+        description: '',
+        service_date: null,
+        customer_name: '',
+        service_address: '',
+        quantity: 1,
+        unit_price: 0,
+      },
     ])
   })
 })

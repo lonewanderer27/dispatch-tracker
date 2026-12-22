@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 select is(
   (select count(*) from public.invoices where invoice_number like 'TT-%' and issued_by_company_id = 'b0000000-0000-0000-0000-000000000001'),
@@ -31,9 +31,16 @@ select is(
 
 select is(
   (select count(*) from public.invoices i where i.id::text like 'f1000000-%'
-     and (i.gst_amount <> round(i.subtotal * i.gst_percent / 100, 2) or i.total <> i.subtotal + i.gst_amount)),
+     and (i.gst_amount <> round(i.subtotal * i.gst_percent / 100, 2) or i.total <> i.subtotal + i.gst_amount + i.tip)),
   0::bigint,
-  'every seeded total is the subtotal plus GST'
+  'every seeded total is the subtotal plus GST plus tip'
+);
+
+select is(
+  (select count(*) from public.invoices i where i.id::text like 'f1000000-%'
+     and i.total_hours <> (select coalesce(sum(l.quantity), 0) from public.invoice_lines l where l.invoice_id = i.id)),
+  0::bigint,
+  'every seeded total_hours is the sum of its line quantities'
 );
 
 select is(
@@ -46,6 +53,15 @@ select is(
   (select void_reason from public.invoices where id = 'f1000000-0000-0000-0000-000000000004'),
   'Raised for the wrong client.',
   'the void invoice has its reason'
+);
+
+select is(
+  (select t.company_billed_to_id::text
+     from public.invoices i
+     join public.invoice_templates t on t.id = i.invoice_template_id
+    where i.id = 'f1000000-0000-0000-0000-000000000002'),
+  'b0000000-0000-0000-0000-000000000003',
+  'the invoice billed to Maids in Pink uses the Maids in Pink billed-to template'
 );
 
 select * from finish();

@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 select hasnt_column('public', 'companies', 'invoice_email', 'companies no longer has invoice_email');
 select hasnt_column('public', 'companies', 'gst_percent', 'companies no longer has gst_percent');
@@ -63,6 +63,12 @@ select is(
         or (c.name = 'Diamond MIP' and b.invoice_email = 'accounts@diamondmip.example'))),
   3::bigint,
   'the invoice email and GST rate are unchanged'
+);
+
+select is(
+  (select b.name from public.company_billing_details b join public.companies c on c.id = b.company_id where c.name = 'The Tidy Team'),
+  'Dally Summers',
+  'The Tidy Team has its billing name seeded'
 );
 
 select * from finish();

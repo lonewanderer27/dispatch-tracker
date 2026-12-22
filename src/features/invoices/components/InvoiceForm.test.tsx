@@ -165,6 +165,7 @@ vi.mock('antd', async (importOriginal) => {
 
 const TIDY_BILLING = {
   company_id: TIDY,
+  name: null as string | null,
   address_line_1: '100 Sample Avenue NW',
   address_line_2: null,
   city: 'Edmonton',
@@ -339,7 +340,17 @@ describe('InvoiceForm', () => {
           due_date: null,
           notes: DEFAULT_INVOICE_NOTES,
           terms_and_conditions: DEFAULT_INVOICE_TERMS,
-          lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
+          tip: 0,
+          lines: [
+            {
+              description: 'Deep clean',
+              service_date: null,
+              customer_name: null,
+              service_address: null,
+              quantity: 1,
+              unit_price: 120,
+            },
+          ],
         },
       })
     })
@@ -402,9 +413,19 @@ describe('InvoiceForm', () => {
         dueDate: null,
         notes: DEFAULT_INVOICE_NOTES,
         termsAndConditions: DEFAULT_INVOICE_TERMS,
+        tip: 0,
         cleaningJobIds: [],
         replaceDraftIds: null,
-        lines: [{ description: 'Deep clean', quantity: 1, unit_price: 120 }],
+        lines: [
+          {
+            description: 'Deep clean',
+            service_date: null,
+            customer_name: null,
+            service_address: null,
+            quantity: 1,
+            unit_price: 120,
+          },
+        ],
       },
     )
     expect(issueInvoice).not.toHaveBeenCalled()
@@ -564,6 +585,40 @@ describe('InvoiceForm', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Notes')).toHaveValue(DEFAULT_INVOICE_NOTES)
       expect(screen.getByLabelText('Terms and conditions')).toHaveValue(DEFAULT_INVOICE_TERMS)
+    })
+  })
+
+  it('shows the issuer billing name when company_billing_details.name is set', async () => {
+    loaded.billing = { ...TIDY_BILLING, name: 'The Tidy Team Cleaning Inc.' }
+    renderForm()
+    expect(await screen.findByText('The Tidy Team Cleaning Inc.')).toBeInTheDocument()
+  })
+
+  it('forwards optional tip and per-line customer, address and hours without description', async () => {
+    renderForm()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
+    await userEvent.click(await screen.findByTitle('Ellen Park'))
+    await userEvent.type(screen.getByLabelText('Item 1 customer'), 'Wren Whitcombe')
+    await userEvent.type(screen.getByLabelText('Item 1 service address'), '42 Oak Ave')
+    await userEvent.type(screen.getByLabelText('Item 1 unit price'), '30')
+    await userEvent.type(screen.getByLabelText('Tip'), '25')
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(saveInvoice).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          tip: 25,
+          lines: [
+            expect.objectContaining({
+              description: null,
+              customer_name: 'Wren Whitcombe',
+              service_address: '42 Oak Ave',
+              quantity: 1,
+              unit_price: 30,
+            }),
+          ],
+        }),
+      )
     })
   })
 })
