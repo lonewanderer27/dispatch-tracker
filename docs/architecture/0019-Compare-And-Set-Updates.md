@@ -1,7 +1,7 @@
 # 0019 Compare-and-set updates for cleaning jobs
 
 - Ticket: T3C-NNN
-- Plan: `.claude/plans/T3C-NNN-Job-List-Search-Sort-Notes-Show.md`
+- Plan: `.agents/plans/T3C-NNN-Job-List-Search-Sort-Notes-Show.md`
 - Date: 2026-12-04
 - Status: accepted
 
@@ -40,4 +40,4 @@ Current functions: `set_cleaning_job_status` (`0058`), `set_cleaning_job_cleaner
 
 ## Related
 
-- Plan: `.claude/plans/T3C-NNN-Job-List-Search-Sort-Notes-Show.md` (As built)
+- Plan: `.agents/plans/T3C-NNN-Job-List-Search-Sort-Notes-Show.md` (As built)

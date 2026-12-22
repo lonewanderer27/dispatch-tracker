@@ -1,7 +1,7 @@
 # 0014 List state in the URL
 
 - Ticket: T3C-F38
-- Plan: `.claude/plans/T3C-F38-All-Lists-Filter-URL-Query.md`
+- Plan: `.agents/plans/T3C-F38-All-Lists-Filter-URL-Query.md`
 - Date: 2026-12-03
 - Status: accepted
 

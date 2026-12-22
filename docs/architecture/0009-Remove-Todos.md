@@ -1,7 +1,7 @@
 # 0009 Remove the todos sample feature
 
 - Ticket: T3C-NNN
-- Plan: `.claude/plans/T3C-NNN-Remove-Todos.md`
+- Plan: `.agents/plans/T3C-NNN-Remove-Todos.md`
 - Date: 2026-11-27
 - Status: implemented
 

@@ -1,7 +1,7 @@
 # 0024 Subcontractor Relationship and Profile Company
 
 - **Ticket:** T3C-B88, T3C-S89, T3C-F90, T3C-B91, T3C-F92, T3C-F93
-- **Plan:** `.claude/plans/T3C-B88-S89-F90-B91-F92-F93-Subcontractor-Relationship-And-Profile-Company.md`
+- **Plan:** `.agents/plans/T3C-B88-S89-F90-B91-F92-F93-Subcontractor-Relationship-And-Profile-Company.md`
 - **Date:** 2026-12-21
 - **Status:** Implemented
 

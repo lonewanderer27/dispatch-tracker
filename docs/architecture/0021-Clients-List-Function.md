@@ -1,7 +1,7 @@
 # 0021 Clients list: one database function, one hook, state in the URL
 
 - Ticket: T3C-F71 (follow-up)
-- Plan: none (follow-up to `.claude/plans/T3C-F71-Consolidate-Clients-Contacts.md`)
+- Plan: none (follow-up to `.agents/plans/T3C-F71-Consolidate-Clients-Contacts.md`)
 - Date: 2026-12-09
 - Status: implemented
 - Builds on: [0004 Cleaning jobs list function](0004-Cleaning-Jobs-List-Function.md), [0014 List state in the URL](0014-List-State-In-URL.md)

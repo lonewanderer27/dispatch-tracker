@@ -1,7 +1,7 @@
 # 0013 Feature sub-folders: hooks/ and utils/
 
 - Ticket: T3C-NNN
-- Plan: `.claude/plans/T3C-NNN-Feature-Hooks-Utils-Folders.md`
+- Plan: `.agents/plans/T3C-NNN-Feature-Hooks-Utils-Folders.md`
 - Date: 2026-12-02
 - Status: implemented
 

@@ -1,7 +1,7 @@
 # 0015 UAT deployment
 
 - Ticket: T3C-NNN
-- Plan: `.claude/plans/T3C-NNN-CICD-Environments-Draft.md` (UAT part implemented, prod not started)
+- Plan: `.agents/plans/T3C-NNN-CICD-Environments-Draft.md` (UAT part implemented, prod not started)
 - Date: 2026-12-03
 - Status: accepted (UAT). Prod is not decided or built yet.
 
@@ -27,16 +27,16 @@ feature branch -> PR -> main -> ci -> UAT (automatic)
 
 `concurrency: deploy-uat` with `cancel-in-progress: false`, so a migration run is never cancelled halfway.
 
-`ci.yml` has three jobs. `changes` decides whether the app can be affected: "code" means any changed file that is not under `.claude/`, `docs/` or a `*.md` file (an allowlist of what is safe to skip, so a new path defaults to running tests). `lint-and-unit` and `db-and-e2e` run in parallel and only when `changes` says code changed. On pull requests ci always starts, and for a docs-only PR the two heavy jobs show Skipped, which counts as passing for a required check. A push to `main` that only changes docs does not run ci, so it does not deploy either.
+`ci.yml` has three jobs. `changes` decides whether the app can be affected: "code" means any changed file that is not under `.agents/`, `.claude/`, `docs/` or a `*.md` file (an allowlist of what is safe to skip, so a new path defaults to running tests). `lint-and-unit` and `db-and-e2e` run in parallel and only when `changes` says code changed. On pull requests ci always starts, and for a docs-only PR the two heavy jobs show Skipped, which counts as passing for a required check. A push to `main` that only changes docs does not run ci, so it does not deploy either.
 
 ## Configuration
 
 GitHub **environment** `uat` (never repository-level, so `prod` cannot see UAT values):
 
-| Kind | Name |
-|---|---|
-| Secret | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
-| Variable | `SUPABASE_PROJECT_REF`, `CLOUDFLARE_PAGES_PROJECT` |
+| Kind     | Name                                                                                                                  |
+| -------- | --------------------------------------------------------------------------------------------------------------------- |
+| Secret   | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
+| Variable | `SUPABASE_PROJECT_REF`, `CLOUDFLARE_PAGES_PROJECT`                                                                    |
 
 `prod` will use the same names with its own values. Tokens are named `<env>-deploy-github-actions` in Supabase and Cloudflare. The Cloudflare token has only Account, Developer Platform, Pages, Edit.
 

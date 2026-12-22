@@ -1,7 +1,7 @@
 # 0023 Route code splitting
 
 - Ticket: T3C-P69
-- Plan: `.claude/plans/T3C-P69-Code-Split-Optimization.md`
+- Plan: `.agents/plans/T3C-P69-Code-Split-Optimization.md`
 - Date: 2026-12-19
 - Status: accepted
 

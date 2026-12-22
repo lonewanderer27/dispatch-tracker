@@ -1,7 +1,7 @@
 # 0011 Create cleaning job: one database function, one call
 
 - Ticket: T3C-F45, T3C-F46, T3C-F47, T3C-F48
-- Plans: `.claude/plans/T3C-F45-Create-Cleaning-Job-Existing-Clients.md`, `T3C-F46-Create-Cleaning-Job-New-Clients.md`, `T3C-F47-Create-Cleaning-Job-Assign-Cleaners.md`, `T3C-F48-Create-Cleaning-Job-Save.md`
+- Plans: `.agents/plans/T3C-F45-Create-Cleaning-Job-Existing-Clients.md`, `T3C-F46-Create-Cleaning-Job-New-Clients.md`, `T3C-F47-Create-Cleaning-Job-Assign-Cleaners.md`, `T3C-F48-Create-Cleaning-Job-Save.md`
 - Date: 2026-12-01
 - Status: implemented
 - Builds on: [0003 Cleaning job data model](0003-Cleaning-Job-Data-Model.md), [0004 Cleaning jobs list function](0004-Cleaning-Jobs-List-Function.md)

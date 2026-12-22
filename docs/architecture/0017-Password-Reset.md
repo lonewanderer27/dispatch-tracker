@@ -1,7 +1,7 @@
 # 0017 Password reset
 
 - Ticket: T3C-F52
-- Plan: `.claude/plans/T3C-F52-Forgot-Password-Flow.md`
+- Plan: `.agents/plans/T3C-F52-Forgot-Password-Flow.md`
 - Date: 2026-12-03
 - Status: implemented (local). UAT is switched on by hand, see [deployment](../deployment.md). Prod is not built.
 - Builds on: [0016 Email confirmation](0016-Email-Confirmation.md), [0001 Role-based access](0001-Role-Based-Access.md), [0010 Branding](0010-Branding.md)

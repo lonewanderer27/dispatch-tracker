@@ -1,7 +1,7 @@
 # 0022 Invoices
 
 - Ticket: T3C-B73
-- Plan: `.claude/plans/T3C-B73-Invoices-Backend.md`
+- Plan: `.agents/plans/T3C-B73-Invoices-Backend.md`
 - Date: 2026-12-09
 - Status: accepted
 

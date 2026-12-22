@@ -1,7 +1,7 @@
 # 0016 Email confirmation
 
 - Ticket: T3C-F51
-- Plan: `.claude/plans/T3C-F51-Email-Confirmation-Flow.md`
+- Plan: `.agents/plans/T3C-F51-Email-Confirmation-Flow.md`
 - Date: 2026-12-03
 - Status: implemented (local). **UAT has Confirm email on, but its emails are unbranded.** Supabase's built-in mailer cannot send the branded template (see "Who sends the email"), so the subject and body on UAT are Supabase's default. The branded template waits for a custom SMTP sender. Prod is not built.
 - Builds on: [0001 Role-based access](0001-Role-Based-Access.md), [0002 User management](0002-User-Management.md), [0010 Branding](0010-Branding.md), [0015 UAT deployment](0015-UAT-Deployment.md)
@@ -64,7 +64,7 @@ Admin can see it and assign a role early; the person still cannot sign in until 
 - **Planned (TODO):** custom SMTP through the Hostinger mail server, once the main landing page (hosting
   and email on Hostinger) is done. It is a dashboard setting (Authentication, SMTP Settings), not a
   third-party integration. To verify first: Hostinger's SMTP host and ports, sending limits, and the
-  domain's SPF, DKIM and DMARC records. Plan: `.claude/plans/T3C-F51-Email-Confirmation-Flow.md`, TODO
+  domain's SPF, DKIM and DMARC records. Plan: `.agents/plans/T3C-F51-Email-Confirmation-Flow.md`, TODO
   section.
 - Once custom SMTP is set up: update this file and [deployment](../deployment.md) to name the sender.
 

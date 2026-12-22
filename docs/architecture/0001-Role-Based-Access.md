@@ -1,7 +1,7 @@
 # 0001 Role-based access
 
 - Ticket: T3C-B0
-- Plan: `.claude/plans/T3C-B0-Users-Table.md`
+- Plan: `.agents/plans/T3C-B0-Users-Table.md`
 - Date: 2026-11-27
 - Status: implemented
 
@@ -59,7 +59,7 @@ ask the database; they do not decide who may do what.
 
 ## Sign-ups have no role (0040)
 
-- Ticket: T3C-B39. Plan: `.claude/plans/T3C-B39-Backend-Signup-No-Default-Role.md`. Date: 2026-11-27.
+- Ticket: T3C-B39. Plan: `.agents/plans/T3C-B39-Backend-Signup-No-Default-Role.md`. Date: 2026-11-27.
 - `profiles.role_id` is empty for a new sign-up (no default, not required). Nothing invents a role. Existing users keep theirs.
 - `has_permission()` is false for a user with no role, so the dispatch tables, `roles` and `app_permissions` show them nothing. The four own-row policies of `todos` now call `has_permission('todos', ...)` too, so even their own todos are hidden. (The table was dropped in 0041; see [0009](0009-Remove-Todos.md).) A user with no role can still read and rename their own profile row, because the app needs it to know who they are.
 - The web app replaces every page with "Your account has no access yet" and a Sign out button for such a user (`RoleOutlet`, `src/app/RoleOutlet.tsx`). It fails closed. The database is what enforces the rule.

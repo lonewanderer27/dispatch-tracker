@@ -1,7 +1,7 @@
 # 0018 Invoice templates
 
 - Ticket: T3C-B30, changed by T3C-B73 (variants, sections and the render function), T3C-B82/F83 (company icons and missing-logo check), T3C-B85/S86/F87 (billed-to templates and redesigned defaults), and T3C-B101/B102/S103/B104/S105/S106/F107/F108/F109 (base invoice fields, billing name, and Maids in Pink template)
-- Plan: `.claude/plans/T3C-B30-Invoice-Templates-Table.md`, `.claude/plans/T3C-B73-Invoices-Backend.md`, `.claude/plans/T3C-B82-F83-Company-Icon.md`, `.claude/plans/T3C-B85-S86-F87-Billed-To-Templates.md`
+- Plan: `.agents/plans/T3C-B30-Invoice-Templates-Table.md`, `.agents/plans/T3C-B73-Invoices-Backend.md`, `.agents/plans/T3C-B82-F83-Company-Icon.md`, `.agents/plans/T3C-B85-S86-F87-Billed-To-Templates.md`
 - Date: 2026-12-04, updated 2026-12-22
 - Status: accepted
 

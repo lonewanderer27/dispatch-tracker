@@ -1,7 +1,7 @@
 # 0008 Feature folders: one folder per feature, imports in one direction
 
 - Ticket: T3C-R36
-- Plan: `.claude/plans/T3C-R36-Refactor-Codebase.md`
+- Plan: `.agents/plans/T3C-R36-Refactor-Codebase.md`
 - Date: 2026-11-27
 - Status: implemented
 
@@ -34,4 +34,4 @@ listed every resource, page and route by hand. Nothing stopped a feature from im
 - Adding a table's screens touches one new folder and one line in `src/app/features.ts`.
 - When two features need the same code it moves to `src/shared/`; the lint error says so.
 - `supabase/` (Supabase CLI layout) and `e2e/` are unchanged.
-- Plans live flat in `.claude/plans/`; implemented plans keep the paths they were written with.
+- Plans live flat in `.agents/plans/`; implemented plans keep the paths they were written with.

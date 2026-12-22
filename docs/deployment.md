@@ -137,4 +137,4 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
 
 ## Not built yet
 
-Prod deploy (from a `v*` tag, with required reviewers), a private store for prod backups, an automated restore check, a restore onto a new hosted project, notifications. The list is in `.claude/plans/T3C-NNN-CICD-Environments-Draft.md`.
+Prod deploy (from a `v*` tag, with required reviewers), a private store for prod backups, an automated restore check, a restore onto a new hosted project, notifications. The list is in `.agents/plans/T3C-NNN-CICD-Environments-Draft.md`.

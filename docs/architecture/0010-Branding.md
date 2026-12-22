@@ -1,7 +1,7 @@
 # 0010 The Tidy Team branding
 
 - Ticket: T3C-NNN
-- Plan: `.claude/plans/T3C-NNN-Brand-Design-System.md`
+- Plan: `.agents/plans/T3C-NNN-Brand-Design-System.md`
 - Date: 2026-11-28
 - Status: implemented
 
