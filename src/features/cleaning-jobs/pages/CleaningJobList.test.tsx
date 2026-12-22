@@ -200,6 +200,9 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     ],
     feedbacks: [],
     avg_rating: null,
+    recurring_type_id: null,
+    recurring_type_name: null,
+    recurring_type_color: null,
     total_count: 1,
     ...overrides,
   }
@@ -271,6 +274,7 @@ describe('CleaningJobList', () => {
       'Contact',
       'Address',
       'Cleaning Type',
+      'Recurring',
       'Pets',
       'Notes',
       'Feedback',
@@ -1020,5 +1024,40 @@ describe('CleaningJobList invoice action', () => {
     await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
     await user.click(await screen.findByRole('button', { name: 'Done' }))
     expect(runPostDoneChecks).toHaveBeenCalledWith('j1')
+  })
+
+  it('renders a ColorMotifTag for recurring jobs and a dash for one-time jobs in the Recurring column', () => {
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: 'j1',
+            client_name: 'Xavier Ashby',
+            recurring_type_id: 'rt-w',
+            recurring_type_name: 'Weekly',
+            recurring_type_color: 'cyan',
+          }),
+          job({
+            id: 'j2',
+            client_name: 'Yara Bexley',
+            recurring_type_id: null,
+            recurring_type_name: null,
+            recurring_type_color: null,
+          }),
+        ],
+        total: 2,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+
+    const recurringRow = screen.getByRole('row', { name: /Xavier Ashby/ })
+    const weeklyTag = within(recurringRow).getByText('Weekly')
+    expect(weeklyTag).toHaveClass('ant-tag', 'ant-tag-cyan')
+
+    const oneTimeRow = screen.getByRole('row', { name: /Yara Bexley/ })
+    expect(within(oneTimeRow).queryByText('Weekly')).not.toBeInTheDocument()
+    expect(within(oneTimeRow).getAllByText('-').length).toBeGreaterThanOrEqual(1)
   })
 })
