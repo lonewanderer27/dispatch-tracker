@@ -663,6 +663,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"recurring_cleaning_jobs": {
+                  Row: {
+                    "cleaning_job_id": string,"created_at": string,"effective_period": unknown,"id": string,"next_cleaning_job_id": string | null,"recurring_type_id": string,"series_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaning_job_id": string,"created_at"?: string,"effective_period"?: unknown,"id"?: string,"next_cleaning_job_id"?: string | null,"recurring_type_id": string,"series_id"?: string
+                  }
+                  Update: {
+                    "cleaning_job_id"?: string,"created_at"?: string,"effective_period"?: unknown,"id"?: string,"next_cleaning_job_id"?: string | null,"recurring_type_id"?: string,"series_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_cleaning_jobs_cleaning_job_id_fkey"
+      columns: ["cleaning_job_id"]
+isOneToOne: true
+      referencedRelation: "cleaning_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recurring_cleaning_jobs_next_cleaning_job_id_fkey"
+      columns: ["next_cleaning_job_id"]
+isOneToOne: false
+      referencedRelation: "cleaning_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recurring_cleaning_jobs_recurring_type_id_fkey"
+      columns: ["recurring_type_id"]
+isOneToOne: false
+      referencedRelation: "recurring_types"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recurring_types": {
+                  Row: {
+                    "code": string,"color_motif": string,"id": string,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"color_motif"?: string,"id"?: string,"name": string,"sort_order": number
+                  }
+                  Update: {
+                    "code"?: string,"color_motif"?: string,"id"?: string,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"roles": {
                   Row: {
                     "id": string,"name": string
@@ -724,8 +770,8 @@ isOneToOne: false
             }[]
                            },
 "get_cleaning_jobs":
-{ Args: { "p_cleaner_ids"?: (string)[],"p_cleaning_status_ids"?: (string)[],"p_cleaning_type_ids"?: (string)[],"p_client_ids"?: (string)[],"p_company_ids"?: (string)[],"p_date_from"?: string,"p_date_range"?: string,"p_date_to"?: string,"p_feedback_search"?: string,"p_page"?: number,"p_page_size"?: number,"p_ratings"?: (number)[],"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_time_zone"?: string,"p_uninvoiced_only"?: boolean }; Returns: {
-              "address": string,"avg_rating": number,"cleaners": Json,"cleaning_types": Json,"client_id": string,"client_name": string,"company_color": string,"company_id": string,"company_name": string,"contact_no": string,"description": string,"feedbacks": Json,"id": string,"messenger_link": string,"pets": string,"rate": number,"schedule": string,"status_color": string,"status_id": string,"status_name": string,"total_count": number,"whatsapp": string
+{ Args: { "p_cleaner_ids"?: (string)[],"p_cleaning_status_ids"?: (string)[],"p_cleaning_type_ids"?: (string)[],"p_client_ids"?: (string)[],"p_company_ids"?: (string)[],"p_date_from"?: string,"p_date_range"?: string,"p_date_to"?: string,"p_feedback_search"?: string,"p_page"?: number,"p_page_size"?: number,"p_ratings"?: (number)[],"p_recurring_type_ids"?: (string)[],"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_time_zone"?: string,"p_uninvoiced_only"?: boolean }; Returns: {
+              "address": string,"avg_rating": number,"cleaners": Json,"cleaning_types": Json,"client_id": string,"client_name": string,"company_color": string,"company_id": string,"company_name": string,"contact_no": string,"description": string,"feedbacks": Json,"id": string,"messenger_link": string,"pets": string,"rate": number,"recurring_type_color": string,"recurring_type_id": string,"recurring_type_name": string,"schedule": string,"status_color": string,"status_id": string,"status_name": string,"total_count": number,"whatsapp": string
             }[]
                            },
 "get_client_feedbacks_for_cleaning_job_id":
@@ -794,6 +840,9 @@ isOneToOne: false
                            },
 "save_invoice":
 { Args: { "p_bill_to_company_id": string,"p_cleaning_job_ids"?: (string)[],"p_client_id": string,"p_due_date": string,"p_expected_updated_at": string,"p_invoice_date": string,"p_invoice_id": string,"p_invoice_template_id": string,"p_issued_by_company_id": string,"p_lines": Json,"p_notes": string,"p_replace_draft_invoice_ids"?: (string)[],"p_terms_and_conditions"?: string,"p_tip"?: number }; Returns: string
+                           },
+"schedule_next_cleaning_job":
+{ Args: { "p_schedule": string,"p_source_job_id": string }; Returns: string
                            },
 "set_cleaner_hours":
 { Args: { "p_cleaner_id": string,"p_effective_from": string,"p_effective_to"?: string,"p_hours": number }; Returns: string
