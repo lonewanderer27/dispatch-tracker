@@ -10,11 +10,13 @@ describe('scheduleNextCleaningJob', () => {
     const id = await scheduleNextCleaningJob(client, {
       sourceJobId: 'src-1',
       schedule: '2026-01-17T16:00:00.000Z',
+      timeZone: 'America/Edmonton',
     })
 
     expect(rpc).toHaveBeenCalledWith('schedule_next_cleaning_job', {
       p_source_job_id: 'src-1',
       p_schedule: '2026-01-17T16:00:00.000Z',
+      p_time_zone: 'America/Edmonton',
     })
     expect(id).toBe('new-job-id')
   })

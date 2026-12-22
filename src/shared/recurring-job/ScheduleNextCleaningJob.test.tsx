@@ -87,7 +87,7 @@ describe('ScheduleNextCleaningJob', () => {
     await waitFor(() => {
       expect(scheduleNextCleaningJob).toHaveBeenCalledWith(
         {},
-        { sourceJobId: 'job-1', schedule: '2026-01-17T09:00:00.000Z' },
+        { sourceJobId: 'job-1', schedule: '2026-01-17T09:00:00.000Z', timeZone: 'UTC' },
       )
     })
     expect(onScheduled).toHaveBeenCalledWith('new-job-99')
@@ -134,8 +134,12 @@ describe('ScheduleNextCleaningJob', () => {
       </MemoryRouter>,
     )
 
-    // Suggested date is 2026-12-27 (outside [2026-12-01,2026-12-25])
-    expect(await screen.findByText(/outside the effective period/i)).toBeInTheDocument()
+    // Suggested date is 2026-12-27 (outside [2026-12-01,2026-12-25]) and warns that overriding extends it
+    expect(
+      await screen.findByText(
+        /Scheduling will extend the effective period to include Dec 27, 2026/i,
+      ),
+    ).toBeInTheDocument()
 
     // Past date triggers form error and blocks submission
     fireEvent.change(screen.getByLabelText('Next date and time'), {
