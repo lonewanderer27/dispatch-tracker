@@ -1,4 +1,6 @@
 import dayjs from 'dayjs'
+import timezone from 'dayjs/plugin/timezone'
+import utc from 'dayjs/plugin/utc'
 import { describe, expect, it } from 'vitest'
 import {
   isScheduleInPast,
@@ -8,10 +10,13 @@ import {
   wallClockToIso,
 } from '@/shared/recurring-job/suggestNextSchedule'
 
+dayjs.extend(utc)
+dayjs.extend(timezone)
+
 describe('suggestNextSchedule', () => {
   it('adds 7 days for weekly, 14 days for bi_weekly, and 1 month for monthly when upcoming', () => {
-    const source = '2026-01-15T16:00:00.000Z'
-    const now = new Date('2026-01-16T00:00:00.000Z')
+    const source = dayjs.tz('2026-01-15 09:00', 'America/Edmonton').toISOString()
+    const now = dayjs.tz('2026-01-15 17:00', 'America/Edmonton').toDate()
     expect(
       suggestNextSchedule(source, 'weekly', 'America/Edmonton', now)?.format('YYYY-MM-DD HH:mm'),
     ).toBe('2026-01-22 09:00')
@@ -25,14 +30,14 @@ describe('suggestNextSchedule', () => {
 
   it('advances old past jobs by whole cadence steps to the next upcoming date instead of suggesting a past date', () => {
     // Old weekly job from Fri 25 Sep 2026, checked on Tue 22 Dec 2026 -> Fri 25 Dec 2026
-    const oldWeekly = '2026-09-25T15:00:00.000Z' // 09:00 America/Edmonton (MDT)
-    const now = new Date('2026-12-22T22:00:00.000Z') // 15:00 America/Edmonton (MST)
+    const oldWeekly = dayjs.tz('2026-09-25 09:00', 'America/Edmonton').toISOString()
+    const now = dayjs.tz('2026-12-22 15:00', 'America/Edmonton').toDate()
     expect(
       suggestNextSchedule(oldWeekly, 'weekly', 'America/Edmonton', now)?.format('YYYY-MM-DD HH:mm'),
     ).toBe('2026-12-25 09:00')
 
     // Old bi-weekly job from Mon 2 Nov 2026 -> 16 Nov -> 30 Nov -> 14 Dec -> Mon 28 Dec 2026
-    const oldBiWeekly = '2026-11-02T16:00:00.000Z' // 09:00 MST
+    const oldBiWeekly = dayjs.tz('2026-11-02 09:00', 'America/Edmonton').toISOString()
     expect(
       suggestNextSchedule(oldBiWeekly, 'bi_weekly', 'America/Edmonton', now)?.format(
         'YYYY-MM-DD HH:mm',
@@ -40,7 +45,7 @@ describe('suggestNextSchedule', () => {
     ).toBe('2026-12-28 09:00')
 
     // Old monthly job from 21 Aug 2026 -> Sep 21 -> Oct 21 -> Nov 21 -> Dec 21 (past) -> Jan 21, 2027
-    const oldMonthly = '2026-08-21T15:00:00.000Z' // 09:00 MDT
+    const oldMonthly = dayjs.tz('2026-08-21 09:00', 'America/Edmonton').toISOString()
     expect(
       suggestNextSchedule(oldMonthly, 'monthly', 'America/Edmonton', now)?.format(
         'YYYY-MM-DD HH:mm',
@@ -84,7 +89,7 @@ describe('suggestNextSchedule', () => {
 
 describe('isScheduleInPast', () => {
   it('detects past vs future wall-clock schedules in the target time zone', () => {
-    const now = new Date('2026-12-22T22:00:00.000Z') // 15:00 in America/Edmonton
+    const now = dayjs.tz('2026-12-22 15:00', 'America/Edmonton').toDate()
     expect(isScheduleInPast(dayjs('2026-12-22T14:59:00'), 'America/Edmonton', now)).toBe(true)
     expect(isScheduleInPast(dayjs('2026-12-22T15:01:00'), 'America/Edmonton', now)).toBe(false)
     expect(isScheduleInPast(dayjs('invalid'), 'America/Edmonton', now)).toBe(false)
