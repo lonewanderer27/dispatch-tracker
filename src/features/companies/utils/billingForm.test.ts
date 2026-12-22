@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { toBillingInput } from '@/features/companies/utils/billingForm'
 
 const EMPTY = {
+  name: null,
   invoice_email: null,
   address_line_1: null,
   address_line_2: null,
@@ -16,11 +17,16 @@ describe('toBillingInput', () => {
   it('trims text and turns a blank field into null', () => {
     expect(
       toBillingInput({
+        name: '  The Tidy Team Cleaning Inc.  ',
         invoice_email: '  accounts@tidyteam.example  ',
         city: '   ',
         address_line_2: '',
       }),
-    ).toEqual({ ...EMPTY, invoice_email: 'accounts@tidyteam.example' })
+    ).toEqual({
+      ...EMPTY,
+      name: 'The Tidy Team Cleaning Inc.',
+      invoice_email: 'accounts@tidyteam.example',
+    })
   })
 
   it('gives every column, null when the form has no value for it', () => {

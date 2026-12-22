@@ -13,6 +13,14 @@ describe('fetchInvoiceJobOptions', () => {
         description: 'Clean 1',
         client_id: 'c1',
         clients: { name: 'Xavier Ashby', company_id: 'co1' },
+        properties: {
+          address_line_1: '1 Main St',
+          address_line_2: null,
+          city: 'Edmonton',
+          province_state: 'AB',
+          postal_code: 'T5J 0A1',
+          country_code: 'CA',
+        },
         cleaning_job_cleaning_types: [{ cleaning_types: { name: 'Regular' } }],
       },
     ]
@@ -24,6 +32,14 @@ describe('fetchInvoiceJobOptions', () => {
         description: 'Clean 2',
         client_id: 'c2',
         clients: { name: 'Yara Bexley', company_id: 'co1' },
+        properties: {
+          address_line_1: '22 Pine Rd',
+          address_line_2: null,
+          city: 'Edmonton',
+          province_state: 'AB',
+          postal_code: null,
+          country_code: null,
+        },
         cleaning_job_cleaning_types: [],
       },
     ]
@@ -70,6 +86,7 @@ describe('fetchInvoiceJobOptions', () => {
     expect(inFn).toHaveBeenCalledWith('id', ['j2'])
     expect(result.map((row) => row.id)).toEqual(['j2', 'j1'])
     expect(result[0]?.client_name).toBe('Yara Bexley')
+    expect(result[0]?.address).toBe('22 Pine Rd, Edmonton, AB')
     expect(result[0]?.existing_invoice?.invoice_number).toBe('TT-20261202-01')
     expect(result[1]?.cleaning_types).toEqual([{ name: 'Regular' }])
   })

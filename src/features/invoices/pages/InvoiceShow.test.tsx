@@ -72,19 +72,30 @@ const SENT: InvoiceDetail = {
   invoice_template_id: 't1',
   invoice_status_id: SENT_STATUS_ID,
   description: null,
-  data: {},
   notes: null,
   terms_and_conditions: null,
   void_reason: null,
   gst_percent: 5,
   subtotal: 200,
   gst_amount: 10,
+  tip: 0,
   total: 210,
+  total_hours: 2,
   paid_on: null,
   payment_method: null,
   payment_reference: null,
   updated_at: '2026-12-01T10:00:00.123456+00:00',
-  invoice_lines: [{ position: 1, description: 'Deep clean', quantity: 2, unit_price: 100 }],
+  invoice_lines: [
+    {
+      position: 1,
+      description: 'Deep clean',
+      service_date: null,
+      customer_name: null,
+      service_address: null,
+      quantity: 2,
+      unit_price: 100,
+    },
+  ],
   invoice_templates: { variant: 'classic' },
   issuer: { name: 'The Tidy Team' },
   bill_to_company: { name: 'Maids in Pink' },
@@ -265,6 +276,19 @@ describe('InvoiceShow', () => {
     renderAt('/invoices/show/i1')
     const jobLink = screen.getByRole('link', { name: /Ellen Park.*\$150\.00/ })
     expect(jobLink).toHaveAttribute('href', '/cleaning-jobs/show/j1')
+  })
+
+  it('shows Total manpower hours and Tip when tip > 0', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, tip: 25, total: 235, total_hours: 6 },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByText('Total manpower hours')).toBeInTheDocument()
+    expect(screen.getByText('6')).toBeInTheDocument()
+    expect(screen.getByText('Tip')).toBeInTheDocument()
+    expect(screen.getByText('$25.00')).toBeInTheDocument()
   })
 
   it('says when the invoice does not exist', () => {

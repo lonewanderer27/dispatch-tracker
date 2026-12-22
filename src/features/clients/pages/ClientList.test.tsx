@@ -291,9 +291,9 @@ describe('ClientList', () => {
     )
     await waitFor(() => {
       expect(screen.getByTestId('path')).toHaveTextContent(
-        `/invoices/create?issuer=${CO1}&client=${clientUuid}`,
+        `/invoices/create?issuer=b0000000-0000-0000-0000-000000000001&client=${clientUuid}` +
+          `&description=Clean+2&amount=180&serviceDate=2026-12-02&jobs=${job2}`,
       )
-      expect(screen.getByTestId('path')).toHaveTextContent(`jobs=${job2}`)
     })
   })
 })

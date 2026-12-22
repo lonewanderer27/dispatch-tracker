@@ -741,7 +741,8 @@ describe('CleaningJobList invoice action', () => {
     await waitFor(() => {
       expect(screen.getByTestId('path')).toHaveTextContent(
         `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
-          `&description=6+hr+deep+clean%3A+oven&amount=150&jobs=${JOB_1}`,
+          `&description=6+hr+deep+clean%3A+oven&amount=150&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
+          `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB%2C+T5J+0N3%2C+CA&jobs=${JOB_1}`,
       )
     })
     expect(fetchInvoicesForCleaningJobs).toHaveBeenCalledWith({}, [JOB_1])
@@ -787,7 +788,8 @@ describe('CleaningJobList invoice action', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Void draft & continue' }))
     expect(screen.getByTestId('path')).toHaveTextContent(
       `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
-        `&description=6+hr+deep+clean%3A+oven&amount=150&jobs=${JOB_1}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
+        `&description=6+hr+deep+clean%3A+oven&amount=150&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
+        `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB%2C+T5J+0N3%2C+CA&jobs=${JOB_1}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
     )
   })
 

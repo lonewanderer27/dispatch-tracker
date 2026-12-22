@@ -4,6 +4,7 @@ import {
   deviceTimeZone,
   formatSchedule,
   listTimeZones,
+  scheduleIsoDate,
 } from '@/shared/time-zone/timeZone'
 
 describe('formatSchedule', () => {
@@ -27,6 +28,13 @@ describe('formatSchedule', () => {
 
   it('reads an offset in the input', () => {
     expect(formatSchedule('2026-12-01T02:00:00-07:00', 'UTC')).toBe('Tue 1 Dec 2026, 9:00 AM')
+  })
+})
+
+describe('scheduleIsoDate', () => {
+  it('extracts YYYY-MM-DD in the target time zone', () => {
+    expect(scheduleIsoDate('2026-11-10T03:00:00+00:00', 'America/Edmonton')).toBe('2026-11-09')
+    expect(scheduleIsoDate('2026-11-10T03:00:00+00:00', 'UTC')).toBe('2026-11-10')
   })
 })
 

@@ -4,6 +4,7 @@ import type { CompanyBillingDetails } from '@/types/db'
 
 const EMPTY: CompanyBillingDetails = {
   company_id: 'c1',
+  name: null,
   invoice_email: null,
   gst_percent: null,
   address_line_1: null,
