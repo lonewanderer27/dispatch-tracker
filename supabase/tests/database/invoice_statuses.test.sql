@@ -1,15 +1,15 @@
--- pgTAP: invoice_statuses. RLS, access, constraints, seed.
+-- pgTAP: invoice_statuses. RLS, access, constraints, required reference rows.
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(13);
 
--- Seed (runs after db:reset): Draft, Sent, Paid, Void in order, and no duplicates on re-run.
--- Only check the seeded fixed ids (other tests may add statuses).
+-- Required system statuses are installed by a migration so hosted projects do not depend on seeds.
+-- Only check the fixed ids (other tests may add statuses).
 select results_eq(
   $$select name from public.invoice_statuses where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004') order by id$$,
   $$values ('Draft'), ('Sent'), ('Paid'), ('Void')$$,
-  'seed creates the four invoice statuses in order'
+  'required invoice statuses exist in lifecycle order'
 );
 
 insert into public.invoice_statuses (id, name) values
