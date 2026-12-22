@@ -35,6 +35,9 @@ export async function fetchCleaningJobs(
     p_page: query.page,
     p_page_size: query.pageSize,
     ...(filters.uninvoicedOnly ? { p_uninvoiced_only: true } : {}),
+    ...(filters.recurringTypeIds.length > 0
+      ? { p_recurring_type_ids: filters.recurringTypeIds }
+      : {}),
   })
   if (error) throw new Error(error.message)
   const rows = data as unknown as CleaningJobListRow[]

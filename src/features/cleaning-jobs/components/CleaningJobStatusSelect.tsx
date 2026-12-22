@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Flex, message, Popover } from 'antd'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { useSetCleaningJobStatus } from '@/features/cleaning-jobs/hooks/useSetCleaningJobStatus'
+import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
 
 export interface CleaningStatusChoice {
   id: string
@@ -18,6 +19,7 @@ interface Props {
   statusColor: string
   /** Every status, in life-cycle order. */
   statuses: CleaningStatusChoice[]
+  onMarkedDone?: (jobId: string) => void
 }
 
 /**
@@ -32,6 +34,7 @@ export function CleaningJobStatusSelect({
   statusName,
   statusColor,
   statuses,
+  onMarkedDone,
 }: Props) {
   const [open, setOpen] = useState(false)
   const { mutate, isPending } = useSetCleaningJobStatus()
@@ -42,6 +45,11 @@ export function CleaningJobStatusSelect({
     mutate(
       { jobId, expectedStatusId: statusId, newStatusId },
       {
+        onSuccess: () => {
+          if (newStatusId === DONE_CLEANING_STATUS_ID) {
+            onMarkedDone?.(jobId)
+          }
+        },
         onError: (err) => {
           void message.error(err instanceof Error ? err.message : 'Status change failed')
         },

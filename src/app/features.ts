@@ -10,6 +10,7 @@ import { dashboardFeature } from '@/features/dashboard/routes'
 import { invoicesFeature } from '@/features/invoices/routes'
 import { itemsFeature } from '@/features/items/routes'
 import { profileFeature } from '@/features/profile/routes'
+import { recurringTypesFeature } from '@/features/recurring-types/routes'
 import { usersFeature } from '@/features/users/routes'
 
 // Every feature the app mounts. The sidebar shows them in this order.
@@ -21,6 +22,7 @@ export const features: FeatureModule[] = [
   cleanersFeature,
   cleaningTypesFeature,
   cleaningStatusesFeature,
+  recurringTypesFeature,
   areasFeature,
   itemsFeature,
   cleaningJobsFeature,

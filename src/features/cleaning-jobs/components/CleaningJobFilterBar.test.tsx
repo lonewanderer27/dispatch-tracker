@@ -18,6 +18,12 @@ const rowsByResource: Record<string, { id: string; [key: string]: string | numbe
     { id: 's4', name: 'In Progress', sort_order: 3 },
   ],
   cleaning_types: [{ id: 't1', name: 'Deep' }],
+  recurring_types: [
+    { id: 'rt4', name: 'Monthly', sort_order: 4 },
+    { id: 'rt1', name: 'Recurring', sort_order: 1 },
+    { id: 'rt2', name: 'Weekly', sort_order: 2 },
+    { id: 'rt3', name: 'Bi-Weekly', sort_order: 3 },
+  ],
 }
 
 vi.mock('@refinedev/core', () => ({
@@ -117,6 +123,7 @@ describe('CleaningJobFilterBar', () => {
     expect(screen.getByText('Any company')).toBeInTheDocument()
     expect(screen.getByText('Any client')).toBeInTheDocument()
     expect(screen.getByText('Any cleaning type')).toBeInTheDocument()
+    expect(screen.getByText('Any recurring type')).toBeInTheDocument()
     expect(screen.getByText('Any status')).toBeInTheDocument()
     expect(screen.getByText('Any rating')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /hide filters/i }))
@@ -159,5 +166,18 @@ describe('CleaningJobFilterBar', () => {
     const onChange = setup({ ...EMPTY_FILTERS, cleanerIds: ['k1'], dateRange: 'current_week' })
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     expect(onChange).toHaveBeenCalledWith(EMPTY_FILTERS)
+  })
+
+  it('lists recurring types sorted by sort_order and updates recurringTypeIds', async () => {
+    const onChange = setup()
+    await userEvent.click(screen.getByRole('button', { name: /filters/i }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Recurring' }))
+
+    const labels = ['Recurring', 'Weekly', 'Bi-Weekly', 'Monthly']
+    const elements = labels.map((label) => screen.getByText(label))
+    expect(elements.map((el) => el.textContent)).toEqual(labels)
+
+    await userEvent.click(screen.getByText('Weekly'))
+    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, recurringTypeIds: ['rt2'] })
   })
 })

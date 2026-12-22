@@ -39,23 +39,31 @@ describe('parseQuery', () => {
     })
   })
 
-  it('reads the cleaner, company, client and type id lists', () => {
-    const { filters } = parse(`cleaner=${DONE}&company=${BOOKED}&client=${DONE}&type=${BOOKED}`)
+  it('reads the cleaner, company, client, type and recurring id lists', () => {
+    const { filters } = parse(
+      `cleaner=${DONE}&company=${BOOKED}&client=${DONE}&type=${BOOKED}&recurring=${DONE}`,
+    )
     expect(filters.cleanerIds).toEqual([DONE])
     expect(filters.companyIds).toEqual([BOOKED])
     expect(filters.clientIds).toEqual([DONE])
     expect(filters.cleaningTypeIds).toEqual([BOOKED])
+    expect(filters.recurringTypeIds).toEqual([DONE])
   })
 
   it('drops bad ids and duplicates but keeps the good ones', () => {
     expect(parse(`status=nope,${DONE},${DONE},,1234`).filters.cleaningStatusIds).toEqual([DONE])
   })
 
-  it('reads and writes the rate sort', () => {
+  it('reads and writes the rate and recurring_type sorts', () => {
     const query = parse('sort=rate&dir=asc')
     expect(query.sortBy).toBe('rate')
     expect(query.sortDir).toBe('asc')
     expect(serializeQuery(query).toString()).toBe('sort=rate&dir=asc')
+
+    const recurring = parse('sort=recurring_type&dir=desc')
+    expect(recurring.sortBy).toBe('recurring_type')
+    expect(recurring.sortDir).toBe('desc')
+    expect(serializeQuery(recurring).toString()).toBe('sort=recurring_type')
   })
 
   it('falls back to the default for a bad range, sort, direction, page and size', () => {
@@ -120,6 +128,7 @@ describe('serializeQuery', () => {
         ...DEFAULT_QUERY.filters,
         cleanerIds: [DONE, BOOKED],
         clientIds: [BOOKED],
+        recurringTypeIds: [DONE],
         ratings: [0, 5],
         dateRange: 'last_3_months',
       },

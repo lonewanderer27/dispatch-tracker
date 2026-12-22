@@ -43,6 +43,7 @@ describe('fetchCleaningJobs', () => {
           clientIds: ['c1'],
           cleaningTypeIds: ['t1'],
           cleaningStatusIds: ['s1'],
+          recurringTypeIds: [],
           search: ' oven ',
           ratings: [3, 4],
           dateRange: 'custom',
@@ -74,6 +75,22 @@ describe('fetchCleaningJobs', () => {
       p_page_size: 25,
     })
     expect(result).toEqual({ rows, total: 42 })
+  })
+
+  it('sends p_recurring_type_ids when recurringTypeIds is non-empty', async () => {
+    const client = { rpc: vi.fn().mockResolvedValue({ data: [], error: null }) }
+    await fetchCleaningJobs(
+      client as unknown as AppSupabaseClient,
+      {
+        ...DEFAULT_QUERY,
+        filters: { ...EMPTY_FILTERS, recurringTypeIds: ['rt-1'] },
+      },
+      'UTC',
+    )
+    expect(client.rpc).toHaveBeenCalledWith(
+      'get_cleaning_jobs',
+      expect.objectContaining({ p_recurring_type_ids: ['rt-1'] }),
+    )
   })
 
   it('throws the database message when the call fails', async () => {

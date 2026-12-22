@@ -130,6 +130,7 @@ const OPTIONS: Record<string, { label: string; value: string }[]> = {
   contacts: [{ label: 'Pat Lee', value: 'k1' }],
   properties: [{ label: '12 Maple Ridge Crescent, Edmonton, AB', value: 'p1' }],
   property_types: [{ label: 'House', value: 'pt1' }],
+  recurring_types: [{ label: 'Weekly', value: 'rt-weekly' }],
 }
 
 beforeEach(() => {
@@ -455,5 +456,25 @@ describe('CleaningJobCreate: save', () => {
     useCreateCleaningJob.mockReturnValue({ mutate: createJob, isPending: true })
     render(<CleaningJobCreate />)
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-loading', 'true')
+  })
+
+  it('sends recurring_type_id when a recurring type is chosen', async () => {
+    render(<CleaningJobCreate />)
+    await fillRequiredFields()
+    await choose('Recurring', 'Weekly')
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(createJob).toHaveBeenCalledTimes(1)
+    })
+    expect(createJob.mock.calls[0]?.[0]).toEqual({
+      ...EXPECTED_PAYLOAD,
+      recurring_type_id: 'rt-weekly',
+      effective_from: null,
+      effective_to: null,
+    })
   })
 })

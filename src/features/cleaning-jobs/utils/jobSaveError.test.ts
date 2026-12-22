@@ -45,6 +45,18 @@ describe('jobSaveErrorMessage', () => {
 
   it('maps numeric, format and missing-value errors', () => {
     expect(jobSaveErrorMessage(new JobSaveError('out of range', '22003'))).toMatch(/too large/)
+    expect(jobSaveErrorMessage(new JobSaveError('bad date', '22007'))).toMatch(/wrong format/)
+    expect(
+      jobSaveErrorMessage(new JobSaveError('date/time field value out of range', '22008')),
+    ).toMatch(/out of range/)
+    expect(
+      jobSaveErrorMessage(
+        new JobSaveError(
+          'range lower bound must be less than or equal to range upper bound',
+          '22023',
+        ),
+      ),
+    ).toBe('Check the form and try again.')
     expect(jobSaveErrorMessage(new JobSaveError('bad uuid', '22P02'))).toMatch(/wrong format/)
     expect(jobSaveErrorMessage(new JobSaveError('null', '23502'))).toMatch(/missing/)
     expect(jobSaveErrorMessage(new JobSaveError('check', '23514'))).toMatch(/allowed range/)

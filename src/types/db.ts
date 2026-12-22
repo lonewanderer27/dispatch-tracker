@@ -46,6 +46,11 @@ export type CleanerCompanyLink = CompanyCleaner & {
 export type CleaningType = Tables<'cleaning_types'>
 export type CleaningJob = Tables<'cleaning_jobs'>
 export type CleaningStatus = Tables<'cleaning_statuses'>
+export type RecurringType = Tables<'recurring_types'>
+// The generated type says daterange is unknown; the REST API returns its text form (e.g. "[2026-01-01,)").
+export type RecurringCleaningJob = Omit<Tables<'recurring_cleaning_jobs'>, 'effective_period'> & {
+  effective_period: string | null
+}
 export type Area = Tables<'areas'>
 export type Item = Tables<'items'>
 type PublicFunctions = PublicSchema['Functions']
@@ -85,6 +90,9 @@ export type CleaningJobListRow = Omit<
   | 'contact_no'
   | 'whatsapp'
   | 'messenger_link'
+  | 'recurring_type_id'
+  | 'recurring_type_name'
+  | 'recurring_type_color'
 > & {
   avg_rating: number | null
   // The job's contact (0065_get_cleaning_jobs_contact.sql). Null when the job has no contact, or
@@ -92,6 +100,9 @@ export type CleaningJobListRow = Omit<
   contact_no: string | null
   whatsapp: string | null
   messenger_link: string | null
+  recurring_type_id: string | null
+  recurring_type_name: string | null
+  recurring_type_color: string | null
   cleaners: { cleaner_id: string; full_name: string }[]
   // Each cleaning type's name and color_motif (0029_color_motifs.sql), ordered by name.
   cleaning_types: { id: string; name: string; color: string }[]

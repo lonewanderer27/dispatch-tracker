@@ -19,6 +19,7 @@ import type { CleaningJobListRow } from '@/types/db'
 
 const useCleaningJobs = vi.fn()
 const fetchInvoicesForCleaningJobs = vi.fn()
+const runPostDoneChecks = vi.fn()
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 vi.mock('@/shared/invoice-prefill/useJobInvoicePrefillOptions', () => ({
@@ -31,6 +32,20 @@ vi.mock('@/shared/invoice-prefill/useJobInvoicePrefillOptions', () => ({
 vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
   fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
     fetchInvoicesForCleaningJobs(...args) as unknown,
+}))
+vi.mock('@/shared/recurring-job/usePostDoneChecks', () => ({
+  usePostDoneChecks: () => ({
+    runPostDoneChecks,
+    modalProps: {
+      record: null,
+      timeZone: 'UTC',
+      canSchedule: true,
+      onClose: vi.fn(),
+    },
+  }),
+}))
+vi.mock('@/shared/recurring-job/ScheduleNextJobModal', () => ({
+  ScheduleNextJobModal: () => null,
 }))
 
 vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
@@ -75,6 +90,12 @@ const statusMock = vi.hoisted(() => ({
       name: 'Confirmed',
       color_motif: 'cyan',
       sort_order: 2,
+    },
+    {
+      id: '10000000-0000-0000-0000-000000000004',
+      name: 'Done',
+      color_motif: 'green',
+      sort_order: 4,
     },
   ],
   companies: [
@@ -179,6 +200,9 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     ],
     feedbacks: [],
     avg_rating: null,
+    recurring_type_id: null,
+    recurring_type_name: null,
+    recurring_type_color: null,
     total_count: 1,
     ...overrides,
   }
@@ -216,6 +240,9 @@ function lastQuery(): CleaningJobQuery {
 beforeEach(() => {
   window.localStorage.clear()
   statusMock.canEdit = false
+  statusMock.mutate.mockReset()
+  runPostDoneChecks.mockReset()
+  runPostDoneChecks.mockResolvedValue(undefined)
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useCleaningJobs.mockReturnValue({
@@ -247,6 +274,7 @@ describe('CleaningJobList', () => {
       'Contact',
       'Address',
       'Cleaning Type',
+      'Recurring',
       'Pets',
       'Notes',
       'Feedback',
@@ -984,5 +1012,61 @@ describe('CleaningJobList invoice action', () => {
     })
     renderList()
     expect(screen.queryByRole('button', { name: /Create invoice/ })).toBeNull()
+  })
+
+  it('triggers post-Done checks when a job status changes to Done', async () => {
+    statusMock.canEdit = true
+    statusMock.mutate.mockImplementation((_vars: unknown, opts?: { onSuccess?: () => void }) => {
+      opts?.onSuccess?.()
+    })
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+    expect(runPostDoneChecks).toHaveBeenCalledWith('j1')
+  })
+
+  it('renders a ColorMotifTag for recurring jobs and a default One-Time tag for one-time jobs in the Recurring column', () => {
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: 'j1',
+            client_name: 'Xavier Ashby',
+            recurring_type_id: 'rt-w',
+            recurring_type_name: 'Weekly',
+            recurring_type_color: 'cyan',
+          }),
+          job({
+            id: 'j2',
+            client_name: 'Yara Bexley',
+            recurring_type_id: null,
+            recurring_type_name: null,
+            recurring_type_color: null,
+          }),
+        ],
+        total: 2,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+
+    const recurringRow = screen.getByRole('row', { name: /Xavier Ashby/ })
+    const weeklyTag = within(recurringRow).getByText('Weekly')
+    expect(weeklyTag).toHaveClass('ant-tag', 'ant-tag-cyan')
+
+    const oneTimeRow = screen.getByRole('row', { name: /Yara Bexley/ })
+    expect(within(oneTimeRow).queryByText('Weekly')).not.toBeInTheDocument()
+    expect(within(oneTimeRow).getByText('One-Time')).toHaveClass('ant-tag', 'ant-tag-default')
+  })
+
+  it('sorts by Recurring when the Recurring column header is clicked', async () => {
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('columnheader', { name: /Recurring/ }))
+    expect(lastQuery().sortBy).toBe('recurring_type')
+    expect(lastQuery().sortDir).toBe('asc')
+    expect(screen.getByTestId('search')).toHaveTextContent('sort=recurring_type&dir=asc')
   })
 })

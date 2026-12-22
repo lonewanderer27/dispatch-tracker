@@ -31,7 +31,14 @@ import {
   countPanelFilters,
   ratingLabel,
 } from '@/features/cleaning-jobs/utils/filterChips'
-import type { Cleaner, CleaningStatus, CleaningType, Client, Company } from '@/types/db'
+import type {
+  Cleaner,
+  CleaningStatus,
+  CleaningType,
+  Client,
+  Company,
+  RecurringType,
+} from '@/types/db'
 
 interface Props {
   value: CleaningJobFilters
@@ -46,7 +53,13 @@ interface Option {
 /** One multi-select in the "Filters" panel. `key` builds the input id. */
 interface IdFilter {
   key: string
-  field: 'cleanerIds' | 'companyIds' | 'cleaningStatusIds' | 'clientIds' | 'cleaningTypeIds'
+  field:
+    | 'cleanerIds'
+    | 'companyIds'
+    | 'cleaningStatusIds'
+    | 'clientIds'
+    | 'cleaningTypeIds'
+    | 'recurringTypeIds'
   label: string
   placeholder: string
   options: Option[]
@@ -127,6 +140,10 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
     resource: 'cleaning_statuses',
     pagination: { mode: 'off' },
   })
+  const { result: recurringRows } = useList<RecurringType>({
+    resource: 'recurring_types',
+    pagination: { mode: 'off' },
+  })
   const cleaners = toOptions(cleanerRows.data, (c) =>
     [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(' '),
   )
@@ -134,6 +151,7 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
   const cleaningStatuses = toOptions(statusRows.data, (s) => s.name, true)
   const clients = toOptions(clientRows.data, (c) => c.name)
   const cleaningTypes = toOptions(typeRows.data, (c) => c.name)
+  const recurringTypes = toOptions(recurringRows.data, (r) => r.name, true)
 
   const chips = buildFilterChips(value, {
     cleaners: toLookup(cleaners),
@@ -141,6 +159,7 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
     cleaningStatuses: toLookup(cleaningStatuses),
     clients: toLookup(clients),
     cleaningTypes: toLookup(cleaningTypes),
+    recurringTypes: toLookup(recurringTypes),
   })
   const panelCount = countPanelFilters(value)
   // Picking a date range: a custom range opens the card; another range closes it when nothing else is
@@ -196,6 +215,13 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
       label: 'Cleaning type',
       placeholder: 'Any cleaning type',
       options: cleaningTypes,
+    },
+    {
+      key: 'recurring-type',
+      field: 'recurringTypeIds',
+      label: 'Recurring',
+      placeholder: 'Any recurring type',
+      options: recurringTypes,
     },
   ]
 

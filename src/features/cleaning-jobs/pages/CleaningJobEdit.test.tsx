@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJob'
 import { CleaningJobEdit } from '@/features/cleaning-jobs/pages/CleaningJobEdit'
 import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
+import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
 
 // These tests type through a whole form, which takes longer than the 5s default under parallel load.
 vi.setConfig({ testTimeout: 20_000 })
@@ -14,6 +15,7 @@ const useList = vi.fn()
 const useSelect = vi.fn()
 const navigate = vi.fn()
 const invalidateQueries = vi.fn()
+const runPostDoneChecks = vi.fn()
 const { messageSuccess, messageError } = vi.hoisted(() => ({
   messageSuccess: vi.fn(),
   messageError: vi.fn(),
@@ -36,6 +38,23 @@ vi.mock('@/features/cleaning-jobs/api/updateCleaningJob', () => ({
 }))
 vi.mock('@/features/cleaning-jobs/hooks/usePreferredCleanerIds', () => ({
   usePreferredCleanerIds: () => new Set<string>(),
+}))
+vi.mock('@/shared/recurring-job/usePostDoneChecks', () => ({
+  usePostDoneChecks: () => ({
+    runPostDoneChecks,
+    modalProps: {
+      record: null,
+      timeZone: 'America/Denver',
+      canSchedule: true,
+      onClose: vi.fn(),
+    },
+  }),
+}))
+vi.mock('@/shared/recurring-job/ScheduleNextCleaningJob', () => ({
+  ScheduleNextCleaningJob: () => <div data-testid="schedule-next-cleaning-job" />,
+}))
+vi.mock('@/shared/recurring-job/ScheduleNextJobModal', () => ({
+  ScheduleNextJobModal: () => null,
 }))
 
 // The date picker is replaced by a plain input; the message toasts come from App.useApp().
@@ -74,6 +93,7 @@ vi.mock('@refinedev/antd', () => ({
 vi.mock('@refinedev/core', () => ({
   useOne: (args: unknown) => useOne(args) as unknown,
   useList: (args: unknown) => useList(args) as unknown,
+  useCan: () => ({ data: { can: true } }),
   useInvalidate: () => vi.fn(),
 }))
 vi.mock('@tanstack/react-query', () => ({
@@ -119,15 +139,18 @@ const job = {
 const OPTIONS: Record<string, { label: string; value: string }[]> = {
   cleaning_statuses: [
     { label: 'Booked', value: 's1' },
-    { label: 'Done', value: 's4' },
+    { label: 'Done', value: DONE_CLEANING_STATUS_ID },
   ],
   contacts: [{ label: 'Pat Lee · 780-555-0100', value: 'c1' }],
   properties: [{ label: '12 Maple Ridge Crescent, Edmonton, AB', value: 'p1' }],
+  recurring_types: [{ label: 'Weekly', value: 'rt-weekly' }],
 }
 
 beforeEach(() => {
   vi.mocked(updateCleaningJob).mockReset()
   vi.mocked(updateCleaningJob).mockResolvedValue('j1')
+  runPostDoneChecks.mockReset()
+  runPostDoneChecks.mockResolvedValue(undefined)
   messageSuccess.mockReset()
   messageError.mockReset()
   navigate.mockReset()
@@ -311,5 +334,35 @@ describe('CleaningJobEdit', () => {
       expect(updateCleaningJob).toHaveBeenCalledTimes(1)
     })
     expect(vi.mocked(updateCleaningJob).mock.calls[0]?.[2]).toMatchObject({ cleaner_ids: ['k1'] })
+  })
+
+  it('runs post-Done checks instead of navigating immediately when status changes to Done', async () => {
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByLabelText('Status'))
+    await userEvent.click(await screen.findByTitle('Done'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(runPostDoneChecks).toHaveBeenCalledWith('j1', {
+        onComplete: expect.any(Function) as unknown,
+      })
+    })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('sends recurring_type_id when a recurring type is chosen', async () => {
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    await userEvent.click(screen.getByLabelText('Recurring'))
+    await userEvent.click(await screen.findByTitle('Weekly'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(updateCleaningJob).toHaveBeenCalledTimes(1)
+    })
+    expect(vi.mocked(updateCleaningJob).mock.calls[0]?.[2]).toMatchObject({
+      recurring_type_id: 'rt-weekly',
+    })
   })
 })

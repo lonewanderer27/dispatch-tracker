@@ -12,6 +12,7 @@ interface Props {
   jobId: string | undefined
   clientName: string
   timeZone: string
+  hideHeading?: boolean
 }
 
 /**
@@ -19,7 +20,7 @@ interface Props {
  * Show all) and an Add button. Every read and write goes through FeedbackModal, so an item opens the
  * modal at that feedback and Add opens it on the New feedback form.
  */
-export function JobFeedbackSection({ jobId, clientName, timeZone }: Props) {
+export function JobFeedbackSection({ jobId, clientName, timeZone, hideHeading = false }: Props) {
   const { data, isLoading, error } = useClientFeedbacks(jobId)
   const { data: canCreate } = useCan({ resource: 'cleaning_feedbacks', action: 'create' })
   const [showAll, setShowAll] = useState(false)
@@ -129,9 +130,11 @@ export function JobFeedbackSection({ jobId, clientName, timeZone }: Props) {
 
   return (
     <>
-      <Typography.Title level={5} style={{ marginTop: 24 }}>
-        Feedback
-      </Typography.Title>
+      {hideHeading ? null : (
+        <Typography.Title level={5} style={{ marginTop: 24 }}>
+          Feedback
+        </Typography.Title>
+      )}
       {content}
       {modal && jobId && (
         <FeedbackModal

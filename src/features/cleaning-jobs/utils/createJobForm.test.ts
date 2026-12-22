@@ -199,6 +199,18 @@ describe('dependentFieldsToClear', () => {
     expect(dependentFieldsToClear({ new_client: { first_name: 'Acme' } }, {})).toEqual({})
   })
 
+  it('clears effective dates when recurring_type_id is cleared and leaves them alone otherwise', () => {
+    expect(dependentFieldsToClear({ recurring_type_id: undefined }, {})).toEqual({
+      effective_from: undefined,
+      effective_to: undefined,
+    })
+    expect(dependentFieldsToClear({ recurring_type_id: null }, {})).toEqual({
+      effective_from: undefined,
+      effective_to: undefined,
+    })
+    expect(dependentFieldsToClear({ recurring_type_id: 'rt-w' }, {})).toEqual({})
+  })
+
   it('clears nothing for any other field', () => {
     expect(dependentFieldsToClear({ rate: 10 }, {})).toEqual({})
     expect(dependentFieldsToClear({ contact_id: 'k1' }, {})).toEqual({})

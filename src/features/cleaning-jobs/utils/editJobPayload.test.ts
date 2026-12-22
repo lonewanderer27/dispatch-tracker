@@ -54,4 +54,45 @@ describe('buildUpdateJobPayload', () => {
       'Missing contact',
     )
   })
+
+  it('includes recurring fields when set and rejects invalid or reversed effective dates', () => {
+    expect(
+      buildUpdateJobPayload(
+        {
+          ...base,
+          recurring_type_id: 'rt-monthly',
+          effective_from: dayjs('2026-02-01'),
+          effective_to: null,
+        },
+        'UTC',
+      ),
+    ).toMatchObject({
+      recurring_type_id: 'rt-monthly',
+      effective_from: '2026-02-01',
+      effective_to: null,
+    })
+
+    expect(() =>
+      buildUpdateJobPayload(
+        {
+          ...base,
+          recurring_type_id: 'rt-monthly',
+          effective_to: dayjs('invalid'),
+        },
+        'UTC',
+      ),
+    ).toThrow('Invalid effective end date')
+
+    expect(() =>
+      buildUpdateJobPayload(
+        {
+          ...base,
+          recurring_type_id: 'rt-monthly',
+          effective_from: dayjs('2026-05-01'),
+          effective_to: dayjs('2026-04-01'),
+        },
+        'UTC',
+      ),
+    ).toThrow('Effective end date cannot be before start date')
+  })
 })

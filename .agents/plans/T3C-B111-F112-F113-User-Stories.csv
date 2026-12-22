@@ -1,0 +1,26 @@
+Story ID,Feature,Sub-Feature,Priority,Status,Pre-requisites,User Story,Story Points,Acceptance Criteria (QA)
+T3C-B111,Cleaning Jobs,Recurring Job Setup & Scheduling Rules,High,Planned,None,"As a dispatcher, I want the system to support recurring clean options (Recurring, Weekly, Bi-Weekly, Monthly) with distinct tag colors, optional effective dates, and follow-up job linking so recurring cleans can be tracked as an ongoing series.",5,"1. Four recurring options exist in the system in order: Recurring (no definite next date), Weekly, Bi-Weekly, and Monthly, each with its own distinct tag color (Gold, Cyan, Geek blue, Purple).
+2. A cleaning job can be saved as one-time or tagged with one recurring option and an optional effective start/end date (end date cannot be earlier than start date).
+3. An effective date range cannot be saved without selecting a recurring option.
+4. Duplicating a recurring job creates a new Booked job for the chosen date and time with the same client, contact, property, cleaning types, estimated hours, rate, pets, and notes, while leaving cleaners unassigned.
+5. The new job inherits the recurring option, effective period, and series link, and the original job records that its next clean has been scheduled so it cannot be duplicated twice.
+6. Changing or clearing the recurring option on an existing job updates only that job forward without altering past completed jobs.
+7. Only Admins and Super Admins can create, update, or schedule recurring jobs; read-only Users can view them but cannot modify them."
+T3C-F112,Cleaning Jobs,Recurring Tagging & Post-Done Scheduling Prompt,High,Planned,T3C-B111,"As an Admin, I want to tag a cleaning job as recurring, duplicate it to its suggested next date from the View or Edit screen, and be prompted automatically when marking a recurring job Done if the next clean is not scheduled yet.",8,"1. On Create and Edit Cleaning Job, an Admin can optionally pick a recurring type (Recurring, Weekly, Bi-Weekly, Monthly) and optional Effective From / Effective Until dates (date inputs stay disabled until a recurring type is chosen, and clearing the recurring type clears the dates).
+2. On View Cleaning Job, the job displays its recurring tag (or ""One-time"" if not recurring) and effective period if set.
+3. On both View and Edit Cleaning Job, recurring jobs show a reusable ""Duplicate recurring clean"" section:
+   - Weekly suggests +7 days; Bi-Weekly suggests +14 days; Monthly suggests the same date next month (all in the user's preferred time zone).
+   - Recurring (no definite date) leaves the date and time blank and requires the user to choose one.
+4. Submitting creates the new Booked job with cleaners unassigned and displays a clickable ""Edit next cleaning job"" link so the user can assign cleaners or update other details.
+5. If a follow-up job is already scheduled, the section prevents creating another duplicate and instead shows the ""Edit next cleaning job"" link.
+6. When a job's status is changed to Done (either from the Cleaning Jobs list status menu or from the Edit screen):
+   - If the job is recurring, has no next clean scheduled yet, and the next occurrence (or today for ""Recurring"") falls within its effective period, a modal opens prompting the user to schedule the next clean.
+   - If the job is not recurring, already has a next clean scheduled, or is past its effective end date, no modal is shown.
+   - Closing the modal on Edit returns the user to the Cleaning Jobs list; clicking ""Edit next cleaning job"" navigates straight to the new job's Edit page.
+7. Read-only Users can see the recurring status and link if already scheduled, but cannot schedule or edit."
+T3C-F113,Cleaning Jobs,Recurring Column & Filter in Jobs List,Medium,Planned,T3C-B111,"As a user viewing the Cleaning Jobs list, I want to see each job's recurring type as a colored tag and filter the list by recurring type so I can quickly find repeat customer bookings.",3,"1. The Cleaning Jobs table includes a ""Recurring"" column showing each recurring job's colored tag (Gold for Recurring, Cyan for Weekly, Geek blue for Bi-Weekly, Purple for Monthly) and ""-"" for one-time jobs.
+2. Users can reorder the Recurring column with drag-and-drop like other table columns.
+3. The Filters panel includes a ""Recurring"" multi-select dropdown listing Recurring, Weekly, Bi-Weekly, and Monthly.
+4. Selecting one or more recurring types filters the table to matching jobs, shows removable ""Recurring: <Name>"" filter chips, and counts toward the active filter badge.
+5. Clearing filters or removing the chip restores the full list.
+6. The selected recurring filter stays in the page URL so refreshing the browser or sharing the link preserves the filtered view."

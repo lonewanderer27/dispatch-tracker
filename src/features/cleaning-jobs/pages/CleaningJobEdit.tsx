@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Edit, useSelect } from '@refinedev/antd'
-import { useInvalidate, useOne } from '@refinedev/core'
+import { useCan, useInvalidate, useOne } from '@refinedev/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { App, Col, Divider, Form, Input, Row, Select, Typography } from 'antd'
+import { App, Card, Col, Divider, Form, Grid, Input, Row, Select, Typography } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJob'
 import { ContactChannelFields } from '@/features/cleaning-jobs/components/ContactChannelFields'
@@ -10,6 +10,7 @@ import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleane
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
 import { JobNotesField } from '@/features/cleaning-jobs/components/JobNotesField'
 import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
+import { JobRecurringFields } from '@/features/cleaning-jobs/components/JobRecurringFields'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import { useSaveReady } from '@/features/cleaning-jobs/hooks/useSaveReady'
@@ -22,9 +23,14 @@ import {
 import {
   EDIT_JOB_SELECT,
   jobToFormValues,
+  unwrapRecurringJob,
   type EditJobFormValues,
   type EditJobRow,
 } from '@/features/cleaning-jobs/utils/editJobForm'
+import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
+import { ScheduleNextCleaningJob } from '@/shared/recurring-job/ScheduleNextCleaningJob'
+import { ScheduleNextJobModal } from '@/shared/recurring-job/ScheduleNextJobModal'
+import { usePostDoneChecks } from '@/shared/recurring-job/usePostDoneChecks'
 import { buildUpdateJobPayload } from '@/features/cleaning-jobs/utils/editJobPayload'
 import { jobSaveErrorMessage } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { supabase } from '@/shared/supabase'
@@ -34,8 +40,12 @@ import type { CleaningStatus, Contact, Tables } from '@/types/db'
 export function CleaningJobEdit() {
   const { id } = useParams<{ id: string }>()
   const [form] = Form.useForm<EditJobFormValues>()
+  const screens = Grid.useBreakpoint()
+  const isTwoCol = screens.xxl === true
   const { timeZone, isLoaded } = usePreferredTimeZone()
   const navigate = useNavigate()
+  const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
+  const postDoneChecks = usePostDoneChecks(timeZone)
   // Static message.error does not render under React 19; use the App instance.
   const { message } = App.useApp()
   const queryClient = useQueryClient()
@@ -114,11 +124,22 @@ export function CleaningJobEdit() {
     savingRef.current = true
     setSaving(true)
     try {
+      const markedDoneNow =
+        job?.cleaning_status_id !== DONE_CLEANING_STATUS_ID &&
+        payload.cleaning_status_id === DONE_CLEANING_STATUS_ID
       await updateCleaningJob(supabase, id, payload)
       await queryClient.invalidateQueries({ queryKey: cleaningJobKeys.all })
       await invalidate({ resource: 'cleaning_jobs', invalidates: ['list', 'detail'] })
       void message.success('Cleaning job saved')
-      void navigate('/cleaning-jobs')
+      if (markedDoneNow) {
+        await postDoneChecks.runPostDoneChecks(id, {
+          onComplete: () => {
+            void navigate('/cleaning-jobs')
+          },
+        })
+      } else {
+        void navigate('/cleaning-jobs')
+      }
     } catch (error) {
       void message.error(jobSaveErrorMessage(error, 'change'))
     } finally {
@@ -142,19 +163,34 @@ export function CleaningJobEdit() {
         loading: saving,
       }}
     >
-      <Form
-        form={form}
-        layout="vertical"
-        onFinish={(values) => void onFinish(values)}
-        style={{ maxWidth: 1600 }}
+      {canSave ? null : (
+        <Typography.Paragraph type="secondary" role="status" aria-live="polite">
+          Fill in the required fields to save.
+        </Typography.Paragraph>
+      )}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: isTwoCol ? 'minmax(0, 15fr) minmax(0, 9fr)' : 'minmax(0, 1fr)',
+          gridTemplateRows: isTwoCol ? 'auto 1fr' : undefined,
+          columnGap: 24,
+          rowGap: 0,
+          alignItems: 'start',
+          maxWidth: 1600,
+        }}
       >
-        {canSave ? null : (
-          <Typography.Paragraph type="secondary" role="status" aria-live="polite">
-            Fill in the required fields to save.
-          </Typography.Paragraph>
-        )}
-        <Row gutter={[24, 0]}>
-          <Col xs={24} xxl={15}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(values) => void onFinish(values)}
+          onValuesChange={(changed: Partial<EditJobFormValues>) => {
+            if ('recurring_type_id' in changed && !changed.recurring_type_id) {
+              form.setFieldsValue({ effective_from: undefined, effective_to: undefined })
+            }
+          }}
+          style={{ display: 'contents' }}
+        >
+          <div style={{ gridColumn: 1, gridRow: isTwoCol ? '1 / span 2' : 1 }}>
             <Divider orientation="left" orientationMargin={0}>
               When and what
             </Divider>
@@ -170,6 +206,7 @@ export function CleaningJobEdit() {
                 </Form.Item>
               }
             />
+            <JobRecurringFields />
 
             <Divider orientation="left" orientationMargin={0}>
               Client
@@ -214,8 +251,8 @@ export function CleaningJobEdit() {
               <JobPetsField />
               <JobNotesField />
             </Row>
-          </Col>
-          <Col xs={24} xxl={9}>
+          </div>
+          <div style={{ gridColumn: isTwoCol ? 2 : 1, gridRow: isTwoCol ? 1 : 2 }}>
             <JobCleanersFields
               companyId={companyId}
               clientId={clientId}
@@ -230,9 +267,38 @@ export function CleaningJobEdit() {
                 </>
               }
             />
-          </Col>
-        </Row>
-      </Form>
+          </div>
+        </Form>
+        {(() => {
+          const savedRecurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
+          if (!job || !savedRecurring?.recurring_types || !isLoaded) return null
+          return (
+            <Card
+              title="Duplicate recurring clean"
+              size="small"
+              style={{
+                gridColumn: isTwoCol ? 2 : 1,
+                gridRow: isTwoCol ? 2 : 3,
+                marginTop: 8,
+              }}
+            >
+              <ScheduleNextCleaningJob
+                key={job.id}
+                sourceJobId={job.id}
+                sourceSchedule={job.schedule}
+                clientName={job.clients?.name}
+                recurringType={savedRecurring.recurring_types}
+                effectivePeriod={savedRecurring.effective_period}
+                nextCleaningJobId={savedRecurring.next_cleaning_job_id}
+                timeZone={timeZone}
+                canSchedule={canCreateJob?.can === true}
+                showSummary={false}
+              />
+            </Card>
+          )
+        })()}
+      </div>
+      <ScheduleNextJobModal {...postDoneChecks.modalProps} />
     </Edit>
   )
 }

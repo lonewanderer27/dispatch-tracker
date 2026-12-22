@@ -8,6 +8,7 @@ import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFi
 import { JobNotesField } from '@/features/cleaning-jobs/components/JobNotesField'
 import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
 import { JobPropertyFields } from '@/features/cleaning-jobs/components/JobPropertyFields'
+import { JobRecurringFields } from '@/features/cleaning-jobs/components/JobRecurringFields'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
 import {
@@ -123,6 +124,7 @@ export function CleaningJobCreate() {
                 </Form.Item>
               }
             />
+            <JobRecurringFields />
 
             <Divider orientation="left" orientationMargin={0}>
               Client

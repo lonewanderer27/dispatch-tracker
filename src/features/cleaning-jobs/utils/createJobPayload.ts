@@ -22,6 +22,9 @@ export type CreateCleaningJobPayload = {
   notes: string | null
   pets: string | null
   cleaner_ids: string[]
+  recurring_type_id?: string | null
+  effective_from?: string | null
+  effective_to?: string | null
   client: { id: string } | { name: string }
   contact:
     | { id: string }
@@ -69,6 +72,34 @@ function blankToNull(value: string | undefined): string | null {
   return text === '' ? null : text
 }
 
+function formatEffectiveDate(value: Dayjs | null | undefined, label: string): string | null {
+  if (!value) return null
+  if (!value.isValid()) throw new Error(`Invalid ${label}`)
+  return value.format('YYYY-MM-DD')
+}
+
+export function buildRecurringPayloadFields(
+  recurringTypeId: string | null | undefined,
+  effectiveFrom: Dayjs | null | undefined,
+  effectiveTo: Dayjs | null | undefined,
+): {
+  recurring_type_id?: string
+  effective_from?: string | null
+  effective_to?: string | null
+} {
+  if (!recurringTypeId) return {}
+  const fromStr = formatEffectiveDate(effectiveFrom, 'effective start date')
+  const toStr = formatEffectiveDate(effectiveTo, 'effective end date')
+  if (fromStr && toStr && fromStr > toStr) {
+    throw new Error('Effective end date cannot be before start date')
+  }
+  return {
+    recurring_type_id: recurringTypeId,
+    effective_from: fromStr,
+    effective_to: toStr,
+  }
+}
+
 /**
  * Turns the validated form values into the payload of create_cleaning_job. Existing client: ids
  * only. New client: the typed-in first and last name (the client's name and the contact's name),
@@ -88,6 +119,11 @@ export function buildCreateJobPayload(
     notes: blankToNull(values.notes),
     pets: blankToNull(values.pets),
     cleaner_ids: values.cleaner_ids ?? [],
+    ...buildRecurringPayloadFields(
+      values.recurring_type_id,
+      values.effective_from,
+      values.effective_to,
+    ),
   }
 
   if (values.new_client === undefined) {

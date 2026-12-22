@@ -20,6 +20,8 @@ const ADMIN_WRITE_ONLY = new Set([
   'areas',
   'items',
   'cleaning_jobs',
+  'recurring_types',
+  'recurring_cleaning_jobs',
   'invoices',
 ])
 const READ_ACTIONS = new Set(['list', 'show'])

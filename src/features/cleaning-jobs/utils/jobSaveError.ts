@@ -16,7 +16,7 @@ const ITEM_GONE = 'A chosen item is no longer available. Refresh the page and tr
 // Postgres's own wording. The function's messages are plain English; anything that reads like this
 // came from a table constraint and is not for the user. A uuid is never shown either.
 const INTERNAL =
-  /violates|constraint|relation|column|duplicate key|null value|invalid input syntax|[0-9a-f]{8}-[0-9a-f]{4}-/i
+  /violates|constraint|relation|column|duplicate key|null value|invalid input syntax|date\/time field value out of range|range lower bound|[0-9a-f]{8}-[0-9a-f]{4}-/i
 
 function isInternal(message: string): boolean {
   return INTERNAL.test(message)
@@ -42,6 +42,10 @@ export function jobSaveErrorMessage(
       return isInternal(error.message) ? ITEM_GONE : error.message
     case '22003':
       return 'A number is too large. Check the form and try again.'
+    case '22007':
+      return 'A date or time is in the wrong format. Check the form and try again.'
+    case '22008':
+      return 'A date or time is out of range. Check the form and try again.'
     case '22P02':
       return 'A value is in the wrong format. Check the form and try again.'
     case '23502':
