@@ -1,0 +1,204 @@
+-- pgTAP: recurring_cleaning_jobs via create_cleaning_job, update_cleaning_job,
+-- schedule_next_cleaning_job, and get_cleaning_jobs recurring columns + filter.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(18);
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token)
+values
+  ('aaaaaaaa-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'alice@test.local', '', '{}', '{}', now(), now(), '', '', '', ''),
+  ('cccccccc-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'carol@test.local', '', '{}', '{}', now(), now(), '', '', '', '');
+
+update public.profiles set role_id = '30000000-0000-0000-0000-000000000002' where role_id is null;
+update public.profiles set role_id = '30000000-0000-0000-0000-000000000001'
+  where id = 'cccccccc-0000-0000-0000-00000000000c';
+
+insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000001', 'Test Co');
+insert into public.cleaning_types (id, name) values ('e1000000-0000-0000-0000-000000000001', 'Standard Clean');
+insert into public.clients (id, company_id, name) values
+  ('d1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'Client One');
+insert into public.contacts (id, client_id, first_name, last_name, contact_no) values
+  ('d2000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'Kim', 'One', '780-555-0101');
+insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-000000000001', 'Test Property Type');
+insert into public.properties (id, client_id, property_type_id, address_line_1, city, province_state, postal_code, country_code) values
+  ('c6000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '1 Test St', 'Edmonton', 'AB', 'T5J 0N3', 'CA');
+insert into public.cleaners (id, first_name, last_name) values ('a1000000-0000-0000-0000-000000000001', 'Pat', 'Cleaner');
+insert into public.company_cleaners (company_id, cleaner_id) values ('c0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001');
+
+set local role anon;
+select throws_ok(
+  $$select public.schedule_next_cleaning_job('f0000000-0000-0000-0000-000000000001', '2026-01-17 09:00+00')$$,
+  '42501', null, 'anon cannot execute schedule_next_cleaning_job'
+);
+reset role;
+
+-- Alice (User): refused.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+select throws_ok(
+  $$select public.schedule_next_cleaning_job('f0000000-0000-0000-0000-000000000001', '2026-01-17 09:00+00')$$,
+  '42501', null, 'User cannot execute schedule_next_cleaning_job'
+);
+reset role;
+
+-- Carol (Admin): creates recurring job, schedules next, queries get_cleaning_jobs, updates, clears.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+
+select throws_ok(
+  $$select public.create_cleaning_job(jsonb_build_object(
+      'schedule', '2026-01-10T09:00:00Z',
+      'company_id', 'c0000000-0000-0000-0000-000000000001',
+      'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
+      'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
+      'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
+      'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
+      'est_hours', 3, 'rate', 120,
+      'effective_from', '2026-01-01'
+    ))$$,
+  '22023', null, 'effective period without recurring_type_id is rejected'
+);
+
+select set_config(
+  'test.src_job_id',
+  public.create_cleaning_job(jsonb_build_object(
+    'schedule', '2026-01-10T09:00:00Z',
+    'company_id', 'c0000000-0000-0000-0000-000000000001',
+    'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
+    'cleaner_ids', array['a1000000-0000-0000-0000-000000000001'],
+    'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
+    'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
+    'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
+    'est_hours', 3, 'rate', 120, 'notes', 'Use side door', 'pets', 'Dog',
+    'recurring_type_id', '40000000-0000-0000-0000-000000000002',
+    'effective_from', '2026-01-01', 'effective_to', '2026-03-31'
+  ))::text,
+  true
+);
+
+select is(
+  (select effective_period from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.src_job_id')::uuid),
+  '[2026-01-01,2026-04-01)'::daterange,
+  'create_cleaning_job saves recurring_cleaning_jobs with inclusive range'
+);
+
+select set_config(
+  'test.next_job_id',
+  public.schedule_next_cleaning_job(current_setting('test.src_job_id')::uuid, '2026-01-17T09:00:00Z')::text,
+  true
+);
+
+select is(
+  (select next_cleaning_job_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.src_job_id')::uuid),
+  current_setting('test.next_job_id')::uuid,
+  'schedule_next_cleaning_job links source.next_cleaning_job_id'
+);
+
+select is(
+  (select count(*) from public.cleaning_job_assignments where cleaning_job_id = current_setting('test.next_job_id')::uuid),
+  0::bigint,
+  'scheduled next job leaves cleaners unassigned'
+);
+
+select is(
+  (select count(*) from public.cleaning_job_cleaning_types where cleaning_job_id = current_setting('test.next_job_id')::uuid),
+  1::bigint,
+  'scheduled next job copies cleaning types'
+);
+
+select is(
+  (select recurring_type_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.next_job_id')::uuid),
+  '40000000-0000-0000-0000-000000000002'::uuid,
+  'scheduled next job carries recurring_type_id forward'
+);
+
+select is(
+  (select series_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.next_job_id')::uuid),
+  (select series_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.src_job_id')::uuid),
+  'scheduled next job copies series_id from the source job'
+);
+
+select throws_ok(
+  $$select public.schedule_next_cleaning_job(current_setting('test.src_job_id')::uuid, '2026-01-24T09:00:00Z')$$,
+  '23505', null, 'cannot schedule twice from the same source job'
+);
+
+select results_eq(
+  $$select recurring_type_name, recurring_type_color
+      from public.get_cleaning_jobs(
+        p_recurring_type_ids => array['40000000-0000-0000-0000-000000000002']::uuid[],
+        p_page_size => 100
+      )
+     where id = current_setting('test.src_job_id')::uuid$$,
+  $$values ('Weekly'::text, 'cyan'::text)$$,
+  'get_cleaning_jobs filters by p_recurring_type_ids and returns recurring_type_name and color'
+);
+
+select is(
+  (select count(*) from public.get_cleaning_jobs(
+    p_recurring_type_ids => array['40000000-0000-0000-0000-000000000004']::uuid[],
+    p_page_size => 100
+  ) where id = current_setting('test.src_job_id')::uuid),
+  0::bigint,
+  'get_cleaning_jobs excludes jobs with a different recurring_type_id'
+);
+
+select lives_ok(
+  $$select public.update_cleaning_job(current_setting('test.src_job_id')::uuid, jsonb_build_object(
+      'schedule', '2026-01-10T09:00:00Z',
+      'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
+      'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
+      'est_hours', 3, 'rate', 120,
+      'contact_id', 'd2000000-0000-0000-0000-000000000001',
+      'property_id', 'c6000000-0000-0000-0000-000000000001',
+      'recurring_type_id', '40000000-0000-0000-0000-000000000003'
+    ))$$,
+  'update_cleaning_job updates recurring type'
+);
+
+select is(
+  (select next_cleaning_job_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.src_job_id')::uuid),
+  current_setting('test.next_job_id')::uuid,
+  'update_cleaning_job preserves next_cleaning_job_id when updating recurring settings'
+);
+
+select is(
+  (select series_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.src_job_id')::uuid),
+  (select series_id from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.next_job_id')::uuid),
+  'update_cleaning_job preserves series_id when updating recurring settings'
+);
+
+select lives_ok(
+  $$select public.update_cleaning_job(current_setting('test.next_job_id')::uuid, jsonb_build_object(
+      'schedule', '2026-01-17T09:00:00Z',
+      'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
+      'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
+      'est_hours', 3, 'rate', 120,
+      'contact_id', 'd2000000-0000-0000-0000-000000000001',
+      'property_id', 'c6000000-0000-0000-0000-000000000001'
+    ))$$,
+  'update_cleaning_job clears recurring_cleaning_jobs when recurring_type_id is omitted'
+);
+
+select is(
+  (select count(*) from public.recurring_cleaning_jobs where cleaning_job_id = current_setting('test.next_job_id')::uuid),
+  0::bigint,
+  'recurring_cleaning_jobs row is deleted when cleared'
+);
+
+select is(
+  (select recurring_type_id from public.get_cleaning_jobs(p_page_size => 100)
+    where id = current_setting('test.next_job_id')::uuid),
+  null::uuid,
+  'get_cleaning_jobs returns null recurring_type_id for one-time jobs'
+);
+
+reset role;
+select * from finish();
+rollback;
