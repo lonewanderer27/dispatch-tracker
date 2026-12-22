@@ -826,6 +826,9 @@ isOneToOne: false
 "mark_invoice_paid":
 { Args: { "p_expected_status_id": string,"p_invoice_id": string,"p_paid_on": string,"p_payment_method"?: string,"p_payment_reference"?: string }; Returns: undefined
                            },
+"parse_iso_date_param":
+{ Args: { "p_label"?: string,"p_value": string }; Returns: string
+                           },
 "price_invoice_lines":
 { Args: { "p_company_id": string,"p_lines": Json,"p_tip"?: number }; Returns: Json
                            },
@@ -852,6 +855,9 @@ isOneToOne: false
                            },
 "set_cleaning_job_cleaning_types":
 { Args: { "p_expected_type_ids": (string)[],"p_job_id": string,"p_type_ids": (string)[] }; Returns: undefined
+                           },
+"set_cleaning_job_recurring_settings":
+{ Args: { "p_effective_from"?: string,"p_effective_to"?: string,"p_job_id": string,"p_recurring_type_id"?: string }; Returns: undefined
                            },
 "set_cleaning_job_status":
 { Args: { "p_expected_status_id": string,"p_job_id": string,"p_new_status_id": string }; Returns: undefined
