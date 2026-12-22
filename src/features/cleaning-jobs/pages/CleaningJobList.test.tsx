@@ -206,6 +206,12 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     recurring_type_id: null,
     recurring_type_name: null,
     recurring_type_color: null,
+    payment_status: 'no_invoice',
+    payment_percent: null,
+    payment_invoice_id: null,
+    payment_invoice_number: null,
+    payment_invoice_total: null,
+    payment_paid_amount: null,
     total_count: 1,
     ...overrides,
   }
@@ -288,6 +294,7 @@ describe('CleaningJobList', () => {
       'Feedback',
       'Rating',
       'Rate (CAD)',
+      'Payment Status',
       'Actions',
     ])
   })
@@ -1076,5 +1083,76 @@ describe('CleaningJobList invoice action', () => {
     expect(lastQuery().sortBy).toBe('recurring_type')
     expect(lastQuery().sortDir).toBe('asc')
     expect(screen.getByTestId('search')).toHaveTextContent('sort=recurring_type&dir=asc')
+  })
+
+  it('renders all five Payment Status labels and links invoiced jobs to View Invoice', () => {
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({ id: 'j1', client_name: 'Client One', payment_status: 'no_invoice' }),
+          job({
+            id: 'j2',
+            client_name: 'Client Two',
+            payment_status: 'draft',
+            payment_invoice_id: 'inv-2',
+            payment_invoice_number: 'TT-20261201-02',
+            payment_invoice_total: 150,
+            payment_paid_amount: 0,
+          }),
+          job({
+            id: 'j3',
+            client_name: 'Client Three',
+            payment_status: 'awaiting_payment',
+            payment_percent: 0,
+            payment_invoice_id: 'inv-3',
+            payment_invoice_number: 'TT-20261201-03',
+            payment_invoice_total: 150,
+            payment_paid_amount: 0,
+          }),
+          job({
+            id: 'j4',
+            client_name: 'Client Four',
+            payment_status: 'partial',
+            payment_percent: 40,
+            payment_invoice_id: 'inv-4',
+            payment_invoice_number: 'TT-20261201-04',
+            payment_invoice_total: 200,
+            payment_paid_amount: 80,
+          }),
+          job({
+            id: 'j5',
+            client_name: 'Client Five',
+            payment_status: 'paid',
+            payment_percent: 100,
+            payment_invoice_id: 'inv-5',
+            payment_invoice_number: 'TT-20261201-05',
+            payment_invoice_total: 200,
+            payment_paid_amount: 200,
+          }),
+        ],
+        total: 5,
+      },
+      isFetching: false,
+      error: null,
+    })
+
+    renderList()
+
+    expect(screen.getByRole('columnheader', { name: /Payment Status/ })).toBeInTheDocument()
+    expect(screen.getByText('No Invoice')).toHaveClass('ant-tag-default')
+    expect(screen.getByText('Draft Invoice')).toHaveClass('ant-tag-gold')
+    expect(screen.getByText('Awaiting Payment')).toHaveClass('ant-tag-blue')
+    expect(screen.getByText('40% Downpayment')).toHaveClass('ant-tag-orange')
+    expect(screen.getByText('Fully Paid')).toHaveClass('ant-tag-green')
+    expect(screen.getByText('40% Downpayment').closest('a')).toHaveAttribute(
+      'href',
+      '/invoices/show/inv-4',
+    )
+  })
+
+  it('writes payment_status sort to the URL when the Payment Status header is clicked', async () => {
+    renderList()
+    await user.click(screen.getByRole('columnheader', { name: /Payment Status/ }))
+    expect(screen.getByTestId('search')).toHaveTextContent('sort=payment_status&dir=asc')
   })
 })

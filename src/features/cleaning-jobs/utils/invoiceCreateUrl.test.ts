@@ -35,6 +35,12 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     recurring_type_id: null,
     recurring_type_name: null,
     recurring_type_color: null,
+    payment_status: 'no_invoice',
+    payment_percent: null,
+    payment_invoice_id: null,
+    payment_invoice_number: null,
+    payment_invoice_total: null,
+    payment_paid_amount: null,
     total_count: 1,
     ...overrides,
   }

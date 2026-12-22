@@ -36,6 +36,7 @@ describe('buildFilterChips', () => {
         clientIds: ['c-1', 'c-2'],
         cleaningTypeIds: ['t-1'],
         recurringTypeIds: ['r-1'],
+        paymentStatuses: ['awaiting_payment', 'partial'],
         ratings: [4, 1],
       },
       LOOKUPS,
@@ -50,6 +51,8 @@ describe('buildFilterChips', () => {
       'Client: Yara',
       'Cleaning type: Deep clean',
       'Recurring: Weekly',
+      'Payment: Awaiting Payment',
+      'Payment: Downpayment',
       'Rating: 4 stars',
       'Rating: 1 star',
     ])
@@ -62,6 +65,16 @@ describe('buildFilterChips', () => {
     expect(xavier?.next).toEqual({ ...filters, clientIds: ['c-2'] })
     expect(zero?.label).toBe('Rating: 0 stars')
     expect(zero?.next).toEqual({ ...filters, ratings: [5] })
+  })
+
+  it('removes only its own payment status value', () => {
+    const filters = {
+      ...EMPTY_FILTERS,
+      paymentStatuses: ['draft', 'paid'] as ('draft' | 'paid')[],
+    }
+    const [first] = buildFilterChips(filters, LOOKUPS)
+    expect(first?.label).toBe('Payment: Draft Invoice')
+    expect(first?.next).toEqual({ ...filters, paymentStatuses: ['paid'] })
   })
 
   it('shows an unknown id as Unknown', () => {
@@ -94,11 +107,12 @@ describe('countPanelFilters', () => {
         ...EMPTY_FILTERS,
         clientIds: ['c-1', 'c-2'],
         cleaningStatusIds: ['s-1', 's-2'],
+        paymentStatuses: ['partial', 'paid'],
         ratings: [3],
         dateRange: 'current_week',
         search: 'late',
       }),
-    ).toBe(3)
+    ).toBe(4)
   })
 })
 

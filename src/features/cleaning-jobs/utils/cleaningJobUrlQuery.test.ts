@@ -64,6 +64,11 @@ describe('parseQuery', () => {
     expect(recurring.sortBy).toBe('recurring_type')
     expect(recurring.sortDir).toBe('desc')
     expect(serializeQuery(recurring).toString()).toBe('sort=recurring_type')
+
+    const paymentStatus = parse('sort=payment_status&dir=asc')
+    expect(paymentStatus.sortBy).toBe('payment_status')
+    expect(paymentStatus.sortDir).toBe('asc')
+    expect(serializeQuery(paymentStatus).toString()).toBe('sort=payment_status&dir=asc')
   })
 
   it('falls back to the default for a bad range, sort, direction, page and size', () => {
@@ -75,6 +80,12 @@ describe('parseQuery', () => {
 
   it('keeps only whole ratings from 0 to 5', () => {
     expect(parse('rating=0,3,6,x,2.5,3').filters.ratings).toEqual([0, 3])
+  })
+
+  it('reads and writes valid paymentStatuses and drops unknown values', () => {
+    const query = parse('payment=awaiting_payment,bogus,partial,awaiting_payment')
+    expect(query.filters.paymentStatuses).toEqual(['awaiting_payment', 'partial'])
+    expect(serializeQuery(query).toString()).toBe('payment=awaiting_payment%2Cpartial')
   })
 
   it('ignores from and to unless the range is custom', () => {
