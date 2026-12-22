@@ -13,7 +13,7 @@ insert into public.company_billing_details (
   company_id, name, invoice_email, gst_percent,
   address_line_1, address_line_2, city, province_state, postal_code, country_code
 ) values
-  ('b0000000-0000-0000-0000-000000000001', 'The Tidy Team Cleaning Inc.', 'accounts@tidyteam.example', 10,
+  ('b0000000-0000-0000-0000-000000000001', 'Dally Summers', 'accounts@tidyteam.example', 10,
    '100 Sample Avenue NW', 'Suite 200', 'Edmonton', 'AB', 'T5J 0A1', 'CA'),
   ('b0000000-0000-0000-0000-000000000003', null, 'accounts@maidsinpink.example', 10,
    null, null, null, null, null, null),

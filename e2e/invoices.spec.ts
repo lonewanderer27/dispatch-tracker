@@ -39,7 +39,7 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
 
   const preview = page.frameLocator('iframe[title="Invoice preview"]')
   await expect(preview.getByText('The Tidy Team', { exact: true })).toBeVisible()
-  await expect(preview.locator('body')).toContainText('The Tidy Team Cleaning Inc.')
+  await expect(preview.locator('body')).toContainText('Dally Summers')
   await expect(preview.locator('body')).toContainText('Sam Newbie')
   await expect(preview.locator('body')).toContainText('Item Description')
   await expect(preview.locator('body')).toContainText('Business No.: 750172363')
@@ -53,7 +53,7 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await expect(page.getByLabel('Terms and conditions')).toHaveValue('')
 
   await expect(preview.locator('body')).toContainText('The Tidy Team')
-  await expect(preview.locator('body')).not.toContainText('The Tidy Team Cleaning Inc.')
+  await expect(preview.locator('body')).not.toContainText('Dally Summers')
   await expect(preview.locator('body')).toContainText('Maids in Pink')
   await expect(preview.locator('body')).toContainText('Date / Customer')
   await expect(preview.locator('body')).toContainText('Service Address')

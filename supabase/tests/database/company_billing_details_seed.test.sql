@@ -67,7 +67,7 @@ select is(
 
 select is(
   (select b.name from public.company_billing_details b join public.companies c on c.id = b.company_id where c.name = 'The Tidy Team'),
-  'The Tidy Team Cleaning Inc.',
+  'Dally Summers',
   'The Tidy Team has its billing name seeded'
 );
 
