@@ -81,7 +81,9 @@ src/
     invoice-check/             reusable check and modal for existing invoices on 1 or N cleaning jobs
     invoice-prefill/           the values a Create invoice link carries in the URL (Done cleaning job(s) prefill it)
     maps/                      AddressLink and googleMapsUrl (Google Maps links)
+    post-done-checks/          multi-step post-Done modal (invoice prompt + recurring schedule) and usePostDoneChecks
     property/                  PropertyFields (the property form fields) and propertyForm helpers, shared by Cleaning Jobs and Clients
+    recurring-job/             ScheduleNextCleaningJob, cadence suggestions and scheduleNextCleaningJob RPC caller
     search/                    the list search box and filter helper (SearchBar, searchFilters)
     theme/                     the preferred theme (auto, light, dark): themeStore, useResolvedTheme, usePreferredTheme, ThemePicker
     time-zone/                 the preferred time zone: usePreferredTimeZone, TimeZonePicker, formatSchedule

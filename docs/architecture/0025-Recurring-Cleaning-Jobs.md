@@ -57,13 +57,13 @@ Show/Edit screens and from an automated post-Done check modal.
 
 - PostgreSQL `daterange` helpers live in `src/shared/date-range/dateRange.ts`, shared by cleaners
   capacity hours and recurring jobs.
-- `src/shared/recurring-job/` provides `ScheduleNextCleaningJob` (reusable across features; pre-fills
-  `+7 days`, `+14 days`, `+1 month` calendar date in preferred `timeZone`, or blank for
-  `recurring`, and links to `/cleaning-jobs/edit/<nextId>`), `ScheduleNextJobModal`, and
-  `usePostDoneChecks`.
-- When a job transitions into `Done` from `CleaningJobList` (`CleaningJobStatusSelect`) or
-  `CleaningJobEdit`, `usePostDoneChecks` checks whether the job is recurring, has no
-  `next_cleaning_job_id`, and is still within `effective_period`, opening `ScheduleNextJobModal`
-  when all three hold.
+- `src/shared/recurring-job/` provides `ScheduleNextCleaningJob` (reusable across features and
+  the post-Done stepper modal; pre-fills `+7 days`, `+14 days`, `+1 month` calendar date in
+  preferred `timeZone`, or blank for `recurring`, and links to `/cleaning-jobs/edit/<nextId>`).
+- `src/shared/post-done-checks/` provides `usePostDoneChecks` and `PostDoneChecksModal` (an Ant
+  Design stepper modal). When a job transitions into `Done` from `CleaningJobList`
+  (`CleaningJobStatusSelect`) or `CleaningJobEdit`, it prompts to generate an invoice (unless a
+  Sent/Paid invoice already exists or the user lacks `invoices:create`) and, when recurring and
+  within `effective_period` without a `next_cleaning_job_id`, prompts to schedule the next clean.
 - `CleaningJobList` and `CleaningJobFilterBar` (`T3C-F113`) display the `Recurring` `ColorMotifTag`
   column and persist the `recurring` filter in the URL query.
