@@ -66,7 +66,7 @@ export function InvoiceActions({ invoice, withLabels = false, hideView = false }
   const confirmUnmark = () => {
     modal.confirm({
       title: `Unmark ${invoice.invoice_number} as paid?`,
-      content: 'It goes back to Sent and its payment details are cleared.',
+      content: 'It goes back to Sent and all recorded payments for this invoice will be cleared.',
       okText: 'Unmark paid',
       onOk: async () => {
         try {

@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { List } from '@refinedev/antd'
 import { useList } from '@refinedev/core'
-import { Alert, Button, Empty, Flex, Input, Select, Switch, Table, type TableProps } from 'antd'
+import {
+  Alert,
+  Button,
+  Empty,
+  Flex,
+  Input,
+  Select,
+  Switch,
+  Table,
+  Typography,
+  type TableProps,
+} from 'antd'
 import type { InvoiceListRow } from '@/features/invoices/api/fetchInvoices'
 import { BillToKind } from '@/features/invoices/components/BillToKind'
 import { BillToName } from '@/features/invoices/components/BillToName'
@@ -17,7 +28,11 @@ import {
   INVOICE_SORT_KEYS,
   type InvoiceSortKey,
 } from '@/features/invoices/utils/invoiceQuery'
-import { INVOICE_STATUSES, VOID_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
+import {
+  INVOICE_STATUSES,
+  SENT_STATUS_ID,
+  VOID_STATUS_ID,
+} from '@/features/invoices/utils/invoiceStatus'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Client, Company } from '@/types/db'
@@ -307,7 +322,26 @@ export function InvoiceList() {
           title="Status"
           sorter
           sortOrder={sortOrderFor('status')}
-          render={(_, record) => <InvoiceStatusTag statusId={record.status_id} />}
+          render={(_, record) => {
+            const hasPartial =
+              record.status_id === SENT_STATUS_ID &&
+              record.paid_amount > 0 &&
+              record.paid_amount < record.total &&
+              record.total > 0
+            const percent = hasPartial
+              ? Math.max(1, Math.min(99, Math.round((record.paid_amount / record.total) * 100)))
+              : 0
+            return (
+              <Flex vertical gap={2} align="start">
+                <InvoiceStatusTag statusId={record.status_id} />
+                {hasPartial ? (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {`${String(percent)}% paid (${formatCad(record.paid_amount)})`}
+                  </Typography.Text>
+                ) : null}
+              </Flex>
+            )
+          }}
         />
         <Table.Column<InvoiceListRow>
           key="actions"
@@ -318,6 +352,8 @@ export function InvoiceList() {
                 id: record.id,
                 invoice_number: record.invoice_number,
                 status_id: record.status_id,
+                total: record.total,
+                paid_amount: record.paid_amount,
               }}
             />
           )}
