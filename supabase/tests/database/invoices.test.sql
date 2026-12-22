@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(89);
+select plan(95);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -138,8 +138,19 @@ select throws_ok(
 );
 select is(
   public.price_invoice_lines('[{"description": "Clean", "quantity": 2, "unit_price": 100}, {"description": "Extra", "quantity": 1, "unit_price": 50.5}]'::jsonb, 'c0000000-0000-0000-0000-000000000001') - 'lines',
-  '{"gst_percent": 5.00, "subtotal": 250.50, "gst_amount": 12.53, "total": 263.03}'::jsonb,
-  'pricing returns the subtotal, GST and total rounded to cents'
+  '{"gst_percent": 5.00, "subtotal": 250.50, "gst_amount": 12.53, "tip": 0.00, "total": 263.03, "total_hours": 3.00}'::jsonb,
+  'pricing returns the subtotal, GST, tip, total and total_hours rounded to cents'
+);
+select is(
+  public.price_invoice_lines('[{"service_date": "2026-12-01", "customer_name": "Alex", "service_address": "1 Main St", "quantity": 2.5, "unit_price": 30}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', 15.00) - 'lines',
+  '{"gst_percent": 5.00, "subtotal": 75.00, "gst_amount": 3.75, "tip": 15.00, "total": 93.75, "total_hours": 2.50}'::jsonb,
+  'pricing adds non-taxable tip after GST and sums hours even without description'
+);
+select throws_ok(
+  $$select public.price_invoice_lines('[{"description": "Clean", "quantity": 1, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', -1)$$,
+  '22023',
+  null,
+  'pricing rejects a negative tip'
 );
 
 -- save_invoice creates a draft invoice with its lines, number and totals.
@@ -164,9 +175,9 @@ select is(
   'a saved invoice is a draft'
 );
 select is(
-  (select (subtotal, gst_percent, gst_amount, total)::text from public.invoices where invoice_number = 'TC-20261201-01'),
-  '(250.50,5.00,12.53,263.03)',
-  'the invoice stores the computed totals'
+  (select (subtotal, gst_percent, gst_amount, tip, total, total_hours)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(250.50,5.00,12.53,0.00,263.03,3.00)',
+  'the invoice stores the computed totals, tip and total_hours'
 );
 select is(
   (select count(*) from public.invoice_lines where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-01')),
@@ -175,13 +186,26 @@ select is(
 );
 select lives_ok(
   $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', null, 'c0000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
-      '[{"description": "Subcontract", "quantity": 1, "unit_price": 10}]'::jsonb)$$,
-  'an invoice can bill a company'
+      '[{"service_date": "2026-11-30", "customer_name": "Alex Client", "service_address": "10 Main St", "quantity": 4.5, "unit_price": 30}]'::jsonb,
+      null, null, null, 25.00)$$,
+  'an invoice can bill a company with line details and an optional tip'
 );
 select is(
   (select invoice_number from public.invoices where bill_to_company_id = 'c0000000-0000-0000-0000-000000000002'),
   'TC-20261201-02',
   'the second invoice of the day is number 02'
+);
+select is(
+  (select (subtotal, gst_amount, tip, total, total_hours)::text from public.invoices where invoice_number = 'TC-20261201-02'),
+  '(135.00,6.75,25.00,166.75,4.50)',
+  'save_invoice stores tip, total with tip, and total_hours'
+);
+select is(
+  (select (description, service_date, customer_name, service_address, quantity)::text
+     from public.invoice_lines
+    where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-02')),
+  '(,2026-11-30,"Alex Client","10 Main St",4.50)',
+  'save_invoice stores per-line service_date, customer_name, service_address and hours'
 );
 select throws_ok(
   $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
@@ -462,10 +486,23 @@ select throws_ok(
   null,
   'a void invoice cannot be marked paid (status move)'
 );
+select ok(
+  not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'invoices' and column_name = 'data'
+  ),
+  'invoices no longer has the unused data column'
+);
 select lives_ok(
   $$insert into public.invoices (id, issued_by_company_id, client_id, invoice_template_id, invoice_number)
     values ('c9000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-01')$$,
   'a draft invoice can be inserted directly'
+);
+select throws_ok(
+  $$insert into public.invoice_lines (invoice_id, position, quantity, unit_price) values ('c9000000-0000-0000-0000-000000000001', 2, 1, 10)$$,
+  '23514',
+  null,
+  'an invoice line without description or service details is rejected'
 );
 select throws_ok(
   $$insert into public.invoices (issued_by_company_id, client_id, invoice_template_id, invoice_number) values ('c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-01')$$,
