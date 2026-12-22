@@ -70,14 +70,60 @@ Deno.test('formatAddress joins the parts that are set', () => {
 Deno.test('buildView formats the values and shows sections only when set', () => {
   const view = buildView(input())
   assertEquals(view.invoice_number, 'TT-20261201-01')
+  assertEquals(view.company_billing_name, 'The Tidy Team')
   assertEquals(view.total_due, '$263.03')
   assertEquals(view.gst_percent, '5')
+  assertEquals(view.tip, false)
+  assertEquals(view.total_hours, '3.5')
   assertEquals(view.notes, false)
   assertEquals(view.terms_and_conditions, false)
   assertEquals('paid' in view, false)
   assertEquals(view.voided, false)
   assertEquals(view.has_logo, true)
   assertEquals((view.lines as unknown[]).length, 2)
+})
+
+Deno.test('buildView prefers issuer billingName for company_billing_name when set', () => {
+  const view = buildView(
+    input({ issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' } }),
+  )
+  assertEquals(view.company_name, 'The Tidy Team')
+  assertEquals(view.company_billing_name, 'The Tidy Team Cleaning Inc.')
+})
+
+Deno.test('buildView formats tip when positive and maps line service details and hours', () => {
+  const view = buildView(
+    input({
+      tip: 20,
+      total: 283.03,
+      totalHours: 3.5,
+      lines: [
+        {
+          description: null,
+          service_date: '2026-12-01',
+          customer_name: 'Ellen Park',
+          service_address: '9 Elm St, Calgary, AB',
+          quantity: 3.5,
+          unit_price: 30,
+          amount: 105,
+        },
+      ],
+    }),
+  )
+  assertEquals(view.tip, '$20.00')
+  assertEquals(view.total_due, '$283.03')
+  assertEquals(view.total_hours, '3.5')
+  assertEquals((view.lines as Array<Record<string, string>>)[0], {
+    position: '1',
+    description: '',
+    service_date: 'December 1, 2026',
+    customer_name: 'Ellen Park',
+    service_address: '9 Elm St, Calgary, AB',
+    quantity: '3.5',
+    hours: '3.5',
+    unit_price: '$30.00',
+    amount: '$105.00',
+  })
 })
 
 Deno.test('renderInvoice shows the logo section only when hasLogo is true', () => {

@@ -544,3 +544,66 @@ Deno.test(
     assertEquals((await fallback.json()).html, 'DEFAULT:Maids in Pink')
   },
 )
+
+Deno.test(
+  'a draft passes tip and line details through price_invoice_lines and buildView',
+  async () => {
+    const db = fakeDb(
+      {
+        invoice_templates: {
+          template:
+            '{{#lines}}[{{service_date}}|{{customer_name}}|{{service_address}}|{{hours}}|{{amount}}]{{/lines}}|H:{{total_hours}}|T:{{#tip}}{{tip}}{{/tip}}|D:{{total_due}}',
+        },
+        company_billing_details: { invoice_email: 'b@t.test' },
+        companies: { name: 'Maids in Pink', contact_no: null },
+      },
+      {
+        gst_percent: 5,
+        subtotal: 120,
+        gst_amount: 6,
+        tip: 15,
+        total: 141,
+        total_hours: 4,
+        lines: [
+          {
+            position: 1,
+            description: null,
+            service_date: '2026-11-10',
+            customer_name: 'Wren Whitcombe',
+            service_address: '12 Pine Rd',
+            quantity: 4,
+            unit_price: 30,
+            amount: 120,
+          },
+        ],
+      },
+    )
+    const res = await handler(
+      post({
+        draft: {
+          issued_by_company_id: ISSUER,
+          client_id: null,
+          bill_to_company_id: '00000000-0000-0000-0000-0000000000b1',
+          variant: 'classic',
+          invoice_date: '2026-11-15',
+          tip: 15,
+          lines: [
+            {
+              service_date: '2026-11-10',
+              customer_name: 'Wren Whitcombe',
+              service_address: '12 Pine Rd',
+              quantity: 4,
+              unit_price: 30,
+            },
+          ],
+        },
+      }),
+      db,
+    )
+    assertEquals(res.status, 200)
+    assertEquals(
+      (await res.json()).html,
+      '[November 10, 2026|Wren Whitcombe|12 Pine Rd|4|$120.00]|H:4|T:$15.00|D:$141.00',
+    )
+  },
+)

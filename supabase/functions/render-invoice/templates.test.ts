@@ -89,7 +89,8 @@ function text(html: string): string {
 }
 
 function rowCount(html: string): number {
-  return html.match(/<td class="desc">/g)?.length ?? 0
+  const tbody = html.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? ''
+  return tbody.match(/<tr>/g)?.length ?? 0
 }
 
 for (const variant of VARIANTS) {
@@ -266,18 +267,38 @@ Deno.test('the seed holds every page unchanged', async () => {
 })
 
 Deno.test(
-  'tidy-team-to-maids-in-pink renders with 1, 8, and 40 lines and optional sections',
+  'tidy-team-to-maids-in-pink renders Date / Customer, Service Address, Hours, Total Manpower Hours, optional Tip, and Payment Terms',
   async () => {
     const page = await Deno.readTextFile(
       new URL('invoice_templates/tidy-team-to-maids-in-pink.html', SEEDS),
     )
     assert(!/paid|stamp/i.test(page), 'the template mentions paid or stamp')
     assert(!/<script|<link|<iframe|@import|\son[a-z]+=/i.test(page), 'disallowed tag or handler')
+    assert(!page.includes('Qty'), 'Qty column is still present')
+    assertStringIncludes(page, 'Date / Customer')
+    assertStringIncludes(page, 'Service Address')
+    assertStringIncludes(page, 'Hours')
+    assertStringIncludes(page, 'Total Manpower Hours')
 
     const shortHtml = renderInvoice(
       page,
       input({
         billTo: { name: 'Maids in Pink', address: null, email: null, contactNo: null },
+        lines: [
+          {
+            description: null,
+            service_date: '2026-11-09',
+            customer_name: 'Wren Whitcombe',
+            service_address: '42 Oak Ave, Edmonton, AB',
+            quantity: 6,
+            unit_price: 30,
+            amount: 180,
+          },
+        ],
+        subtotal: 180,
+        gstAmount: 9,
+        total: 189,
+        totalHours: 6,
       }),
     )
     assert(!shortHtml.includes('{{') && !shortHtml.includes('}}'), 'a placeholder is left')
@@ -286,17 +307,48 @@ Deno.test(
       shortHtml,
       '<p class="inv-number"><strong>Invoice #:</strong> TT-20261201-01</p>',
     )
+    assertStringIncludes(shortHtml, '<div class="line-date">November 9, 2026</div>')
+    assertStringIncludes(shortHtml, '<div class="line-customer">Wren Whitcombe</div>')
     const shortText = text(shortHtml)
     assertStringIncludes(shortText, 'Maids in Pink')
+    assertStringIncludes(shortText, '42 Oak Ave, Edmonton, AB')
+    assertStringIncludes(shortText, 'Total Manpower Hours 6')
+    assert(!shortText.includes('Tip'), 'Tip row shown when tip is 0')
     assertStringIncludes(shortText, 'Payment is due upon receipt.')
     assertStringIncludes(shortText, 'Please reference invoice TT-20261201-01 with payment.')
     assertStringIncludes(shortText, 'Thank you for your business!')
     assertStringIncludes(shortText, 'regular-cleaning partner rate of $30.00')
 
+    const withBillingNameHtml = renderInvoice(
+      page,
+      input({
+        issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' },
+      }),
+    )
+    assertStringIncludes(text(withBillingNameHtml), 'The Tidy Team')
+    assert(
+      !text(withBillingNameHtml).includes('The Tidy Team Cleaning Inc.'),
+      'Maids in Pink template must not show company_billing_details.name',
+    )
+
+    const withTipHtml = renderInvoice(
+      page,
+      input({
+        tip: 25,
+        total: 151,
+        totalHours: 2,
+      }),
+    )
+    assertStringIncludes(text(withTipHtml), 'Tip $25.00 TOTAL DUE $151.00')
+
     const draftHtml = renderInvoice(page, input({ invoiceNumber: null }))
     assertStringIncludes(
       draftHtml,
       '<p class="inv-number"><strong>Invoice #:</strong> Assigned on save</p>',
+    )
+    assertStringIncludes(
+      text(draftHtml),
+      'Payment is due upon receipt. Please reference invoice Assigned on save with payment.',
     )
 
     const fullHtml = renderInvoice(page, input(FULL))
@@ -317,6 +369,24 @@ Deno.test(
 )
 
 for (const variant of VARIANTS) {
+  Deno.test(`${variant}: displays issuer billingName when set`, async () => {
+    const page = await readPage(variant)
+    const shown = text(
+      renderInvoice(
+        page,
+        input({ issuer: { ...input().issuer, billingName: 'The Tidy Team Cleaning Inc.' } }),
+      ),
+    )
+    assertStringIncludes(shown, 'The Tidy Team Cleaning Inc.')
+  })
+
+  Deno.test(`${variant}: shows tip only when greater than zero`, async () => {
+    const page = await readPage(variant)
+    assert(!text(renderInvoice(page, input({ tip: 0 }))).includes('Tip'))
+    const withTip = text(renderInvoice(page, input({ tip: 15, total: 141 })))
+    assertStringIncludes(withTip, 'Tip $15.00')
+  })
+
   Deno.test(`${variant}: omits the logo image when hasLogo is false`, async () => {
     const page = await readPage(variant)
     assertStringIncludes(renderInvoice(page, input({ hasLogo: true })), '<img class="logo"')
