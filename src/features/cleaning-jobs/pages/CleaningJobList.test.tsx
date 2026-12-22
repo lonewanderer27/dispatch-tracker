@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from 'antd'
+import { App, ConfigProvider } from 'antd'
 import type { ReactNode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -222,16 +222,20 @@ function PathProbe() {
   return <output data-testid="path">{`${pathname}${search}`}</output>
 }
 
+let user: ReturnType<typeof userEvent.setup>
+
 /** The list inside a router, opened at `url`. The list reads its query from the URL. */
 function renderList(url = '/cleaning-jobs') {
   return render(
-    <App>
-      <MemoryRouter initialEntries={[url]}>
-        <CleaningJobList />
-        <LocationProbe />
-        <PathProbe />
-      </MemoryRouter>
-    </App>,
+    <ConfigProvider theme={{ token: { motion: false } }}>
+      <App>
+        <MemoryRouter initialEntries={[url]}>
+          <CleaningJobList />
+          <LocationProbe />
+          <PathProbe />
+        </MemoryRouter>
+      </App>
+    </ConfigProvider>,
   )
 }
 
@@ -241,6 +245,7 @@ function lastQuery(): CleaningJobQuery {
 }
 
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   window.localStorage.clear()
   statusMock.canEdit = false
   statusMock.mutate.mockReset()
@@ -409,7 +414,7 @@ describe('CleaningJobList', () => {
     const row = screen.getByRole('row', { name: /Xavier Ashby/ })
     const pill = visibleTag(row, 'Zed')
     expect(pill).toHaveAccessibleName('Zed Adams')
-    await userEvent.hover(pill)
+    await user.hover(pill)
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Zed Adams')
   })
 
@@ -466,10 +471,10 @@ describe('CleaningJobList', () => {
     })
     renderList()
     expect(screen.getByText('avg of 2')).toBeInTheDocument()
-    await userEvent.click(screen.getByText('Missed the oven'))
+    await user.click(screen.getByText('Missed the oven'))
     expect(screen.getAllByText('+1').length).toBeGreaterThan(0)
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText('Great clean')).toBeInTheDocument()
   })
 
@@ -489,40 +494,40 @@ describe('CleaningJobList', () => {
   it('sorts by Status in life-cycle order, then the reverse, then back to the default', async () => {
     renderList()
     const header = screen.getByRole('columnheader', { name: 'Status' })
-    await userEvent.click(header)
+    await user.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'status', sortDir: 'asc', page: 1 })
-    await userEvent.click(header)
+    await user.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'status', sortDir: 'desc', page: 1 })
-    await userEvent.click(header)
+    await user.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'desc', page: 1 })
   })
 
   it('sorts by a column and returns to page 1', async () => {
     renderList()
-    await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
+    await user.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'client', sortDir: 'asc', page: 1 })
-    await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
+    await user.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'client', sortDir: 'desc' })
-    await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
+    await user.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'desc' })
   })
 
   it('flips the Scheduled Date order on every click, starting from newest first', async () => {
     renderList()
     const header = screen.getByRole('columnheader', { name: 'Scheduled Date' })
-    await userEvent.click(header)
+    await user.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'asc', page: 1 })
-    await userEvent.click(header)
+    await user.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'desc', page: 1 })
-    await userEvent.click(header)
+    await user.click(header)
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'asc', page: 1 })
   })
 
   it('returns to newest first when another sort is switched back to Scheduled Date', async () => {
     renderList()
-    await userEvent.click(screen.getByRole('columnheader', { name: 'Client Name' }))
+    await user.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'client', sortDir: 'asc' })
-    await userEvent.click(screen.getByRole('columnheader', { name: 'Scheduled Date' }))
+    await user.click(screen.getByRole('columnheader', { name: 'Scheduled Date' }))
     expect(lastQuery()).toMatchObject({ sortBy: 'schedule', sortDir: 'desc' })
   })
 
@@ -541,10 +546,10 @@ describe('CleaningJobList', () => {
       error: null,
     }))
     renderList()
-    await userEvent.click(screen.getByText('Next month'))
+    await user.click(screen.getByText('Next month'))
     expect(lastQuery().filters.dateRange).toBe('next_month')
     expect(screen.getByText('No jobs match these filters')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(lastQuery().filters.dateRange).toBe('all')
     expect(screen.getByText('Xavier Ashby')).toBeInTheDocument()
   })
@@ -591,7 +596,7 @@ describe('CleaningJobList', () => {
   })
 
   it('writes a sort click to the URL', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('columnheader', { name: 'Client Name' }))
     expect(screen.getByTestId('search')).toHaveTextContent('?sort=client&dir=asc')
@@ -599,7 +604,7 @@ describe('CleaningJobList', () => {
   })
 
   it('writes a feedback search to the URL and goes back to page 1', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList('/cleaning-jobs?page=3')
     await user.type(screen.getByLabelText('Search pets, notes, address or feedback'), 'oven{Enter}')
     expect(screen.getByTestId('search')).toHaveTextContent('?q=oven')
@@ -622,7 +627,7 @@ describe('CleaningJobList after a reload', () => {
 
 describe('CleaningJobList notes', () => {
   it('shows Read more for long notes and the full text in the modal', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const notes = `${'a'.repeat(65)} ${'b'.repeat(64)}`
     expect(notes.length).toBe(130)
     useCleaningJobs.mockReturnValue({
@@ -646,7 +651,7 @@ describe('CleaningJobList status', () => {
 
   it('lets a user who may change it pick a status, and sends the status it saw', async () => {
     statusMock.canEdit = true
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
     await user.click(await screen.findByRole('button', { name: 'Confirmed' }))
@@ -664,7 +669,7 @@ describe('CleaningJobList status', () => {
 describe('CleaningJobList assignees', () => {
   it('lets a user who may change it pick cleaners and save them', async () => {
     statusMock.canEdit = true
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('button', { name: 'Change assignees of Xavier Ashby' }))
     await user.click(await screen.findByRole('checkbox', { name: /Bea Brown/ }))
@@ -688,7 +693,7 @@ describe('CleaningJobList assignees', () => {
 describe('CleaningJobList assignee choices', () => {
   it('offers only the cleaners who work for the job company, and the ones already on the job', async () => {
     statusMock.canEdit = true
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('button', { name: 'Change assignees of Xavier Ashby' }))
     expect(await screen.findByRole('checkbox', { name: /Bea Brown/ })).toBeInTheDocument()
@@ -700,7 +705,7 @@ describe('CleaningJobList assignee choices', () => {
 describe('CleaningJobList preferred cleaners in the assignee popup', () => {
   it("marks the client's preferred cleaner with the star", async () => {
     statusMock.canEdit = true
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('button', { name: 'Change assignees of Xavier Ashby' }))
     const bea = (await screen.findByRole('checkbox', { name: /Bea Brown/ })).closest('label')
@@ -714,7 +719,7 @@ describe('CleaningJobList preferred cleaners in the assignee popup', () => {
 describe('CleaningJobList cleaning type and column order', () => {
   it('lets a user who may change it pick cleaning types and save them', async () => {
     statusMock.canEdit = true
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('button', { name: 'Change cleaning type of Xavier Ashby' }))
     await user.click(await screen.findByRole('checkbox', { name: /Deep/ }))
@@ -768,7 +773,7 @@ describe('CleaningJobList invoice action', () => {
     renderList()
     const button = screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' })
     expect(button).toHaveAttribute('title', 'Create invoice')
-    await userEvent.click(button)
+    await user.click(button)
     await waitFor(() => {
       expect(screen.getByTestId('path')).toHaveTextContent(
         `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
@@ -806,7 +811,7 @@ describe('CleaningJobList invoice action', () => {
       error: null,
     })
     renderList()
-    await userEvent.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
+    await user.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
     expect(
       await screen.findByRole('dialog', { name: 'Existing invoice found' }),
     ).toBeInTheDocument()
@@ -816,7 +821,7 @@ describe('CleaningJobList invoice action', () => {
     )
     expect(screen.getByTestId('path')).toHaveTextContent('/cleaning-jobs')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Void draft & continue' }))
+    await user.click(screen.getByRole('button', { name: 'Void draft & continue' }))
     expect(screen.getByTestId('path')).toHaveTextContent(
       `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
         `&description=6+hr+deep+clean%3A+oven&amount=150&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
@@ -929,7 +934,7 @@ describe('CleaningJobList invoice action', () => {
       error: null,
     })
     renderList()
-    await userEvent.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
+    await user.click(screen.getByRole('button', { name: 'Create invoice for Xavier Ashby' }))
     expect(
       await screen.findByRole('dialog', { name: 'Existing invoice found' }),
     ).toBeInTheDocument()
@@ -981,17 +986,17 @@ describe('CleaningJobList invoice action', () => {
     })
     renderList()
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Xavier Ashby job' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Xavier Ashby job' }))
     // A job from another company cannot be combined into the same invoice.
     expect(screen.getByRole('checkbox', { name: 'Select Zara Vance job' })).toBeDisabled()
     // Another client's job within the same company stays selectable.
     const sameCompanyOtherClient = screen.getByRole('checkbox', { name: 'Select Yara Bexley job' })
     expect(sameCompanyOtherClient).toBeEnabled()
-    await userEvent.click(sameCompanyOtherClient)
+    await user.click(sameCompanyOtherClient)
 
     const bar = screen.getByRole('region', { name: 'Selected jobs actions' })
     expect(within(bar).getByText('2 selected')).toBeInTheDocument()
-    await userEvent.click(within(bar).getByRole('button', { name: /Create invoice/ }))
+    await user.click(within(bar).getByRole('button', { name: /Create invoice/ }))
 
     await waitFor(() => {
       expect(fetchInvoicesForCleaningJobs).toHaveBeenCalledWith({}, [JOB_1, JOB_2])
@@ -1022,7 +1027,7 @@ describe('CleaningJobList invoice action', () => {
     statusMock.mutate.mockImplementation((_vars: unknown, opts?: { onSuccess?: () => void }) => {
       opts?.onSuccess?.()
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
     await user.click(await screen.findByRole('button', { name: 'Done' }))
@@ -1065,7 +1070,7 @@ describe('CleaningJobList invoice action', () => {
   })
 
   it('sorts by Recurring when the Recurring column header is clicked', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderList()
     await user.click(screen.getByRole('columnheader', { name: /Recurring/ }))
     expect(lastQuery().sortBy).toBe('recurring_type')

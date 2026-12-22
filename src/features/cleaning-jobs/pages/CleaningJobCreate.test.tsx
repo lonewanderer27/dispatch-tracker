@@ -80,7 +80,10 @@ function lastListArgsFor(resource: string): ListArgs | undefined {
     .at(-1)
 }
 
+let user: ReturnType<typeof userEvent.setup>
+
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   useSelect.mockImplementation((args: { resource: string }) => ({
     selectProps: { options: SELECT_OPTIONS[args.resource] ?? [], showSearch: true },
   }))
@@ -96,8 +99,8 @@ beforeEach(() => {
 })
 
 async function choose(label: string, option: string) {
-  await userEvent.click(screen.getByLabelText(label))
-  await userEvent.click(await screen.findByTitle(option))
+  await user.click(screen.getByLabelText(label))
+  await user.click(await screen.findByTitle(option))
 }
 /** The section divider with this text. Throws when the page does not show it, so a test fails clearly. */
 function dividerNamed(text: string): Element {
@@ -205,7 +208,7 @@ describe('CleaningJobCreate', () => {
     const clientField = screen.getByLabelText('Client').closest('.ant-select')
     const clear = clientField?.querySelector('.ant-select-clear')
     if (!clear) throw new Error('clear button not found')
-    await userEvent.click(clear)
+    await user.click(clear)
     await vi.waitFor(() => {
       expect(screen.getByLabelText('Contact')).toBeDisabled()
     })
@@ -215,15 +218,15 @@ describe('CleaningJobCreate', () => {
 
   it('sends the typed text to the server, and drops it when the dropdown closes', async () => {
     render(<CleaningJobCreate />)
-    await userEvent.click(screen.getByLabelText('Client'))
-    await userEvent.type(screen.getByLabelText('Client'), 'Ash')
+    await user.click(screen.getByLabelText('Client'))
+    await user.type(screen.getByLabelText('Client'), 'Ash')
     await vi.waitFor(() => {
       expect(lastListArgsFor('clients')?.filters).toEqual([
         { field: 'name', operator: 'contains', value: 'Ash' },
       ])
     })
     // Click outside the select, which closes the dropdown the way a user does.
-    await userEvent.click(document.body)
+    await user.click(document.body)
     await vi.waitFor(() => {
       expect(lastListArgsFor('clients')?.filters).toEqual([])
     })

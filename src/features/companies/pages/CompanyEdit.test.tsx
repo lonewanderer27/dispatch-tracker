@@ -118,11 +118,14 @@ function dropdown() {
   return element
 }
 
+let user: ReturnType<typeof userEvent.setup>
+
 async function save() {
-  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
 }
 
 beforeEach(() => {
+  user = userEvent.setup({ delay: null })
   vi.clearAllMocks()
   mocks.save.mockResolvedValue('c1')
   mocks.invalidate.mockResolvedValue(undefined)
@@ -139,7 +142,7 @@ describe('CompanyEdit subcontractors', () => {
 
   it('offers companies that do not have subcontractors of their own, including shared subcontractors', async () => {
     render(<CompanyEdit />)
-    await userEvent.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
+    await user.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
     const list = within(dropdown())
     expect(list.getByText('Free Co')).toBeInTheDocument()
     expect(list.getByText('Linked Co')).toBeInTheDocument()
@@ -170,8 +173,8 @@ describe('CompanyEdit subcontractors', () => {
 
   it('sends the full list when a subcontractor is added', async () => {
     render(<CompanyEdit />)
-    await userEvent.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
-    await userEvent.click(within(dropdown()).getByText('Free Co'))
+    await user.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
+    await user.click(within(dropdown()).getByText('Free Co'))
     await save()
     await waitFor(() => {
       expect(mocks.save).toHaveBeenCalledWith(
@@ -209,8 +212,8 @@ describe('CompanyEdit subcontractors', () => {
   it('keeps the selection and shows the message when the save is refused, and does not navigate', async () => {
     mocks.save.mockRejectedValue(new Error('A company in this list has subcontractors of its own'))
     render(<CompanyEdit />)
-    await userEvent.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
-    await userEvent.click(within(dropdown()).getByText('Free Co'))
+    await user.click(screen.getByRole('combobox', { name: 'Sub-contractors' }))
+    await user.click(within(dropdown()).getByText('Free Co'))
     await save()
     await waitFor(() => {
       expect(mocks.messageError).toHaveBeenCalledWith(
