@@ -5,7 +5,8 @@
 -- each version 1, approved (draft = false) and not locked. Each page is a verbatim copy of
 -- supabase/seeds/invoice_templates/*.html, which is the file to edit; the Deno test
 -- supabase/functions/render-invoice/templates.test.ts fails when a copy here differs from its file.
--- Runs after 21_invoice_templates.sql and 23_invoices.sql. A locked row is left as it is.
+-- Runs after 21_invoice_templates.sql and before 23_invoices.sql, so the seeded invoice billed to
+-- Maids in Pink can use its billed-to template. A locked row is left as it is.
 -- Fixed ids keep open browser tabs and seeded invoices valid across `supabase db reset`.
 -- Safe to run more than once.
 insert into public.invoice_templates as t (id, company_id, company_billed_to_id, variant, version, draft, template)

@@ -98,6 +98,8 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   const savedFrame = page.frameLocator('iframe[title="Invoice"]')
   await expect(savedFrame.locator('body')).toContainText('Wren Whitcombe')
   await expect(savedFrame.locator('body')).toContainText('42 Oak Ave, Edmonton, AB')
+  await expect(savedFrame.locator('body')).toContainText('Date / Customer')
+  await expect(savedFrame.locator('body')).toContainText('Total Manpower Hours')
   await expect(savedFrame.locator('body')).toContainText('Payment Terms')
   await expect(savedFrame.locator('body')).toContainText('Please reference invoice TT-')
   await expect(savedFrame.locator('body')).toContainText('Thank you for your business!')

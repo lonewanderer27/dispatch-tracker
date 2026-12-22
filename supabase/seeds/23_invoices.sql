@@ -2,13 +2,14 @@
 
 -- Demo invoices issued by The Tidy Team, one per status (Draft, Sent, Paid, Void), so the Invoices list has
 -- every status to show. Two bill a client and one bills a subcontractor company. Needs 02_companies.sql,
--- 08_clients.sql, 13_cleaning_jobs.sql, 20_invoice_statuses.sql, 21_invoice_templates.sql and
--- 22_company_billing_details.sql
+-- 08_clients.sql, 13_cleaning_jobs.sql, 20_invoice_statuses.sql, 21_invoice_templates.sql,
+-- 22_company_billing_details.sql and 24_invoice_template_styles.sql
 -- (The Tidy Team's GST rate is 10%). The amounts are invented for local development.
 -- An invoice is inserted as a draft with its lines, then moved to its status the way the app does.
 -- Safe to run more than once: each step only acts on an invoice that is still in the status it expects.
 
--- 1. The invoices, all drafts.
+-- 1. The invoices, all drafts. Each uses its billed-to company's classic template when one exists
+-- (invoice 02, billed to Maids in Pink), else the general classic template.
 insert into public.invoices (
   id, issued_by_company_id, client_id, bill_to_company_id, invoice_template_id, invoice_number,
   invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total, total_hours
@@ -26,7 +27,9 @@ from (values
    'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00, 1.00)
 ) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount, total_hours)
 join public.invoice_templates t
-  on t.company_id = 'b0000000-0000-0000-0000-000000000001' and t.company_billed_to_id is null and t.variant = 'classic' and t.version = 1 and not t.draft
+  on t.company_id = 'b0000000-0000-0000-0000-000000000001'
+ and t.company_billed_to_id is not distinct from v.bill_to_company_id::uuid
+ and t.variant = 'classic' and t.version = 1 and not t.draft
 on conflict (id) do nothing;
 
 -- 2. Their lines. Only a draft takes lines, so a re-run adds none to an invoice that has moved on.
