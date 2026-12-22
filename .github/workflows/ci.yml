@@ -6,6 +6,7 @@ on:
     # Docs and plans cannot affect the app. Do not add .github/** here:
     # workflow edits must still run ci.
     paths-ignore:
+      - '.agents/**'
       - '.claude/**'
       - 'docs/**'
       - '**/*.md'
@@ -35,6 +36,7 @@ jobs:
           filters: |
             code:
               - '**'
+              - '!.agents/**'
               - '!.claude/**'
               - '!docs/**'
               - '!**/*.md'
