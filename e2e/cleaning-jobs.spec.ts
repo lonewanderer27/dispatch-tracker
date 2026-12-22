@@ -18,6 +18,7 @@ test.describe('Cleaning Jobs', () => {
     await page.goto('/cleaning-jobs')
     const rows = page.locator('tbody tr.ant-table-row')
     await expect(rows).toHaveCount(10)
+    await expect(page.getByRole('columnheader', { name: /Payment Status/ })).toBeVisible()
   })
 
   test('keeps the filters, sort and page in the URL', async ({ page }) => {
@@ -55,6 +56,16 @@ test.describe('Cleaning Jobs', () => {
     await expect(page).toHaveURL(/sort=client/)
   })
 
+  test('filters by Payment Status from the URL and shows the active filter chip', async ({
+    page,
+  }) => {
+    await page.goto('/cleaning-jobs?payment=awaiting_payment')
+    const chips = page.getByRole('group', { name: 'Active filters' })
+    await expect(chips.getByText('Payment: Awaiting Payment')).toBeVisible({ timeout: 15_000 })
+    await expect(dataRows(page)).not.toHaveCount(0)
+    await expect(dataRows(page).first().getByText('Awaiting Payment')).toBeVisible()
+  })
+
   // The following tests are skipped for now to focus on core coverage.
   test.skip('shows Company, Status and Cleaning Type as pills in their seeded colours', () => {
     // Not written yet.
@@ -83,7 +94,7 @@ test.describe('Cleaning Jobs', () => {
       (await dataRows(page).locator('td:nth-child(3)').allTextContents()).map((text) =>
         lifeCycle.indexOf(text.trim()),
       )
-    const header = page.getByRole('columnheader', { name: 'Status' })
+    const header = page.getByRole('columnheader', { name: 'Status', exact: true })
     const firstStatus = dataRows(page).first().locator('td').nth(2)
 
     await header.click()
