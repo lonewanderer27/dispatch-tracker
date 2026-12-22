@@ -19,6 +19,7 @@ import type { CleaningJobListRow } from '@/types/db'
 
 const useCleaningJobs = vi.fn()
 const fetchInvoicesForCleaningJobs = vi.fn()
+const runPostDoneChecks = vi.fn()
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
 vi.mock('@/shared/invoice-prefill/useJobInvoicePrefillOptions', () => ({
@@ -31,6 +32,20 @@ vi.mock('@/shared/invoice-prefill/useJobInvoicePrefillOptions', () => ({
 vi.mock('@/shared/invoice-check/fetchInvoicesForCleaningJobs', () => ({
   fetchInvoicesForCleaningJobs: (...args: unknown[]) =>
     fetchInvoicesForCleaningJobs(...args) as unknown,
+}))
+vi.mock('@/shared/recurring-job/usePostDoneChecks', () => ({
+  usePostDoneChecks: () => ({
+    runPostDoneChecks,
+    modalProps: {
+      record: null,
+      timeZone: 'UTC',
+      canSchedule: true,
+      onClose: vi.fn(),
+    },
+  }),
+}))
+vi.mock('@/shared/recurring-job/ScheduleNextJobModal', () => ({
+  ScheduleNextJobModal: () => null,
 }))
 
 vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
@@ -75,6 +90,12 @@ const statusMock = vi.hoisted(() => ({
       name: 'Confirmed',
       color_motif: 'cyan',
       sort_order: 2,
+    },
+    {
+      id: '10000000-0000-0000-0000-000000000004',
+      name: 'Done',
+      color_motif: 'green',
+      sort_order: 4,
     },
   ],
   companies: [
@@ -216,6 +237,9 @@ function lastQuery(): CleaningJobQuery {
 beforeEach(() => {
   window.localStorage.clear()
   statusMock.canEdit = false
+  statusMock.mutate.mockReset()
+  runPostDoneChecks.mockReset()
+  runPostDoneChecks.mockResolvedValue(undefined)
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useCleaningJobs.mockReturnValue({
@@ -984,5 +1008,17 @@ describe('CleaningJobList invoice action', () => {
     })
     renderList()
     expect(screen.queryByRole('button', { name: /Create invoice/ })).toBeNull()
+  })
+
+  it('triggers post-Done checks when a job status changes to Done', async () => {
+    statusMock.canEdit = true
+    statusMock.mutate.mockImplementation((_vars: unknown, opts?: { onSuccess?: () => void }) => {
+      opts?.onSuccess?.()
+    })
+    const user = userEvent.setup()
+    renderList()
+    await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+    expect(runPostDoneChecks).toHaveBeenCalledWith('j1')
   })
 })
