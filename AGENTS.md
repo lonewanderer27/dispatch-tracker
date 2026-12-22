@@ -131,7 +131,7 @@ Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: o
 
 ## Plans
 
-- Plans are tracked in `.claude/plans/` with no subfolders, one per ticket, named `<TICKET>-Short-Name.md`. When a plan covers several tickets the name lists every number (`T3C-B7-S8-Short-Name.md`). Work with no ticket yet uses `NNN` (`T3C-NNN-Short-Name.md`). An implemented plan is a record of what was done: its code paths may predate a later restructure, so check the code and `docs/architecture/` before reusing them.
+- Plans are tracked in `.agents/plans/` with no subfolders, one per ticket, named `<TICKET>-Short-Name.md`. When a plan covers several tickets the name lists every number (`T3C-B7-S8-Short-Name.md`). Work with no ticket yet uses `NNN` (`T3C-NNN-Short-Name.md`). An implemented plan is a record of what was done: its code paths may predate a later restructure, so check the code and `docs/architecture/` before reusing them.
 - Plan layout, in order:
   1. `# <TICKET> <what changes>`
   2. A blockquote for the implementer: follow the steps in order, run every gate and compare with "Expect", stop and report on any mismatch, do not `git add -A`, commit or push unless asked.
@@ -149,7 +149,7 @@ Roles are Admin, User and Super Admin. `profiles.role_id` is column-protected: o
 - `main` is protected (ruleset `main-protection`): no direct pushes, PRs need `lint-and-unit` and `db-and-e2e` green, merge commits only. A merge to `main` deploys to UAT after `ci` passes ([0015](docs/architecture/0015-UAT-Deployment.md)). A docs-only PR skips both jobs and still merges.
 - Commit subject: `type(scope): description`. Type and scope lowercase, one space after the colon, imperative description starting lowercase (proper nouns keep capitals), no trailing period, **72 characters or fewer**.
   - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`.
-  - Scopes: `web` (`src/`), `db` (`supabase/migrations`, `supabase/seeds/`, `supabase/tests`), `functions` (`supabase/functions/`), `e2e` (`e2e/`), `agents` (`AGENTS.md`), `plans` (`.claude/plans/`).
+  - Scopes: `web` (`src/`), `db` (`supabase/migrations`, `supabase/seeds/`, `supabase/tests`), `functions` (`supabase/functions/`), `e2e` (`e2e/`), `agents` (`AGENTS.md`, `.agents/skills/`), `plans` (`.agents/plans/`).
 - One concern per commit. Code and its tests go in separate commits (a small pair may be squashed). Never mix code from different phases in one commit. Every commit leaves the suites green: no red commit in history (amend before pushing, or add a `fix(...)` commit).
 - Body is optional, wrapped at 72, and says why. Footer `Refs: <TICKET>[, <TICKET>]`, then the `Co-Authored-By` line on agent commits. Name the model that actually wrote the commit, not the tool or harness: `Co-Authored-By: <model name> <vendor noreply address>`, for example `Claude Haiku 5.5 <noreply@anthropic.com>`, `DeepSeek V4.1 Flash <noreply@deepseek.com>`, or `Gemini 2.5 Pro <noreply@google.com>`.
 - Stage explicit paths, never `git add -A` (untracked plan files of other tickets may sit in the working tree).
