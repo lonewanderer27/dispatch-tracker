@@ -10,17 +10,18 @@
 -- The three companies cover the optional paths: The Tidy Team is fully filled, Maids in Pink has contact
 -- methods only, and Diamond MIP has none of them.
 insert into public.company_billing_details (
-  company_id, invoice_email, gst_percent,
+  company_id, name, invoice_email, gst_percent,
   address_line_1, address_line_2, city, province_state, postal_code, country_code
 ) values
-  ('b0000000-0000-0000-0000-000000000001', 'accounts@tidyteam.example', 10,
+  ('b0000000-0000-0000-0000-000000000001', 'The Tidy Team Cleaning Inc.', 'accounts@tidyteam.example', 10,
    '100 Sample Avenue NW', 'Suite 200', 'Edmonton', 'AB', 'T5J 0A1', 'CA'),
-  ('b0000000-0000-0000-0000-000000000003', 'accounts@maidsinpink.example', 10,
+  ('b0000000-0000-0000-0000-000000000003', null, 'accounts@maidsinpink.example', 10,
    null, null, null, null, null, null),
-  ('b0000000-0000-0000-0000-000000000004', 'accounts@diamondmip.example', 10,
+  ('b0000000-0000-0000-0000-000000000004', null, 'accounts@diamondmip.example', 10,
    null, null, null, null, null, null)
 on conflict (company_id) do update
-  set invoice_email = excluded.invoice_email,
+  set name = excluded.name,
+      invoice_email = excluded.invoice_email,
       gst_percent = excluded.gst_percent,
       address_line_1 = excluded.address_line_1,
       address_line_2 = excluded.address_line_2,

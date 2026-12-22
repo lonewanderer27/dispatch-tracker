@@ -11,20 +11,20 @@
 -- 1. The invoices, all drafts.
 insert into public.invoices (
   id, issued_by_company_id, client_id, bill_to_company_id, invoice_template_id, invoice_number,
-  invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total
+  invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total, total_hours
 )
 select v.id::uuid, 'b0000000-0000-0000-0000-000000000001', v.client_id::uuid, v.bill_to_company_id::uuid, t.id, v.invoice_number,
-       v.invoice_date::date, v.due_date::date, v.notes, 10, v.subtotal, v.gst_amount, v.subtotal + v.gst_amount
+       v.invoice_date::date, v.due_date::date, v.notes, 10, v.subtotal, v.gst_amount, v.subtotal + v.gst_amount, v.total_hours
 from (values
   ('f1000000-0000-0000-0000-000000000001', 'TT-20261201-01', '2026-12-01', '2026-12-15', null,
-   'd0000000-0000-0000-0000-000000000001', null, 240.00, 24.00),
+   'd0000000-0000-0000-0000-000000000001', null, 240.00, 24.00, 2.00),
   ('f1000000-0000-0000-0000-000000000002', 'TT-20261115-01', '2026-11-15', '2026-11-29', 'Weekly cleans for November.',
-   null, 'b0000000-0000-0000-0000-000000000003', 170.00, 17.00),
+   null, 'b0000000-0000-0000-0000-000000000003', 170.00, 17.00, 2.00),
   ('f1000000-0000-0000-0000-000000000003', 'TT-20261101-01', '2026-11-01', '2026-11-15', 'Thank you for your business.',
-   'd0000000-0000-0000-0000-000000000002', null, 650.00, 65.00),
+   'd0000000-0000-0000-0000-000000000002', null, 650.00, 65.00, 2.00),
   ('f1000000-0000-0000-0000-000000000004', 'TT-20261020-01', '2026-10-20', null, null,
-   'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00)
-) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount)
+   'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00, 1.00)
+) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount, total_hours)
 join public.invoice_templates t
   on t.company_id = 'b0000000-0000-0000-0000-000000000001' and t.company_billed_to_id is null and t.variant = 'classic' and t.version = 1 and not t.draft
 on conflict (id) do nothing;
