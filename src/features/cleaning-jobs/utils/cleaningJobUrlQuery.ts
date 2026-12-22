@@ -19,6 +19,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'client',
   'status',
   'cleaning_type',
+  'recurring_type',
   'rating',
   'rate',
 ]

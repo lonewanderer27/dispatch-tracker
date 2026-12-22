@@ -1,6 +1,6 @@
 // The Cleaning Jobs list's filter and query model. Pure data: no database calls.
 export type CleaningJobSortKey =
-  'schedule' | 'client' | 'status' | 'cleaning_type' | 'rating' | 'rate'
+  'schedule' | 'client' | 'status' | 'cleaning_type' | 'recurring_type' | 'rating' | 'rate'
 type SortDirection = 'asc' | 'desc'
 export type DateRangeKey =
   | 'all'

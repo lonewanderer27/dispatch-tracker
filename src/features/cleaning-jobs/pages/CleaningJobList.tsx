@@ -98,6 +98,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'client',
   'status',
   'cleaning_type',
+  'recurring_type',
   'rating',
   'rate',
 ]
@@ -568,6 +569,8 @@ export function CleaningJobList() {
         <Table.Column<CleaningJobListRow>
           key="recurring_type"
           title="Recurring"
+          sorter
+          sortOrder={sortOrderFor('recurring_type')}
           {...headerCell('recurring_type')}
           render={(_, record) =>
             record.recurring_type_name ? (
@@ -575,7 +578,7 @@ export function CleaningJobList() {
                 {record.recurring_type_name}
               </ColorMotifTag>
             ) : (
-              '-'
+              <ColorMotifTag motif="default">One-time</ColorMotifTag>
             )
           }
         />
