@@ -79,6 +79,8 @@ const DRAFT: InvoiceDetail = {
       cleaning_job_id: 'j1',
       cleaning_jobs: {
         id: 'j1',
+        cleaning_status_id: '10000000-0000-0000-0000-000000000004',
+        created_at: '2026-11-24T09:00:00+00:00',
         schedule: '2026-12-01T09:00:00+00:00',
         description: 'Deep clean',
         rate: 200,

@@ -84,6 +84,15 @@ vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
     error: null,
   }),
 }))
+const useCleaningJobUpdatesMock = vi.fn()
+const useInvoicesUpdatesMock = vi.fn()
+
+vi.mock('@/shared/status-stepper/useCleaningJobUpdates', () => ({
+  useCleaningJobUpdates: (...args: unknown[]) => useCleaningJobUpdatesMock(...args) as unknown,
+}))
+vi.mock('@/shared/status-stepper/useInvoicesUpdates', () => ({
+  useInvoicesUpdates: (...args: unknown[]) => useInvoicesUpdatesMock(...args) as unknown,
+}))
 vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
 }))
@@ -117,6 +126,8 @@ function showJob() {
       messenger_link: 'https://m.me/ada',
       whatsapp: '+61 400 000 000',
     },
+    cleaning_status_id: '10000000-0000-0000-0000-000000000001',
+    created_at: '2026-11-24T09:00:00+00:00',
     cleaning_statuses: { name: 'Booked', color_motif: 'blue' },
     cleaning_job_cleaning_types: [{ cleaning_types: { name: 'Deep', color_motif: 'purple' } }],
     cleaning_job_assignments: [
@@ -161,6 +172,20 @@ beforeEach(() => {
   canMock.canEditJob = false
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
+  useCleaningJobUpdatesMock.mockReset().mockReturnValue({
+    data: [
+      {
+        id: 'u1',
+        cleaning_job_id: JOB_ID,
+        old_status_id: null,
+        new_status_id: '10000000-0000-0000-0000-000000000001',
+        changed_by: null,
+        created_at: '2026-11-24T09:00:00+00:00',
+      },
+    ],
+    isLoading: false,
+  })
+  useInvoicesUpdatesMock.mockReset().mockReturnValue({ data: [], isLoading: false })
   useOneMock.mockReturnValue({
     result: showJob(),
     query: { isLoading: false },
@@ -171,8 +196,11 @@ describe('CleaningJobShow', () => {
   it('shows the client, the status and the rate in CAD', () => {
     renderShow()
     expect(screen.getByText('Xavier Ashby')).toBeInTheDocument()
-    expect(screen.getByText('Booked')).toBeInTheDocument()
+    expect(valueOf('Status')).toHaveTextContent('Booked')
     expect(screen.getByText('$75.50')).toBeInTheDocument()
+    expect(screen.getByText('Awaiting Payment')).toBeInTheDocument()
+    expect(screen.getByText('Fully Paid')).toBeInTheDocument()
+    expect(screen.getByText('Nov 24, 2026')).toBeInTheDocument()
   })
 
   it('shows the full notes of a long note', () => {
@@ -335,5 +363,71 @@ describe('CleaningJobShow', () => {
     expect(screen.getByTestId('edit-job-recurring-modal')).toHaveAttribute('data-job-id', JOB_ID)
     await userEvent.click(screen.getByRole('button', { name: 'Close recurring modal' }))
     expect(screen.queryByTestId('edit-job-recurring-modal')).not.toBeInTheDocument()
+  })
+
+  it('shows Awaiting Payment, Partially Paid, and Fully Paid dates on the stepper', async () => {
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_status_id: '10000000-0000-0000-0000-000000000004',
+        cleaning_statuses: { name: 'Done', color_motif: 'green' },
+      },
+      query: { isLoading: false },
+    })
+    fetchInvoicesForCleaningJobs.mockResolvedValue([
+      {
+        id: 'inv-1',
+        invoice_number: 'TT-20261201-01',
+        invoice_date: '2026-12-01',
+        due_date: null,
+        bill_to_name: 'Xavier Ashby',
+        bill_to_kind: 'client',
+        issued_by_name: 'The Tidy Team',
+        total: 75.5,
+        status_id: '20000000-0000-0000-0000-000000000003',
+        status_name: 'Paid',
+        cleaning_job_ids: [JOB_ID],
+        total_job_count: 1,
+        paid_amount: 75.5,
+      },
+    ])
+    useInvoicesUpdatesMock.mockReturnValue({
+      data: [
+        {
+          id: 'iu1',
+          invoice_id: 'inv-1',
+          old_status_id: '20000000-0000-0000-0000-000000000001',
+          new_status_id: '20000000-0000-0000-0000-000000000002',
+          changed_by: null,
+          created_at: '2026-12-02T12:00:00+00:00',
+        },
+        {
+          id: 'iu2',
+          invoice_id: 'inv-1',
+          old_status_id: '20000000-0000-0000-0000-000000000002',
+          new_status_id: '20000000-0000-0000-0000-000000000005',
+          changed_by: null,
+          created_at: '2026-12-04T12:00:00+00:00',
+        },
+        {
+          id: 'iu3',
+          invoice_id: 'inv-1',
+          old_status_id: '20000000-0000-0000-0000-000000000005',
+          new_status_id: '20000000-0000-0000-0000-000000000003',
+          changed_by: null,
+          created_at: '2026-12-08T12:00:00+00:00',
+        },
+      ],
+      isLoading: false,
+    })
+
+    renderShow()
+
+    await waitFor(() => {
+      expect(screen.getByText('Partially Paid')).toBeInTheDocument()
+      expect(screen.getByText('Dec 2, 2026')).toBeInTheDocument()
+      expect(screen.getByText('Dec 4, 2026')).toBeInTheDocument()
+      expect(screen.getByText('Dec 8, 2026')).toBeInTheDocument()
+    })
   })
 })

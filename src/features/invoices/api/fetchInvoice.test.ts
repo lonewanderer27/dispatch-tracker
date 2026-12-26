@@ -21,7 +21,7 @@ describe('fetchInvoice', () => {
       '*, invoice_lines(position, description, service_date, customer_name, service_address, quantity, unit_price), invoice_templates(variant, company_billed_to_id), ' +
         'issuer:companies!invoices_issued_by_company_id_fkey(name), ' +
         'bill_to_company:companies!invoices_bill_to_company_id_fkey(name), clients(name), ' +
-        'invoice_cleaning_jobs(cleaning_job_id, cleaning_jobs(id, schedule, description, rate, clients(name)))',
+        'invoice_cleaning_jobs(cleaning_job_id, cleaning_jobs(id, cleaning_status_id, created_at, schedule, description, rate, clients(name)))',
     )
     expect(eq).toHaveBeenCalledWith('id', 'i1')
     expect(order).toHaveBeenCalledWith('position', { referencedTable: 'invoice_lines' })
