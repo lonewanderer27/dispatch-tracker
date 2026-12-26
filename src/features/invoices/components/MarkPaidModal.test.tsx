@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { markInvoicePaid } from '@/features/invoices/api/markInvoicePaid'
 import { recordInvoicePayment } from '@/features/invoices/api/recordInvoicePayment'
 import { MarkPaidModal } from '@/features/invoices/components/MarkPaidModal'
-import { SENT_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
+import { PARTIALLY_PAID_STATUS_ID, SENT_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
 import { RpcError } from '@/features/invoices/utils/rpcError'
 
 const {
@@ -137,6 +137,25 @@ describe('MarkPaidModal', () => {
       await screen.findByText(/cannot exceed remaining balance \(\$80\.00\)/),
     ).toBeInTheDocument()
     expect(partialMutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('allows settling a Partially Paid invoice', async () => {
+    const onClose = vi.fn()
+    render(
+      <MarkPaidModal
+        invoice={{ ...invoice, status_id: PARTIALLY_PAID_STATUS_ID, paid_amount: 50 }}
+        onClose={onClose}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as fully paid' }))
+    await waitFor(() => {
+      expect(markMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          invoiceId: 'i1',
+          expectedStatusId: PARTIALLY_PAID_STATUS_ID,
+        }),
+      )
+    })
   })
 
   it('blocks payment submission when the invoice is already settled', () => {

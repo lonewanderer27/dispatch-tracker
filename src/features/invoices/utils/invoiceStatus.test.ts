@@ -7,8 +7,14 @@ import {
 } from '@/features/invoices/utils/invoiceStatus'
 
 describe('invoiceStatus', () => {
-  it('lists Draft, Sent, Paid and Void in life-cycle order', () => {
-    expect(INVOICE_STATUSES.map((status) => status.name)).toEqual(['Draft', 'Sent', 'Paid', 'Void'])
+  it('lists Draft, Sent, Partially Paid, Paid and Void in life-cycle order', () => {
+    expect(INVOICE_STATUSES.map((status) => status.name)).toEqual([
+      'Draft',
+      'Sent',
+      'Partially Paid',
+      'Paid',
+      'Void',
+    ])
   })
 
   it('finds a status by id, with Paid green', () => {

@@ -6,6 +6,7 @@ import { InvoiceActions } from '@/features/invoices/components/InvoiceActions'
 import {
   DRAFT_STATUS_ID,
   PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
   SENT_STATUS_ID,
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
@@ -78,6 +79,7 @@ describe('InvoiceActions', () => {
   it.each([
     [DRAFT_STATUS_ID, ['View', 'Edit', 'Void']],
     [SENT_STATUS_ID, ['View', 'Mark paid', 'Void']],
+    [PARTIALLY_PAID_STATUS_ID, ['View', 'Mark paid']],
     [PAID_STATUS_ID, ['View', 'Unmark paid']],
     [VOID_STATUS_ID, ['View']],
   ])('offers the actions of status %s', (statusId, names) => {
