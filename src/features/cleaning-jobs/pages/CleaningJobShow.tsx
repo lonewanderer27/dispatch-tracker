@@ -25,6 +25,8 @@ import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreati
 import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
 import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
 import { AddressLink } from '@/shared/maps/AddressLink'
+import { pickActiveInvoice } from '@/shared/status-stepper/lifecycleStatus'
+import { StatusStepper } from '@/shared/status-stepper/StatusStepper'
 import { supabase } from '@/shared/supabase'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
@@ -108,6 +110,7 @@ export function CleaningJobShow() {
   }, [id])
 
   const visibleInvoices = id ? linkedInvoices : []
+  const activeInvoice = pickActiveInvoice(visibleInvoices)
   const lockedInvoice = visibleInvoices.find((inv) => inv.status_id !== DRAFT_STATUS_ID)
   const canInvoice =
     job?.cleaning_statuses?.name === 'Done' &&
@@ -174,6 +177,21 @@ export function CleaningJobShow() {
         </Space>
       }
     >
+      {job ? (
+        <StatusStepper
+          jobs={[
+            {
+              id: job.id,
+              cleaning_status_id: job.cleaning_status_id,
+              status_name: job.cleaning_statuses?.name,
+              created_at: job.created_at,
+            },
+          ]}
+          invoice={activeInvoice}
+          timeZone={timeZone}
+          style={{ maxWidth: 1400 }}
+        />
+      ) : null}
       {(() => {
         const recurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
         const assignedCleaners = (job?.cleaning_job_assignments ?? [])

@@ -18,6 +18,7 @@ import { DEFAULT_INVOICE_NOTES, DEFAULT_INVOICE_TERMS } from '@/features/invoice
 import { DRAFT_STATUS_ID, VOID_STATUS_ID } from '@/features/invoices/utils/invoiceStatus'
 import { printInvoiceHtml } from '@/features/invoices/utils/printInvoiceHtml'
 import { errorMessage } from '@/features/invoices/utils/rpcError'
+import { StatusStepper } from '@/shared/status-stepper/StatusStepper'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
@@ -89,6 +90,30 @@ export function InvoiceShow() {
         ) : null
       }
     >
+      {invoice ? (
+        <StatusStepper
+          jobs={invoice.invoice_cleaning_jobs.flatMap((link) =>
+            link.cleaning_jobs
+              ? [
+                  {
+                    id: link.cleaning_jobs.id,
+                    cleaning_status_id: link.cleaning_jobs.cleaning_status_id,
+                    created_at: link.cleaning_jobs.created_at,
+                  },
+                ]
+              : [],
+          )}
+          invoice={{
+            id: invoice.id,
+            status_id: invoice.invoice_status_id,
+            paid_on: invoice.paid_on,
+            paid_amount: invoice.paid_amount,
+            total: invoice.total,
+            invoice_date: invoice.invoice_date,
+          }}
+          timeZone={timeZone}
+        />
+      ) : null}
       <Row gutter={[24, 24]}>
         <Col xs={24} xl={11}>
           {invoice ? (
