@@ -175,4 +175,20 @@ describe('StatusStepper', () => {
     expect(screen.getByText('Dec 10, 2026')).toBeInTheDocument()
     expect(screen.getByText('Dec 12, 2026')).toBeInTheDocument()
   })
+
+  it('omits the outer Card wrapper when bare is true', () => {
+    const { container } = render(
+      <StatusStepper
+        bare
+        jobs={[{ id: 'j1', cleaning_status_id: BOOKED_CLEANING_STATUS_ID }]}
+        jobUpdates={[]}
+        invoiceUpdates={[]}
+        timeZone="UTC"
+      />,
+    )
+
+    expect(container.querySelector('.ant-card')).toBeNull()
+    expect(screen.getByLabelText('Status progress')).toBeInTheDocument()
+    expect(screen.getByText('Booked')).toBeInTheDocument()
+  })
 })
