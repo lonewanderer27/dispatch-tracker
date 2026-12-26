@@ -22,8 +22,10 @@ export interface StatusStepperProps {
   invoiceUpdates?: readonly InvoiceUpdateRecord[]
   /** IANA time zone for formatting timestamp transition dates. */
   timeZone?: string
-  /** Optional style overrides for the outer card container. */
+  /** Optional style overrides for the outer container. */
   style?: CSSProperties
+  /** Omit the outer Card wrapper when embedded inside an existing card. */
+  bare?: boolean
 }
 
 /**
@@ -38,6 +40,7 @@ export function StatusStepper({
   invoiceUpdates,
   timeZone = DEFAULT_TIME_ZONE,
   style,
+  bare = false,
 }: StatusStepperProps) {
   const jobIds = jobs.map((job) => job.id)
   const invoiceIds = invoice?.id ? [invoice.id] : []
@@ -64,8 +67,8 @@ export function StatusStepper({
     [jobs, resolvedJobUpdates, invoice, resolvedInvoiceUpdates, timeZone],
   )
 
-  return (
-    <Card size="small" style={{ marginBottom: 16, ...style }} aria-label="Status progress">
+  const stepsNode = (
+    <div style={{ overflowX: 'auto' }}>
       <Steps
         size="small"
         current={current}
@@ -76,6 +79,20 @@ export function StatusStepper({
           description: step.dateText,
         }))}
       />
+    </div>
+  )
+
+  if (bare) {
+    return (
+      <div aria-label="Status progress" style={style}>
+        {stepsNode}
+      </div>
+    )
+  }
+
+  return (
+    <Card size="small" style={{ marginBottom: 16, ...style }} aria-label="Status progress">
+      {stepsNode}
     </Card>
   )
 }

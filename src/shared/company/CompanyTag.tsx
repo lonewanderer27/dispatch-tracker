@@ -1,7 +1,7 @@
 import type { TagProps } from 'antd'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 
-interface Props extends Pick<TagProps, 'closable' | 'onClose'> {
+interface Props extends Pick<TagProps, 'closable' | 'onClose' | 'style'> {
   // A company with its pill colour. Select `companies(name, color_motif)` to get this shape. A
   // missing company shows an "Unknown" grey pill.
   company: { name: string; color_motif?: string | null } | null | undefined
