@@ -1,19 +1,21 @@
 import { EditOutlined, FileTextOutlined } from '@ant-design/icons'
 import { EditButton, Show } from '@refinedev/antd'
 import { useCan, useOne } from '@refinedev/core'
-import { Button, Card, Col, Descriptions, Flex, Row, Space, Tag, Typography } from 'antd'
-import { useEffect, useState } from 'react'
+import { Button, Card, Col, Divider, Flex, Row, Space, Tag, Typography, theme } from 'antd'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { EditJobRecurringModal } from '@/features/cleaning-jobs/components/EditJobRecurringModal'
 import { JobFeedbackSection } from '@/features/cleaning-jobs/components/JobFeedbackSection'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
-import { contactSummary } from '@/features/cleaning-jobs/utils/createJobForm'
+import { contactName } from '@/features/cleaning-jobs/utils/createJobForm'
 import { unwrapRecurringJob, type EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
 import { formatEffectivePeriod } from '@/shared/date-range/dateRange'
 import { ScheduleNextCleaningJob } from '@/shared/recurring-job/ScheduleNextCleaningJob'
 import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
 import { SHOW_JOB_SELECT } from '@/features/cleaning-jobs/utils/showJobQuery'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
+import { CompanyTag } from '@/shared/company/CompanyTag'
+import { ContactMethods } from '@/shared/contact/ContactMethods'
 import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
 import {
   fetchInvoicesForCleaningJobs,
@@ -32,13 +34,49 @@ import { formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
-const DESCRIPTION_STYLES = { label: { width: 150 } } as const
+const CARD_BODY_STYLE = { body: { padding: '14px 18px' } } as const
+const SIDE_CARD_STYLES = {
+  header: { paddingInline: 18 },
+  body: { padding: '14px 18px' },
+} as const
 
-function SectionTitle({ children }: { children: string }) {
+function SectionTitle({ children, bottom = 0 }: { children: string; bottom?: number }) {
   return (
-    <Typography.Title level={5} style={{ margin: 0 }}>
+    <Typography.Title level={5} style={{ marginTop: 0, marginBottom: bottom }}>
       {children}
     </Typography.Title>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <Flex vertical gap={2}>
+      <Typography.Text type="secondary" style={{ fontSize: 12, lineHeight: 1.2 }}>
+        {label}
+      </Typography.Text>
+      <Typography.Text strong style={{ fontSize: 16, lineHeight: 1.25 }}>
+        {value}
+      </Typography.Text>
+    </Flex>
+  )
+}
+
+function FieldItem({
+  label,
+  gap = 4,
+  children,
+}: {
+  label: string
+  gap?: number
+  children: ReactNode
+}) {
+  return (
+    <Flex vertical gap={gap}>
+      <Typography.Text type="secondary" style={{ fontSize: 12, lineHeight: 1.2 }}>
+        {label}
+      </Typography.Text>
+      <div>{children}</div>
+    </Flex>
   )
 }
 
@@ -66,18 +104,14 @@ function cleanerFullName(cleaner: {
   return [cleaner.first_name, cleaner.middle_name, cleaner.last_name].filter(Boolean).join(' ')
 }
 
-/** A text value, or a dash when it is missing or blank. */
-function orDash(value: string | null | undefined): string {
-  const text = value?.trim() ?? ''
-  return text === '' ? '-' : text
-}
-
 /**
- * Every field of one job, read-only, in three groups (when and what, client, job details), with its
- * notes in full and its feedback. Edit is in the header.
+ * Every field of one job, read-only: a unified overview + lifecycle stepper card at the top, a
+ * consolidated client/job/notes card on the left, and recurring scheduling + feedback on the right.
+ * Edit is in the header.
  */
 export function CleaningJobShow() {
   const { id } = useParams()
+  const { token } = theme.useToken()
   const { timeZone } = usePreferredTimeZone()
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
   const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
@@ -177,200 +211,280 @@ export function CleaningJobShow() {
         </Space>
       }
     >
-      {job ? (
-        <StatusStepper
-          jobs={[
-            {
-              id: job.id,
-              cleaning_status_id: job.cleaning_status_id,
-              status_name: job.cleaning_statuses?.name,
-              created_at: job.created_at,
-            },
-          ]}
-          invoice={activeInvoice}
-          timeZone={timeZone}
-          style={{ maxWidth: 1400 }}
-        />
-      ) : null}
       {(() => {
         const recurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
         const assignedCleaners = (job?.cleaning_job_assignments ?? [])
           .map((row) => (row.cleaners ? cleanerFullName(row.cleaners) : ''))
           .filter(Boolean)
         const notesText = job?.description?.trim() ? job.description : null
+        const petsText = job?.pets?.trim() ? job.pets : null
 
         return (
-          <Row gutter={[24, 24]} style={{ maxWidth: 1400 }}>
-            <Col xs={24} lg={14}>
-              <Flex vertical gap={16}>
-                <Card size="small" title={<SectionTitle>When and what</SectionTitle>}>
-                  <Descriptions bordered column={1} size="small" styles={DESCRIPTION_STYLES}>
-                    <Descriptions.Item label="Date and time">
+          <Flex vertical gap={12} style={{ maxWidth: 1440 }}>
+            <Card styles={CARD_BODY_STYLE}>
+              <Flex vertical gap={10}>
+                <Flex justify="space-between" align="center" wrap gap={12}>
+                  <Flex align="center" gap={10} wrap style={{ minWidth: 0 }}>
+                    <Typography.Title level={4} style={{ margin: 0 }}>
                       {job ? formatSchedule(job.schedule, timeZone) : '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Status">
-                      {job?.cleaning_statuses ? (
-                        <ColorMotifTag motif={job.cleaning_statuses.color_motif}>
-                          {job.cleaning_statuses.name}
-                        </ColorMotifTag>
-                      ) : (
-                        '-'
-                      )}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Cleaning types">
-                      <Space wrap size={[4, 4]}>
+                    </Typography.Title>
+                    {job?.cleaning_statuses ? (
+                      <ColorMotifTag
+                        motif={job.cleaning_statuses.color_motif}
+                        style={{ marginInlineEnd: 0 }}
+                      >
+                        {job.cleaning_statuses.name}
+                      </ColorMotifTag>
+                    ) : null}
+                  </Flex>
+
+                  <Flex
+                    align="center"
+                    gap={16}
+                    wrap={false}
+                    style={{
+                      flexShrink: 0,
+                      padding: '6px 14px',
+                      borderRadius: token.borderRadiusLG,
+                      background: token.colorFillAlter,
+                      border: `1px solid ${token.colorBorderSecondary}`,
+                    }}
+                  >
+                    <Metric label="Rate" value={job ? CAD.format(job.rate) : '-'} />
+                    <Divider type="vertical" style={{ height: 26, margin: 0 }} />
+                    <Metric
+                      label="Est. hours"
+                      value={
+                        job ? `${String(job.est_hours)} ${job.est_hours === 1 ? 'hr' : 'hrs'}` : '-'
+                      }
+                    />
+                  </Flex>
+                </Flex>
+
+                <Flex align="flex-start" wrap style={{ rowGap: 10, columnGap: 24 }}>
+                  {job?.clients?.companies ? (
+                    <FieldItem label="Company">
+                      <CompanyTag company={job.clients.companies} style={{ marginInlineEnd: 0 }} />
+                    </FieldItem>
+                  ) : null}
+
+                  <FieldItem label="Cleaning types">
+                    {(job?.cleaning_job_cleaning_types ?? []).length > 0 ? (
+                      <Flex wrap gap={6}>
                         {(job?.cleaning_job_cleaning_types ?? []).map((row, index) =>
                           row.cleaning_types ? (
-                            <ColorMotifTag key={index} motif={row.cleaning_types.color_motif}>
+                            <ColorMotifTag
+                              key={index}
+                              motif={row.cleaning_types.color_motif}
+                              style={{ marginInlineEnd: 0 }}
+                            >
                               {row.cleaning_types.name}
                             </ColorMotifTag>
                           ) : null,
                         )}
-                      </Space>
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Recurring">
-                      <Space wrap align="center">
-                        {!recurring?.recurring_types ? (
-                          <ColorMotifTag motif="default">One-Time</ColorMotifTag>
-                        ) : (
-                          <>
-                            <ColorMotifTag motif={recurring.recurring_types.color_motif}>
-                              {recurring.recurring_types.name}
-                            </ColorMotifTag>
-                            {recurring.effective_period ? (
-                              <Typography.Text type="secondary">
-                                {formatEffectivePeriod(recurring.effective_period)}
-                              </Typography.Text>
-                            ) : null}
-                          </>
-                        )}
-                        {canEditJob?.can === true && job ? (
-                          <Button
-                            type="link"
-                            size="small"
-                            icon={<EditOutlined />}
-                            style={{ paddingInline: 4 }}
-                            onClick={() => {
-                              setRecurringModalOpen(true)
-                            }}
+                      </Flex>
+                    ) : (
+                      <Typography.Text type="secondary">-</Typography.Text>
+                    )}
+                  </FieldItem>
+
+                  <FieldItem label="Recurring">
+                    <Flex wrap align="center" gap={8}>
+                      {!recurring?.recurring_types ? (
+                        <ColorMotifTag motif="default" style={{ marginInlineEnd: 0 }}>
+                          One-Time
+                        </ColorMotifTag>
+                      ) : (
+                        <>
+                          <ColorMotifTag
+                            motif={recurring.recurring_types.color_motif}
+                            style={{ marginInlineEnd: 0 }}
                           >
-                            {recurring?.recurring_types ? 'Edit' : 'Set recurring'}
-                          </Button>
-                        ) : null}
-                      </Space>
-                    </Descriptions.Item>
-                  </Descriptions>
-                </Card>
-
-                <Card size="small" title={<SectionTitle>Client</SectionTitle>}>
-                  <Descriptions bordered column={1} size="small" styles={DESCRIPTION_STYLES}>
-                    <Descriptions.Item label="Company">
-                      {job?.clients?.companies?.name ?? '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Client">
-                      {job?.clients?.name ?? '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Contact">
-                      {job?.contacts ? contactSummary(job.contacts) : '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Messenger">
-                      {orDash(job?.contacts?.messenger_link)}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="WhatsApp">
-                      {orDash(job?.contacts?.whatsapp)}
-                    </Descriptions.Item>
-                  </Descriptions>
-                </Card>
-
-                <Card size="small" title={<SectionTitle>Job details</SectionTitle>}>
-                  <Descriptions bordered column={1} size="small" styles={DESCRIPTION_STYLES}>
-                    <Descriptions.Item label="Property address">
-                      <AddressLink address={address.data} />
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Pets">
-                      <span style={{ whiteSpace: 'pre-wrap' }}>{job?.pets ?? '-'}</span>
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Cleaners">
-                      {assignedCleaners.length > 0 ? (
-                        <Space wrap size={[4, 4]}>
-                          {assignedCleaners.map((name) => (
-                            <Tag key={name} style={{ marginInlineEnd: 0 }}>
-                              {name}
-                            </Tag>
-                          ))}
-                        </Space>
-                      ) : (
-                        <Typography.Text type="secondary">Unassigned</Typography.Text>
+                            {recurring.recurring_types.name}
+                          </ColorMotifTag>
+                          {recurring.effective_period ? (
+                            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                              {formatEffectivePeriod(recurring.effective_period)}
+                            </Typography.Text>
+                          ) : null}
+                        </>
                       )}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Rate">
-                      {job ? CAD.format(job.rate) : '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Est. hours">
-                      {job?.est_hours ?? '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Invoices">
-                      {visibleInvoices.length === 0 ? (
-                        '-'
-                      ) : (
-                        <Flex vertical gap={4} align="start">
-                          {visibleInvoices.map((inv) => (
-                            <Link key={inv.id} to={`/invoices/show/${inv.id}`}>
-                              <Space size={6}>
-                                <span>{`${inv.invoice_number} (${formatCad(inv.total)})`}</span>
-                                <ColorMotifTag motif={invoiceStatus(inv.status_id)?.motif}>
-                                  {inv.status_name}
-                                </ColorMotifTag>
-                              </Space>
-                            </Link>
-                          ))}
-                        </Flex>
-                      )}
-                    </Descriptions.Item>
-                  </Descriptions>
-                </Card>
+                      {canEditJob?.can === true && job ? (
+                        <Button
+                          type="link"
+                          size="small"
+                          icon={<EditOutlined />}
+                          style={{ paddingInline: 4, height: 'auto' }}
+                          onClick={() => {
+                            setRecurringModalOpen(true)
+                          }}
+                        >
+                          {recurring?.recurring_types ? 'Edit' : 'Set recurring'}
+                        </Button>
+                      ) : null}
+                    </Flex>
+                  </FieldItem>
+                </Flex>
               </Flex>
-            </Col>
 
-            <Col xs={24} lg={10}>
-              <Flex vertical gap={16}>
-                {job && recurring?.recurring_types ? (
-                  <Card size="small" title={<SectionTitle>Duplicate recurring clean</SectionTitle>}>
-                    <ScheduleNextCleaningJob
-                      key={job.id}
-                      sourceJobId={job.id}
-                      sourceSchedule={job.schedule}
-                      clientName={job.clients?.name}
-                      recurringType={recurring.recurring_types}
-                      effectivePeriod={recurring.effective_period}
-                      nextCleaningJobId={recurring.next_cleaning_job_id}
-                      timeZone={timeZone}
-                      canSchedule={canCreateJob?.can === true}
-                      showSummary={false}
-                    />
-                  </Card>
-                ) : null}
+              {job ? (
+                <>
+                  <Divider style={{ marginBlock: 12 }} />
+                  <StatusStepper
+                    bare
+                    jobs={[
+                      {
+                        id: job.id,
+                        cleaning_status_id: job.cleaning_status_id,
+                        status_name: job.cleaning_statuses?.name,
+                        created_at: job.created_at,
+                      },
+                    ]}
+                    invoice={activeInvoice}
+                    timeZone={timeZone}
+                  />
+                </>
+              ) : null}
+            </Card>
 
-                <Card size="small" title={<SectionTitle>Notes</SectionTitle>}>
+            <Row gutter={[16, 12]}>
+              <Col xs={24} lg={14} xl={15} style={{ minWidth: 0 }}>
+                <Card styles={CARD_BODY_STYLE}>
+                  <SectionTitle bottom={8}>Client</SectionTitle>
+                  <Row gutter={[16, 8]}>
+                    <Col xs={24} sm={12} style={{ minWidth: 0 }}>
+                      <FieldItem label="Client" gap={2}>
+                        <Typography.Text style={{ overflowWrap: 'anywhere' }}>
+                          {job?.clients?.name ?? '-'}
+                        </Typography.Text>
+                      </FieldItem>
+                    </Col>
+                    <Col xs={24} sm={12} style={{ minWidth: 0 }}>
+                      <FieldItem label="Contact" gap={2}>
+                        {job?.contacts ? (
+                          <Flex vertical gap={2} style={{ minWidth: 0 }}>
+                            <Typography.Text style={{ overflowWrap: 'anywhere' }}>
+                              {contactName(job.contacts)}
+                            </Typography.Text>
+                            <ContactMethods methods={job.contacts} />
+                          </Flex>
+                        ) : (
+                          '-'
+                        )}
+                      </FieldItem>
+                    </Col>
+                  </Row>
+
+                  <Divider style={{ marginBlock: 10 }} />
+
+                  <SectionTitle bottom={8}>Job details</SectionTitle>
+                  <Row gutter={[16, 8]}>
+                    <Col span={24} style={{ minWidth: 0 }}>
+                      <FieldItem label="Property address" gap={2}>
+                        <AddressLink address={address.data} />
+                      </FieldItem>
+                    </Col>
+                    <Col xs={24} sm={12} style={{ minWidth: 0 }}>
+                      <FieldItem label="Cleaners" gap={2}>
+                        {assignedCleaners.length > 0 ? (
+                          <Space wrap size={[4, 4]}>
+                            {assignedCleaners.map((name) => (
+                              <Tag key={name} style={{ marginInlineEnd: 0 }}>
+                                {name}
+                              </Tag>
+                            ))}
+                          </Space>
+                        ) : (
+                          <Typography.Text type="secondary">Unassigned</Typography.Text>
+                        )}
+                      </FieldItem>
+                    </Col>
+                    <Col xs={24} sm={12} style={{ minWidth: 0 }}>
+                      <FieldItem label="Pets" gap={2}>
+                        {petsText ? (
+                          <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                            {petsText}
+                          </span>
+                        ) : (
+                          <Typography.Text type="secondary">-</Typography.Text>
+                        )}
+                      </FieldItem>
+                    </Col>
+                    {visibleInvoices.length > 0 ? (
+                      <Col span={24} style={{ minWidth: 0 }}>
+                        <FieldItem label="Invoices" gap={2}>
+                          <Flex vertical gap={4} align="start">
+                            {visibleInvoices.map((inv) => (
+                              <Link key={inv.id} to={`/invoices/show/${inv.id}`}>
+                                <Space size={6}>
+                                  <span>{`${inv.invoice_number} (${formatCad(inv.total)})`}</span>
+                                  <ColorMotifTag motif={invoiceStatus(inv.status_id)?.motif}>
+                                    {inv.status_name}
+                                  </ColorMotifTag>
+                                </Space>
+                              </Link>
+                            ))}
+                          </Flex>
+                        </FieldItem>
+                      </Col>
+                    ) : null}
+                  </Row>
+
+                  <Divider style={{ marginBlock: 10 }} />
+
+                  <SectionTitle bottom={4}>Notes</SectionTitle>
                   <Typography.Paragraph
                     type={notesText ? undefined : 'secondary'}
-                    style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}
+                    style={{
+                      whiteSpace: 'pre-wrap',
+                      overflowWrap: 'anywhere',
+                      marginBottom: 0,
+                    }}
                   >
                     {notesText ?? 'No notes'}
                   </Typography.Paragraph>
                 </Card>
+              </Col>
 
-                <Card size="small" title={<SectionTitle>Feedback</SectionTitle>}>
-                  <JobFeedbackSection
-                    hideHeading
-                    jobId={id}
-                    clientName={job?.clients?.name ?? ''}
-                    timeZone={timeZone}
-                  />
-                </Card>
-              </Flex>
-            </Col>
-          </Row>
+              <Col xs={24} lg={10} xl={9} style={{ minWidth: 0 }}>
+                <Flex vertical gap={12}>
+                  {job && recurring?.recurring_types ? (
+                    <Card
+                      size="small"
+                      styles={SIDE_CARD_STYLES}
+                      title={<SectionTitle>Duplicate recurring clean</SectionTitle>}
+                    >
+                      <ScheduleNextCleaningJob
+                        key={job.id}
+                        sourceJobId={job.id}
+                        sourceSchedule={job.schedule}
+                        clientName={job.clients?.name}
+                        recurringType={recurring.recurring_types}
+                        effectivePeriod={recurring.effective_period}
+                        nextCleaningJobId={recurring.next_cleaning_job_id}
+                        timeZone={timeZone}
+                        canSchedule={canCreateJob?.can === true}
+                        showSummary={false}
+                      />
+                    </Card>
+                  ) : null}
+
+                  <Card
+                    size="small"
+                    styles={SIDE_CARD_STYLES}
+                    title={<SectionTitle>Feedback</SectionTitle>}
+                  >
+                    <JobFeedbackSection
+                      hideHeading
+                      jobId={id}
+                      clientName={job?.clients?.name ?? ''}
+                      timeZone={timeZone}
+                    />
+                  </Card>
+                </Flex>
+              </Col>
+            </Row>
+          </Flex>
         )
       })()}
 

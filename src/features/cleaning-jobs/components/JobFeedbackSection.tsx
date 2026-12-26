@@ -58,7 +58,11 @@ export function JobFeedbackSection({ jobId, clientName, timeZone, hideHeading = 
     content = <Alert type="error" showIcon message={error.message} />
   } else if (rows.length === 0) {
     content = (
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No feedback yet">
+      <Empty
+        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description="No feedback yet"
+        style={{ marginBlock: 8 }}
+      >
         {mayAdd && addButton(true)}
       </Empty>
     )
