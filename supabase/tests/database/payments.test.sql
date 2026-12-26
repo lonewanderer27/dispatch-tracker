@@ -3,7 +3,7 @@
 -- Run with: pnpm test:db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(58);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -171,8 +171,8 @@ select set_config(
 );
 select is(
   (select invoice_status_id from public.invoices where id = current_setting('test.inv3')::uuid),
-  '20000000-0000-0000-0000-000000000002'::uuid,
-  'partial payment leaves the invoice in Sent status'
+  '20000000-0000-0000-0000-000000000005'::uuid,
+  'partial payment transitions the invoice to Partially Paid status'
 );
 select is(
   (select paid_amount from public.invoices where id = current_setting('test.inv3')::uuid),
@@ -207,8 +207,8 @@ select is(
   'get_cleaning_jobs reports partial payment status and rounded percentage'
 );
 select throws_ok(
-  $$select public.void_invoice(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000002', 'Oops')$$,
-  '22023', null, 'cannot void a sent invoice while payments are recorded'
+  $$select public.void_invoice(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000005', 'Oops')$$,
+  '22023', null, 'cannot void a partially paid invoice while payments are recorded'
 );
 
 -- 22-26: sorting and filtering by payment_status.
@@ -263,7 +263,7 @@ select throws_ok(
 
 -- 24-29: mark_invoice_paid settles the remaining $126.00 with note and transitions to Paid.
 select lives_ok(
-  $$select public.mark_invoice_paid(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000002', current_date, 'Bank transfer', 'BAL-2', ' Final balance ')$$,
+  $$select public.mark_invoice_paid(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000005', current_date, 'Bank transfer', 'BAL-2', ' Final balance ')$$,
   'mark_invoice_paid records the remaining balance'
 );
 select is(
@@ -327,8 +327,8 @@ select lives_ok(
 );
 select is(
   (select (invoice_status_id, paid_on, paid_amount)::text from public.invoices where id = current_setting('test.inv3')::uuid),
-  '(20000000-0000-0000-0000-000000000002,,84.00)',
-  'deleting a payment on a Paid invoice returns it to Sent, clears paid_on, and updates paid_amount'
+  '(20000000-0000-0000-0000-000000000005,,84.00)',
+  'deleting the settling payment on a Paid invoice with another partial payment returns it to Partially Paid'
 );
 select is(
   (select sum(amount) from public.get_invoice_payments(current_setting('test.inv3')::uuid)),
@@ -336,9 +336,24 @@ select is(
   'the earlier partial payment remains intact'
 );
 
--- 33-34: completing remaining balance via record_invoice_payment also transitions to Paid.
+-- Removing the last partial payment returns Partially Paid -> Sent.
 select lives_ok(
-  $$select public.record_invoice_payment(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000002', 126.00, current_date, 'Card', 'CARD-9')$$,
+  $$select public.delete_invoice_payment(current_setting('test.p1')::uuid)$$,
+  'delete_invoice_payment removes the remaining partial payment'
+);
+select is(
+  (select (invoice_status_id, paid_amount)::text from public.invoices where id = current_setting('test.inv3')::uuid),
+  '(20000000-0000-0000-0000-000000000002,0.00)',
+  'removing all partial payments moves Partially Paid back to Sent'
+);
+select lives_ok(
+  $$select public.record_invoice_payment(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000002', 84.00, current_date - 2, 'Cash', 'DEP-1')$$,
+  're-record partial payment to move back to Partially Paid'
+);
+
+-- 33-34: completing remaining balance from Partially Paid via record_invoice_payment transitions to Paid.
+select lives_ok(
+  $$select public.record_invoice_payment(current_setting('test.inv3')::uuid, '20000000-0000-0000-0000-000000000005', 126.00, current_date, 'Card', 'CARD-9')$$,
   'record_invoice_payment completes the invoice when paying the exact remaining balance'
 );
 select is(

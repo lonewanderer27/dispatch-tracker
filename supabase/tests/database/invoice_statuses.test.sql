@@ -7,21 +7,22 @@ select plan(13);
 -- Required system statuses are installed by a migration so hosted projects do not depend on seeds.
 -- Only check the fixed ids (other tests may add statuses).
 select results_eq(
-  $$select name from public.invoice_statuses where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004') order by id$$,
-  $$values ('Draft'), ('Sent'), ('Paid'), ('Void')$$,
-  'required invoice statuses exist in lifecycle order'
+  $$select name from public.invoice_statuses where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000005') order by id$$,
+  $$values ('Draft'), ('Sent'), ('Paid'), ('Void'), ('Partially Paid')$$,
+  'required invoice statuses exist'
 );
 
 insert into public.invoice_statuses (id, name) values
   ('20000000-0000-0000-0000-000000000001', 'Draft'),
   ('20000000-0000-0000-0000-000000000002', 'Sent'),
   ('20000000-0000-0000-0000-000000000003', 'Paid'),
-  ('20000000-0000-0000-0000-000000000004', 'Void')
+  ('20000000-0000-0000-0000-000000000004', 'Void'),
+  ('20000000-0000-0000-0000-000000000005', 'Partially Paid')
 on conflict (id) do nothing;
 
 select is(
-  (select count(*) from public.invoice_statuses where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004')),
-  4::bigint,
+  (select count(*) from public.invoice_statuses where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000005')),
+  5::bigint,
   'seeding twice creates no duplicate invoice statuses'
 );
 
