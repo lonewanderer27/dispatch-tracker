@@ -30,6 +30,7 @@ import {
 } from '@/features/invoices/utils/invoiceQuery'
 import {
   INVOICE_STATUSES,
+  PARTIALLY_PAID_STATUS_ID,
   SENT_STATUS_ID,
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
@@ -324,7 +325,8 @@ export function InvoiceList() {
           sortOrder={sortOrderFor('status')}
           render={(_, record) => {
             const hasPartial =
-              record.status_id === SENT_STATUS_ID &&
+              (record.status_id === SENT_STATUS_ID ||
+                record.status_id === PARTIALLY_PAID_STATUS_ID) &&
               record.paid_amount > 0 &&
               record.paid_amount < record.total &&
               record.total > 0
