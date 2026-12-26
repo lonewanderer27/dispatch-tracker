@@ -70,7 +70,8 @@ to follow in a demo.
 
 ## Known limits
 
-- The dates are absolute (August to December 2026), so relative filters such as "current week" show
-  data only around those dates.
+- The committed seed dates are absolute (August to December 2026), so relative filters such as
+  "This week" and "Next month" only show data around those dates unless refreshed locally using
+  the `refresh-seed-dates` skill (`.agents/skills/refresh-seed-dates/SKILL.md`).
 - The anonymised copy was made once; there is no script in the repo to regenerate it.
 - Local use only. Never run the seeds against a hosted project.

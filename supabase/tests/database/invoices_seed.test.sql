@@ -44,11 +44,11 @@ select is(
 );
 
 select is(
-  (select (i.paid_on, p.payment_method, p.payment_reference)::text
+  (select (i.paid_on = p.paid_on, p.paid_on >= i.invoice_date, p.payment_method, p.payment_reference)::text
      from public.invoices i
      join public.payments p on p.invoice_id = i.id
     where i.id = 'f1000000-0000-0000-0000-000000000003'),
-  '(2026-11-10,"Bank transfer",EFT-0001)',
+  '(t,t,"Bank transfer",EFT-0001)',
   'the paid invoice has its paid_on and payment row details'
 );
 
