@@ -66,6 +66,20 @@ test.describe('Cleaning Jobs', () => {
     await expect(dataRows(page).first().getByText('Awaiting Payment')).toBeVisible()
   })
 
+  test('shows the lifecycle stepper on View Cleaning Job', async ({ page }) => {
+    await page.goto('/cleaning-jobs/show/e3000000-0000-0000-0000-000000000007')
+    for (const label of [
+      'Booked',
+      'Confirmed',
+      'In Progress',
+      'Done',
+      'Awaiting Payment',
+      'Fully Paid',
+    ]) {
+      await expect(page.locator('.ant-steps-item-title', { hasText: label })).toBeVisible()
+    }
+  })
+
   // The following tests are skipped for now to focus on core coverage.
   test.skip('shows Company, Status and Cleaning Type as pills in their seeded colours', () => {
     // Not written yet.

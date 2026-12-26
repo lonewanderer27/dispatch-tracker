@@ -5,6 +5,7 @@ import type { InvoicePayment } from '@/features/invoices/api/fetchInvoicePayment
 import { InvoicePaymentsSection } from '@/features/invoices/components/InvoicePaymentsSection'
 import {
   PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
   SENT_STATUS_ID,
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
@@ -122,6 +123,19 @@ describe('InvoicePaymentsSection', () => {
       expect(mutateAsync).toHaveBeenCalledWith({ paymentId: 'p1' })
     })
     expect(messageSuccess).toHaveBeenCalledWith('Payment removed')
+  })
+
+  it('supports Partially Paid invoices and warns when removing the last partial payment returns to Sent', async () => {
+    render(
+      <InvoicePaymentsSection
+        invoice={{ ...SENT_INVOICE, invoice_status_id: PARTIALLY_PAID_STATUS_ID }}
+        payments={PAYMENTS}
+        isLoading={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Record payment/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove $80.00 payment' }))
+    expect(confirm.mock.calls[0]?.[0]?.content).toContain('return invoice TT-20261201-01 to Sent')
   })
 
   it('hides edit controls on a Void invoice', () => {

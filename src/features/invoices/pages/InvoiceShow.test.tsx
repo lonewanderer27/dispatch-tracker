@@ -51,6 +51,15 @@ vi.mock('@/features/invoices/components/InvoicePaymentsSection', () => ({
   ),
 }))
 vi.mock('@/features/invoices/utils/printInvoiceHtml', () => ({ printInvoiceHtml }))
+const useCleaningJobUpdatesMock = vi.fn()
+const useInvoicesUpdatesMock = vi.fn()
+
+vi.mock('@/shared/status-stepper/useCleaningJobUpdates', () => ({
+  useCleaningJobUpdates: (...args: unknown[]) => useCleaningJobUpdatesMock(...args) as unknown,
+}))
+vi.mock('@/shared/status-stepper/useInvoicesUpdates', () => ({
+  useInvoicesUpdates: (...args: unknown[]) => useInvoicesUpdatesMock(...args) as unknown,
+}))
 vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
 }))
@@ -135,6 +144,8 @@ function renderAt(url: string) {
 }
 
 beforeEach(() => {
+  useCleaningJobUpdatesMock.mockReset().mockReturnValue({ data: [], isLoading: false })
+  useInvoicesUpdatesMock.mockReset().mockReturnValue({ data: [], isLoading: false })
   useInvoice.mockReturnValue({ data: SENT, isLoading: false, error: null })
   useInvoicePayments.mockReturnValue({ data: [], isLoading: false })
   useRenderedInvoice.mockReturnValue({
@@ -292,6 +303,8 @@ describe('InvoiceShow', () => {
             cleaning_job_id: 'j1',
             cleaning_jobs: {
               id: 'j1',
+              cleaning_status_id: '10000000-0000-0000-0000-000000000004',
+              created_at: '2026-11-24T09:00:00+00:00',
               schedule: '2026-12-01T09:00:00+00:00',
               description: 'Deep clean',
               rate: 150,
@@ -316,9 +329,97 @@ describe('InvoiceShow', () => {
     })
     renderAt('/invoices/show/i1')
     expect(screen.getByText('Total manpower hours')).toBeInTheDocument()
-    expect(screen.getByText('6')).toBeInTheDocument()
+    expect(screen.getByText('Total manpower hours').closest('tr')).toHaveTextContent('6')
     expect(screen.getByText('Tip')).toBeInTheDocument()
     expect(screen.getByText('$25.00')).toBeInTheDocument()
+  })
+
+  it('renders the lifecycle stepper at the top with job, Partially Paid, and Paid dates', () => {
+    useCleaningJobUpdatesMock.mockReturnValue({
+      data: [
+        {
+          id: 'u1',
+          cleaning_job_id: 'j1',
+          old_status_id: null,
+          new_status_id: '10000000-0000-0000-0000-000000000001',
+          changed_by: null,
+          created_at: '2026-11-24T09:00:00+00:00',
+        },
+        {
+          id: 'u2',
+          cleaning_job_id: 'j1',
+          old_status_id: '10000000-0000-0000-0000-000000000003',
+          new_status_id: '10000000-0000-0000-0000-000000000004',
+          changed_by: null,
+          created_at: '2026-12-01T14:00:00+00:00',
+        },
+      ],
+      isLoading: false,
+    })
+    useInvoicesUpdatesMock.mockReturnValue({
+      data: [
+        {
+          id: 'iu1',
+          invoice_id: 'i1',
+          old_status_id: '20000000-0000-0000-0000-000000000001',
+          new_status_id: SENT_STATUS_ID,
+          changed_by: null,
+          created_at: '2026-12-02T12:00:00+00:00',
+        },
+        {
+          id: 'iu2',
+          invoice_id: 'i1',
+          old_status_id: SENT_STATUS_ID,
+          new_status_id: '20000000-0000-0000-0000-000000000005',
+          changed_by: null,
+          created_at: '2026-12-04T12:00:00+00:00',
+        },
+        {
+          id: 'iu3',
+          invoice_id: 'i1',
+          old_status_id: '20000000-0000-0000-0000-000000000005',
+          new_status_id: PAID_STATUS_ID,
+          changed_by: null,
+          created_at: '2026-12-08T12:00:00+00:00',
+        },
+      ],
+      isLoading: false,
+    })
+    useInvoice.mockReturnValue({
+      data: {
+        ...SENT,
+        invoice_status_id: PAID_STATUS_ID,
+        paid_on: '2026-12-08',
+        paid_amount: 210,
+        invoice_cleaning_jobs: [
+          {
+            cleaning_job_id: 'j1',
+            cleaning_jobs: {
+              id: 'j1',
+              cleaning_status_id: '10000000-0000-0000-0000-000000000004',
+              created_at: '2026-11-24T09:00:00+00:00',
+              schedule: '2026-12-01T09:00:00+00:00',
+              description: 'Deep clean',
+              rate: 200,
+              clients: { name: 'Ellen Park' },
+            },
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+    })
+
+    renderAt('/invoices/show/i1')
+
+    expect(screen.getByText('Booked')).toBeInTheDocument()
+    expect(screen.getByText('Awaiting Payment')).toBeInTheDocument()
+    expect(screen.getByText('Partially Paid')).toBeInTheDocument()
+    expect(screen.getByText('Fully Paid')).toBeInTheDocument()
+    expect(screen.getByText('Nov 24, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Dec 2, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Dec 4, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Dec 8, 2026')).toBeInTheDocument()
   })
 
   it('says when the invoice does not exist', () => {

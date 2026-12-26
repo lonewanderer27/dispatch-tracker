@@ -130,6 +130,8 @@ test('an Admin records a partial payment and then settles an invoice in full', a
   await expect(dialog).toBeHidden()
 
   await expect(page.getByText('50% Downpayment')).toBeVisible()
+  await expect(page.locator('.ant-tag', { hasText: 'Partially Paid' })).toBeVisible()
+  await expect(page.locator('.ant-steps-item-title', { hasText: 'Partially Paid' })).toBeVisible()
   await expect(page.getByText('DEP-E2E')).toBeVisible()
   await expect(page.getByText('Deposit via e-transfer')).toBeVisible()
 
@@ -139,7 +141,8 @@ test('an Admin records a partial payment and then settles an invoice in full', a
   await page.getByRole('dialog').getByRole('button', { name: 'Mark as fully paid' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
-  await expect(page.getByText('Fully Paid')).toBeVisible()
+  await expect(page.locator('.ant-tag', { hasText: 'Fully Paid' })).toBeVisible()
+  await expect(page.locator('.ant-steps-item-title', { hasText: 'Fully Paid' })).toBeVisible()
   await expect(page.getByText('BAL-E2E')).toBeVisible()
 
   // 3. Clean up: unmark paid and void so seeded data stays clean.

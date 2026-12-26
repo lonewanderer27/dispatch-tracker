@@ -7,6 +7,7 @@ import {
   DRAFT_STATUS_ID,
   invoiceStatus,
   PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
 } from '@/shared/invoice-check/invoiceStatus'
 
 export interface ExistingInvoicesNoticeProps {
@@ -38,7 +39,9 @@ export function ExistingInvoicesNotice({
     jobLabels !== undefined ||
     invoices.some((row) => row.cleaning_job_ids.length > 1)
   const hasNonDraft = invoices.some((row) => row.status_id !== DRAFT_STATUS_ID)
-  const hasPaid = invoices.some((row) => row.status_id === PAID_STATUS_ID)
+  const hasPaid = invoices.some(
+    (row) => row.status_id === PAID_STATUS_ID || row.status_id === PARTIALLY_PAID_STATUS_ID,
+  )
   const hasOtherDraftJobs =
     !hasNonDraft && invoices.some((row) => row.total_job_count > row.cleaning_job_ids.length)
 

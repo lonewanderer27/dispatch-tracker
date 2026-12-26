@@ -44,7 +44,11 @@ export const EDIT_JOB_SELECT = [
 
 /** A cleaning job as loaded for the edit screen. */
 export type EditJobRow = CleaningJob & {
-  clients: { name: string; company_id: string; companies: { name: string } | null } | null
+  clients: {
+    name: string
+    company_id: string
+    companies: { name: string; color_motif?: string | null } | null
+  } | null
   cleaning_job_cleaning_types: { cleaning_type_id: string }[]
   cleaning_job_assignments: { cleaner_id: string; cleaners: Cleaner | null }[]
   recurring_cleaning_jobs?: EmbeddedRecurringJob | EmbeddedRecurringJob[] | null

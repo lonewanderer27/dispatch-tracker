@@ -84,6 +84,15 @@ vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
     error: null,
   }),
 }))
+const useCleaningJobUpdatesMock = vi.fn()
+const useInvoicesUpdatesMock = vi.fn()
+
+vi.mock('@/shared/status-stepper/useCleaningJobUpdates', () => ({
+  useCleaningJobUpdates: (...args: unknown[]) => useCleaningJobUpdatesMock(...args) as unknown,
+}))
+vi.mock('@/shared/status-stepper/useInvoicesUpdates', () => ({
+  useInvoicesUpdates: (...args: unknown[]) => useInvoicesUpdatesMock(...args) as unknown,
+}))
 vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
 }))
@@ -117,6 +126,8 @@ function showJob() {
       messenger_link: 'https://m.me/ada',
       whatsapp: '+61 400 000 000',
     },
+    cleaning_status_id: '10000000-0000-0000-0000-000000000001',
+    created_at: '2026-11-24T09:00:00+00:00',
     cleaning_statuses: { name: 'Booked', color_motif: 'blue' },
     cleaning_job_cleaning_types: [{ cleaning_types: { name: 'Deep', color_motif: 'purple' } }],
     cleaning_job_assignments: [
@@ -126,14 +137,6 @@ function showJob() {
       },
     ],
   }
-}
-
-/** The value cell of a Descriptions row, found from its label (the label and value are in one row). */
-function valueOf(label: string): HTMLElement {
-  const row = screen.getByText(label).closest('tr')
-  const cell = row?.querySelector('td')
-  if (!cell) throw new Error(`no value cell for ${label}`)
-  return cell
 }
 
 function PathProbe() {
@@ -161,6 +164,20 @@ beforeEach(() => {
   canMock.canEditJob = false
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
+  useCleaningJobUpdatesMock.mockReset().mockReturnValue({
+    data: [
+      {
+        id: 'u1',
+        cleaning_job_id: JOB_ID,
+        old_status_id: null,
+        new_status_id: '10000000-0000-0000-0000-000000000001',
+        changed_by: null,
+        created_at: '2026-11-24T09:00:00+00:00',
+      },
+    ],
+    isLoading: false,
+  })
+  useInvoicesUpdatesMock.mockReset().mockReturnValue({ data: [], isLoading: false })
   useOneMock.mockReturnValue({
     result: showJob(),
     query: { isLoading: false },
@@ -168,11 +185,19 @@ beforeEach(() => {
 })
 
 describe('CleaningJobShow', () => {
-  it('shows the client, the status and the rate in CAD', () => {
+  it('shows the overview summary, stepper, client, and rate in CAD', () => {
     renderShow()
     expect(screen.getByText('Xavier Ashby')).toBeInTheDocument()
-    expect(screen.getByText('Booked')).toBeInTheDocument()
+    expect(screen.getByText('The Tidy Team')).toBeInTheDocument()
+    expect(screen.getByText('Deep')).toBeInTheDocument()
     expect(screen.getByText('$75.50')).toBeInTheDocument()
+    expect(screen.getByText('3 hrs')).toBeInTheDocument()
+    expect(screen.getByLabelText('Status progress')).toBeInTheDocument()
+    expect(screen.getByText('Awaiting Payment')).toBeInTheDocument()
+    expect(screen.getByText('Fully Paid')).toBeInTheDocument()
+    expect(screen.getByText('Nov 24, 2026')).toBeInTheDocument()
+    // Booked appears both as the overview status tag and on the lifecycle stepper.
+    expect(screen.getAllByText('Booked').length).toBeGreaterThanOrEqual(2)
   })
 
   it('shows the full notes of a long note', () => {
@@ -185,9 +210,10 @@ describe('CleaningJobShow', () => {
     expect(screen.getByText('Two dogs in the garden')).toBeInTheDocument()
   })
 
-  it('shows the contact with its Messenger link and WhatsApp number', () => {
+  it('shows the contact with its phone, Messenger link and WhatsApp number', () => {
     renderShow()
-    expect(screen.getByText('Ada Lovelace (555-0100)')).toBeInTheDocument()
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(screen.getByText('555-0100')).toBeInTheDocument()
     expect(screen.getByText('https://m.me/ada')).toBeInTheDocument()
     expect(screen.getByText('+61 400 000 000')).toBeInTheDocument()
   })
@@ -208,21 +234,25 @@ describe('CleaningJobShow', () => {
     })
     renderShow()
     expect(screen.getByText('Ada')).toBeInTheDocument()
+    expect(screen.getByText('No contact details')).toBeInTheDocument()
     expect(screen.queryByText(/null|undefined/)).not.toBeInTheDocument()
-    expect(valueOf('Messenger')).toHaveTextContent('-')
-    expect(valueOf('WhatsApp')).toHaveTextContent('-')
+    expect(screen.queryByText('Messenger')).not.toBeInTheDocument()
+    expect(screen.queryByText('WhatsApp')).not.toBeInTheDocument()
   })
 
-  it('groups the property address and pets under Job details, after the Client group', () => {
+  it('groups client, job details, and notes in order', () => {
     renderShow()
     const client = screen.getByRole('heading', { name: 'Client' })
     const details = screen.getByRole('heading', { name: 'Job details' })
+    const notes = screen.getByRole('heading', { name: 'Notes' })
     const follows = (before: Node, after: Node) =>
       Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(follows(client, screen.getByText('Messenger'))).toBe(true)
-    expect(follows(screen.getByText('WhatsApp'), details)).toBe(true)
+    expect(follows(client, screen.getByText('Contact'))).toBe(true)
+    expect(follows(screen.getByText('Contact'), details)).toBe(true)
     expect(follows(details, screen.getByText('Property address'))).toBe(true)
     expect(follows(details, screen.getByText('Pets'))).toBe(true)
+    expect(follows(details, notes)).toBe(true)
+    expect(screen.queryByText('Invoices')).not.toBeInTheDocument()
   })
 
   it('shows "No comment" for a feedback with no text', () => {
@@ -276,7 +306,6 @@ describe('CleaningJobShow', () => {
 
   it('shows One-Time as a default tag when the job is not recurring and hides the duplicate card', () => {
     renderShow()
-    expect(valueOf('Recurring')).toHaveTextContent('One-Time')
     expect(screen.getByText('One-Time')).toHaveClass('ant-tag', 'ant-tag-default')
     expect(screen.queryByText('Duplicate recurring clean')).not.toBeInTheDocument()
   })
@@ -298,7 +327,6 @@ describe('CleaningJobShow', () => {
       query: { isLoading: false },
     })
     renderShow()
-    expect(valueOf('Recurring')).toHaveTextContent('Weekly')
     expect(screen.getByText('Weekly')).toHaveClass('ant-tag', 'ant-tag-cyan')
     expect(screen.getByText('No notes')).toBeInTheDocument()
     expect(screen.getByText('Duplicate recurring clean')).toBeInTheDocument()
@@ -335,5 +363,73 @@ describe('CleaningJobShow', () => {
     expect(screen.getByTestId('edit-job-recurring-modal')).toHaveAttribute('data-job-id', JOB_ID)
     await userEvent.click(screen.getByRole('button', { name: 'Close recurring modal' }))
     expect(screen.queryByTestId('edit-job-recurring-modal')).not.toBeInTheDocument()
+  })
+
+  it('shows Awaiting Payment, Partially Paid, and Fully Paid dates on the stepper', async () => {
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_status_id: '10000000-0000-0000-0000-000000000004',
+        cleaning_statuses: { name: 'Done', color_motif: 'green' },
+      },
+      query: { isLoading: false },
+    })
+    fetchInvoicesForCleaningJobs.mockResolvedValue([
+      {
+        id: 'inv-1',
+        invoice_number: 'TT-20261201-01',
+        invoice_date: '2026-12-01',
+        due_date: null,
+        bill_to_name: 'Xavier Ashby',
+        bill_to_kind: 'client',
+        issued_by_name: 'The Tidy Team',
+        total: 75.5,
+        status_id: '20000000-0000-0000-0000-000000000003',
+        status_name: 'Paid',
+        cleaning_job_ids: [JOB_ID],
+        total_job_count: 1,
+        paid_amount: 75.5,
+      },
+    ])
+    useInvoicesUpdatesMock.mockReturnValue({
+      data: [
+        {
+          id: 'iu1',
+          invoice_id: 'inv-1',
+          old_status_id: '20000000-0000-0000-0000-000000000001',
+          new_status_id: '20000000-0000-0000-0000-000000000002',
+          changed_by: null,
+          created_at: '2026-12-02T12:00:00+00:00',
+        },
+        {
+          id: 'iu2',
+          invoice_id: 'inv-1',
+          old_status_id: '20000000-0000-0000-0000-000000000002',
+          new_status_id: '20000000-0000-0000-0000-000000000005',
+          changed_by: null,
+          created_at: '2026-12-04T12:00:00+00:00',
+        },
+        {
+          id: 'iu3',
+          invoice_id: 'inv-1',
+          old_status_id: '20000000-0000-0000-0000-000000000005',
+          new_status_id: '20000000-0000-0000-0000-000000000003',
+          changed_by: null,
+          created_at: '2026-12-08T12:00:00+00:00',
+        },
+      ],
+      isLoading: false,
+    })
+
+    renderShow()
+
+    await waitFor(() => {
+      expect(screen.getByText('Partially Paid')).toBeInTheDocument()
+      expect(screen.getByText('Dec 2, 2026')).toBeInTheDocument()
+      expect(screen.getByText('Dec 4, 2026')).toBeInTheDocument()
+      expect(screen.getByText('Dec 8, 2026')).toBeInTheDocument()
+      expect(screen.getByText('Invoices')).toBeInTheDocument()
+      expect(screen.getByText('TT-20261201-01 ($75.50)')).toBeInTheDocument()
+    })
   })
 })

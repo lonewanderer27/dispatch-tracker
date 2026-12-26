@@ -10,12 +10,14 @@ const INVOICE_SELECT =
   '*, invoice_lines(position, description, service_date, customer_name, service_address, quantity, unit_price), invoice_templates(variant, company_billed_to_id), ' +
   'issuer:companies!invoices_issued_by_company_id_fkey(name), ' +
   'bill_to_company:companies!invoices_bill_to_company_id_fkey(name), clients(name), ' +
-  'invoice_cleaning_jobs(cleaning_job_id, cleaning_jobs(id, schedule, description, rate, clients(name)))'
+  'invoice_cleaning_jobs(cleaning_job_id, cleaning_jobs(id, cleaning_status_id, created_at, schedule, description, rate, clients(name)))'
 
 export interface InvoiceLinkedCleaningJob {
   cleaning_job_id: string
   cleaning_jobs: {
     id: string
+    cleaning_status_id: string
+    created_at: string
     schedule: string
     description: string
     rate: number

@@ -23,7 +23,11 @@ import { useInvoice } from '@/features/invoices/hooks/useInvoice'
 import { useInvoiceMutation } from '@/features/invoices/hooks/useInvoiceMutation'
 import { useInvoicePayments } from '@/features/invoices/hooks/useInvoicePayments'
 import { formatCad, isAfterToday, toIsoDate } from '@/features/invoices/utils/invoiceFormat'
-import { SENT_STATUS_ID, type InvoiceRef } from '@/features/invoices/utils/invoiceStatus'
+import {
+  PARTIALLY_PAID_STATUS_ID,
+  SENT_STATUS_ID,
+  type InvoiceRef,
+} from '@/features/invoices/utils/invoiceStatus'
 import { errorMessage, isConflict } from '@/features/invoices/utils/rpcError'
 
 const PAYMENT_METHODS = ['Bank transfer', 'Cheque', 'Cash', 'Card', 'Other'].map((method) => ({
@@ -80,8 +84,9 @@ export function MarkPaidModal({ invoice, onClose }: Props) {
   const remainingBalance = Math.max(0, roundCents(invoiceTotal - paidSoFar))
   const paidPercent =
     invoiceTotal > 0 ? Math.min(100, Math.round((paidSoFar / invoiceTotal) * 100)) : 0
-  const isAlreadySettled =
-    invoice.status_id !== SENT_STATUS_ID || (invoiceTotal > 0 && remainingBalance <= 0)
+  const isPayable =
+    invoice.status_id === SENT_STATUS_ID || invoice.status_id === PARTIALLY_PAID_STATUS_ID
+  const isAlreadySettled = !isPayable || (invoiceTotal > 0 && remainingBalance <= 0)
   const canPartial = !isAlreadySettled && remainingBalance > 0
 
   const enteredAmount = Form.useWatch('amount', form)
@@ -148,7 +153,7 @@ export function MarkPaidModal({ invoice, onClose }: Props) {
     }
     const nextPercent =
       invoiceTotal > 0 ? Math.max(1, Math.min(99, Math.round((nextPaid / invoiceTotal) * 100))) : 0
-    return `${String(nextPercent)}% paid of total · ${formatCad(nextRemaining)} remaining (invoice stays Sent)`
+    return `${String(nextPercent)}% paid of total · ${formatCad(nextRemaining)} remaining (invoice status: Partially Paid)`
   }
 
   const impact = partialImpactMessage()

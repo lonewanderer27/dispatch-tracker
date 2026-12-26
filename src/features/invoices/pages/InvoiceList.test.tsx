@@ -8,6 +8,7 @@ import { InvoiceList } from '@/features/invoices/pages/InvoiceList'
 import { DEFAULT_INVOICE_QUERY } from '@/features/invoices/utils/invoiceQuery'
 import {
   PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
   SENT_STATUS_ID,
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
@@ -235,16 +236,17 @@ describe('InvoiceList', () => {
     expect(location()).toBe('')
   })
 
-  it('shows partial payment progress on a Sent invoice when paid_amount > 0', () => {
+  it('shows partial payment progress on a Partially Paid invoice when paid_amount > 0', () => {
     useInvoices.mockReturnValue({
       data: {
-        rows: [row({ id: 'i2', status_id: SENT_STATUS_ID, total: 200, paid_amount: 80 })],
+        rows: [row({ id: 'i2', status_id: PARTIALLY_PAID_STATUS_ID, total: 200, paid_amount: 80 })],
         total: 1,
       },
       isFetching: false,
       error: null,
     })
     renderAt('/invoices')
+    expect(screen.getByText('Partially Paid')).toBeInTheDocument()
     expect(screen.getByText('40% paid ($80.00)')).toBeInTheDocument()
   })
 

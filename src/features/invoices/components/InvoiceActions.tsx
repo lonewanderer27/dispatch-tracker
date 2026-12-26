@@ -16,6 +16,7 @@ import { useInvoiceMutation } from '@/features/invoices/hooks/useInvoiceMutation
 import {
   DRAFT_STATUS_ID,
   PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
   SENT_STATUS_ID,
   type InvoiceRef,
 } from '@/features/invoices/utils/invoiceStatus'
@@ -94,7 +95,7 @@ export function InvoiceActions({ invoice, withLabels = false, hideView = false }
       }),
     )
   }
-  if (canChange && status === SENT_STATUS_ID) {
+  if (canChange && (status === SENT_STATUS_ID || status === PARTIALLY_PAID_STATUS_ID)) {
     buttons.push(
       action('Mark paid', <DollarOutlined />, () => {
         setMarkingPaid(true)

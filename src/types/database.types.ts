@@ -217,21 +217,39 @@ isOneToOne: false
                   ]
                 },"cleaning_job_updates": {
                   Row: {
-                    "cleaning_job_id": string,"created_at": string,"description": string,"id": string
+                    "changed_by": string | null,"cleaning_job_id": string,"created_at": string,"id": string,"new_status_id": string,"old_status_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cleaning_job_id": string,"created_at"?: string,"description": string,"id"?: string
+                    "changed_by"?: string | null,"cleaning_job_id": string,"created_at"?: string,"id"?: string,"new_status_id": string,"old_status_id"?: string | null
                   }
                   Update: {
-                    "cleaning_job_id"?: string,"created_at"?: string,"description"?: string,"id"?: string
+                    "changed_by"?: string | null,"cleaning_job_id"?: string,"created_at"?: string,"id"?: string,"new_status_id"?: string,"old_status_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "cleaning_job_updates_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "cleaning_job_updates_cleaning_job_id_fkey"
       columns: ["cleaning_job_id"]
 isOneToOne: false
       referencedRelation: "cleaning_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cleaning_job_updates_new_status_id_fkey"
+      columns: ["new_status_id"]
+isOneToOne: false
+      referencedRelation: "cleaning_statuses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cleaning_job_updates_old_status_id_fkey"
+      columns: ["old_status_id"]
+isOneToOne: false
+      referencedRelation: "cleaning_statuses"
       referencedColumns: ["id"]
     }
                   ]
@@ -554,6 +572,44 @@ isOneToOne: false
       columns: ["issued_by_company_id"]
 isOneToOne: false
       referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoices_updates": {
+                  Row: {
+                    "changed_by": string | null,"created_at": string,"id": string,"invoice_id": string,"new_status_id": string,"old_status_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_by"?: string | null,"created_at"?: string,"id"?: string,"invoice_id": string,"new_status_id": string,"old_status_id"?: string | null
+                  }
+                  Update: {
+                    "changed_by"?: string | null,"created_at"?: string,"id"?: string,"invoice_id"?: string,"new_status_id"?: string,"old_status_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_updates_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_updates_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_updates_new_status_id_fkey"
+      columns: ["new_status_id"]
+isOneToOne: false
+      referencedRelation: "invoice_statuses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_updates_old_status_id_fkey"
+      columns: ["old_status_id"]
+isOneToOne: false
+      referencedRelation: "invoice_statuses"
       referencedColumns: ["id"]
     }
                   ]

@@ -9,6 +9,7 @@ import { useInvoiceMutation } from '@/features/invoices/hooks/useInvoiceMutation
 import { formatCad, formatInvoiceDate } from '@/features/invoices/utils/invoiceFormat'
 import {
   PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
   SENT_STATUS_ID,
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
@@ -64,12 +65,18 @@ export function InvoicePaymentsSection({ invoice, payments, isLoading }: Props) 
   )
 
   const confirmRemove = (payment: InvoicePayment) => {
-    const returningToSent = invoice.invoice_status_id === PAID_STATUS_ID
+    const remainingPayments = payments.length - 1
+    const content =
+      invoice.invoice_status_id === PAID_STATUS_ID
+        ? remainingPayments > 0
+          ? `Removing this payment from ${formatInvoiceDate(payment.paid_on)} will return invoice ${invoice.invoice_number} to Partially Paid.`
+          : `Removing this payment from ${formatInvoiceDate(payment.paid_on)} will return invoice ${invoice.invoice_number} to Sent.`
+        : invoice.invoice_status_id === PARTIALLY_PAID_STATUS_ID && remainingPayments === 0
+          ? `Removing the last payment from ${formatInvoiceDate(payment.paid_on)} will return invoice ${invoice.invoice_number} to Sent.`
+          : `This removes the payment recorded on ${formatInvoiceDate(payment.paid_on)}.`
     modal.confirm({
       title: `Remove ${formatCad(payment.amount)} payment?`,
-      content: returningToSent
-        ? `Removing this payment from ${formatInvoiceDate(payment.paid_on)} will return invoice ${invoice.invoice_number} to Sent.`
-        : `This removes the payment recorded on ${formatInvoiceDate(payment.paid_on)}.`,
+      content,
       okText: 'Remove payment',
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -95,7 +102,10 @@ export function InvoicePaymentsSection({ invoice, payments, isLoading }: Props) 
           </Flex>
         }
         extra={
-          canChange && invoice.invoice_status_id === SENT_STATUS_ID && remaining > 0 ? (
+          canChange &&
+          (invoice.invoice_status_id === SENT_STATUS_ID ||
+            invoice.invoice_status_id === PARTIALLY_PAID_STATUS_ID) &&
+          remaining > 0 ? (
             <Button
               type="primary"
               size="small"

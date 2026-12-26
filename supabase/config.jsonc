@@ -105,7 +105,9 @@
         "./seeds/24_invoice_template_styles.sql",
         "./seeds/23_invoices.sql",
         "./seeds/25_cleaners_hours.sql",
-        "./seeds/26_recurring_cleaning_jobs.sql"
+        "./seeds/26_recurring_cleaning_jobs.sql",
+        "./seeds/27_cleaning_job_updates.sql",
+        "./seeds/28_invoices_updates.sql"
       ]
     },
 
