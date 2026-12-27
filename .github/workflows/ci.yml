@@ -33,7 +33,7 @@ jobs:
       - uses: dorny/paths-filter@v3
         id: docs-filter
         with:
-          predicate-quantifier: any
+          predicate-quantifier: some
           filters: |
             docs:
               - 'docs-site/**'
