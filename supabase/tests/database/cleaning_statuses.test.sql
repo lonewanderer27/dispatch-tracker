@@ -4,25 +4,26 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(13);
 
--- Seed (runs after db:reset): exactly the four statuses in order, and no duplicates on re-run.
+-- Seed (runs after db:reset): exactly the five statuses in order, and no duplicates on re-run.
 -- Only check the seeded statuses by their fixed UUIDs (e2e tests may add other statuses).
 select results_eq(
-  $$select name from public.cleaning_statuses where id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004') order by sort_order$$,
-  $$values ('Booked'), ('Confirmed'), ('In Progress'), ('Done')$$,
-  'seed creates the four statuses in life-cycle order'
+  $$select name from public.cleaning_statuses where id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000005') order by sort_order$$,
+  $$values ('Booked'), ('Confirmed'), ('In Progress'), ('Done'), ('Cancelled')$$,
+  'seed creates the five statuses in life-cycle order'
 );
 
 insert into public.cleaning_statuses (id, name) values
   ('10000000-0000-0000-0000-000000000001', 'Booked'),
   ('10000000-0000-0000-0000-000000000002', 'Confirmed'),
   ('10000000-0000-0000-0000-000000000003', 'In Progress'),
-  ('10000000-0000-0000-0000-000000000004', 'Done')
+  ('10000000-0000-0000-0000-000000000004', 'Done'),
+  ('10000000-0000-0000-0000-000000000005', 'Cancelled')
 on conflict do nothing;
 
--- Only count the four seeded UUIDs (e2e may add other statuses).
+-- Only count the five seeded UUIDs (e2e may add other statuses).
 select is(
-  (select count(*) from public.cleaning_statuses where id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004')),
-  4::bigint,
+  (select count(*) from public.cleaning_statuses where id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000005')),
+  5::bigint,
   'seeding twice creates no duplicate statuses'
 );
 

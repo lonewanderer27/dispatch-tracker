@@ -7,7 +7,9 @@ create extension if not exists pgtap with schema extensions;
 alter table public.invoice_cleaning_jobs disable trigger invoice_cleaning_jobs_block_non_draft;
 delete from public.invoice_cleaning_jobs where cleaning_job_id::text like 'e3000000%';
 alter table public.invoice_cleaning_jobs enable trigger invoice_cleaning_jobs_block_non_draft;
+alter table public.cleaning_jobs disable trigger cleaning_jobs_enforce_cancelled_rules;
 delete from public.cleaning_jobs where id::text like 'e3000000%';
+alter table public.cleaning_jobs enable trigger cleaning_jobs_enforce_cancelled_rules;
 delete from public.properties where id::text like 'e2000000%';
 select plan(5);
 
@@ -28,15 +30,15 @@ update public.profiles set role_id = '30000000-0000-0000-0000-000000000002' wher
 --   In Progress 10000000-0000-0000-0000-000000000003   sort_order 3
 --   Done        10000000-0000-0000-0000-000000000004   sort_order 4
 -- plus one status added "by an admin", which keeps the default sort_order 1000:
---   Cancelled   c7000000-0000-0000-0000-000000000001
+--   Archived    c7000000-0000-0000-0000-000000000001
 -- Jobs, newest first:
 --   J1 now()         Booked
 --   J2 1 day ago     Booked
 --   J3 2 days ago    Confirmed
 --   J4 3 days ago    In Progress
 --   J5 4 days ago    Done
---   J6 5 days ago    Cancelled
-insert into public.cleaning_statuses (id, name) values ('c7000000-0000-0000-0000-000000000001', 'Cancelled');
+--   J6 5 days ago    Archived
+insert into public.cleaning_statuses (id, name) values ('c7000000-0000-0000-0000-000000000001', 'Archived');
 insert into public.companies (id, name) values ('c0000000-0000-0000-0000-000000000001', 'Test Co');
 insert into public.clients (id, company_id, name) values ('c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'Test Client');
 insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-000000000001', 'Test Property Type');

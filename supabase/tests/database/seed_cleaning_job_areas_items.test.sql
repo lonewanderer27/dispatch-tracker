@@ -6,8 +6,8 @@ select plan(8);
 
 select is(
   (select count(*) from public.cleaning_job_areas where cleaning_job_id::text like 'e3000000%'),
-  195::bigint,
-  'the seed has 195 job areas (193 from the cleaning types and 2 basements)'
+  207::bigint,
+  'the seed has 207 job areas (205 from the cleaning types and 2 basements)'
 );
 
 select is(

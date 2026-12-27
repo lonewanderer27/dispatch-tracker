@@ -1,12 +1,12 @@
 -- pgTAP: the cleaning jobs seed (supabase/seeds/12_properties.sql to 16_cleaning_feedbacks.sql) loaded and is consistent.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(13);
 
 select is(
   (select count(*) from public.cleaning_jobs where id::text like 'e3000000%'),
-  44::bigint,
-  'the seed has 44 cleaning jobs'
+  47::bigint,
+  'the seed has 47 cleaning jobs'
 );
 
 select is(
@@ -45,7 +45,7 @@ select is(
 
 select is(
   (select max(total_count) from public.get_cleaning_jobs(p_page_size => 100, p_time_zone => 'America/Edmonton')),
-  44::bigint,
+  47::bigint,
   'get_cleaning_jobs counts every seeded job'
 );
 
@@ -67,6 +67,25 @@ select is(
   (select count(*) from public.cleaning_jobs where id::text like 'e3000000%' and pets is not null),
   12::bigint,
   '12 demo jobs have pets'
+);
+
+select is(
+  (select count(*) from public.cleaning_jobs j join public.cleaning_statuses s on s.id = j.cleaning_status_id
+     where j.id::text like 'e3000000%' and s.name = 'Cancelled'),
+  2::bigint,
+  'seed creates 2 Cancelled cleaning jobs'
+);
+
+select is(
+  (select rescheduled_to_job_id from public.cleaning_jobs where id = 'e3000000-0000-0000-0000-000000000902'),
+  'e3000000-0000-0000-0000-000000000903'::uuid,
+  'seeded rescheduled Cancelled job links to its Booked replacement'
+);
+
+select is(
+  (select cancellation_reason from public.cleaning_jobs where id = 'e3000000-0000-0000-0000-000000000901'),
+  'Client out of town',
+  'seeded Cancelled job includes cancellation_reason'
 );
 
 select * from finish();

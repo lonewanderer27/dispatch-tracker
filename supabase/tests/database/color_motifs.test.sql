@@ -94,7 +94,7 @@ select results_eq(
 );
 select results_eq(
   $$select name, color_motif from public.cleaning_statuses where id::text like '10000000-%' order by id$$,
-  $$values ('Booked', 'blue'), ('Confirmed', 'cyan'), ('In Progress', 'orange'), ('Done', 'green')$$,
+  $$values ('Booked', 'blue'), ('Confirmed', 'cyan'), ('In Progress', 'orange'), ('Done', 'green'), ('Cancelled', 'red')$$,
   'the seeded statuses are coloured by life-cycle stage'
 );
 

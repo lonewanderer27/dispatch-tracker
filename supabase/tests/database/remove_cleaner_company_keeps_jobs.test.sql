@@ -11,7 +11,9 @@ create extension if not exists pgtap with schema extensions;
 alter table public.invoice_cleaning_jobs disable trigger invoice_cleaning_jobs_block_non_draft;
 delete from public.invoice_cleaning_jobs where cleaning_job_id::text like 'e3000000%';
 alter table public.invoice_cleaning_jobs enable trigger invoice_cleaning_jobs_block_non_draft;
+alter table public.cleaning_jobs disable trigger cleaning_jobs_enforce_cancelled_rules;
 delete from public.cleaning_jobs where id::text like 'e3000000%';
+alter table public.cleaning_jobs enable trigger cleaning_jobs_enforce_cancelled_rules;
 delete from public.properties where id::text like 'e2000000%';
 select plan(6);
 
