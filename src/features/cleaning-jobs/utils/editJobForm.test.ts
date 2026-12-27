@@ -18,6 +18,8 @@ const job = {
   pets: 'Two cats',
   description: 'Back door',
   created_at: '2026-01-01T00:00:00+00:00',
+  cancellation_reason: null,
+  rescheduled_to_job_id: null,
   clients: { name: 'Client One', company_id: 'c1', companies: { name: 'Test Co' } },
   cleaning_job_cleaning_types: [{ cleaning_type_id: 't1' }, { cleaning_type_id: 't2' }],
   cleaning_job_assignments: [

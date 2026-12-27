@@ -20,6 +20,7 @@ export type UpdateCleaningJobPayload = {
   recurring_type_id?: string | null
   effective_from?: string | null
   effective_to?: string | null
+  cancellation_reason?: string | null
 }
 
 function need<T>(value: T | undefined, label: string): T {

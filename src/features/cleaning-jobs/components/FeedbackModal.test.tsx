@@ -160,4 +160,11 @@ describe('FeedbackModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /close/i }))
     expect(onClose).toHaveBeenCalled()
   })
+
+  it('hides New feedback and Update buttons when readOnly is true', () => {
+    render(<FeedbackModal job={job} timeZone="UTC" readOnly onClose={vi.fn()} />)
+    expect(screen.getByText('Missed the oven')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New feedback' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Update' })).toBeNull()
+  })
 })

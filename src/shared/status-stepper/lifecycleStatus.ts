@@ -10,6 +10,7 @@ export const BOOKED_CLEANING_STATUS_ID = '10000000-0000-0000-0000-000000000001'
 export const CONFIRMED_CLEANING_STATUS_ID = '10000000-0000-0000-0000-000000000002'
 export const IN_PROGRESS_CLEANING_STATUS_ID = '10000000-0000-0000-0000-000000000003'
 export const DONE_CLEANING_STATUS_ID = '10000000-0000-0000-0000-000000000004'
+export const CANCELLED_CLEANING_STATUS_ID = '10000000-0000-0000-0000-000000000005'
 
 const CLEANING_STEP_IDS = [
   BOOKED_CLEANING_STATUS_ID,
@@ -30,6 +31,7 @@ export type LifecycleStepKey =
   | 'confirmed'
   | 'in_progress'
   | 'done'
+  | 'cancelled'
   | 'awaiting_payment'
   | 'partially_paid'
   | 'fully_paid'
@@ -197,6 +199,10 @@ export interface BuildLifecycleStepsInput {
  * optional `Partially Paid`, and `Fully Paid`) and transition dates for View Cleaning Job and
  * View Invoice.
  */
+function isCancelledJob(job: LifecycleJobSummary): boolean {
+  return job.cleaning_status_id === CANCELLED_CLEANING_STATUS_ID || job.status_name === 'Cancelled'
+}
+
 export function buildJobLifecycleSteps({
   jobs,
   jobUpdates,
@@ -204,11 +210,52 @@ export function buildJobLifecycleSteps({
   invoiceUpdates = [],
   timeZone,
 }: BuildLifecycleStepsInput): { current: number; steps: LifecycleStepView[] } {
+  const byJob = latestCleaningTimestampsByJob(jobUpdates)
+  const cancelledJob = jobs.find(isCancelledJob)
+
+  if (cancelledJob) {
+    const cancelUpdates = jobUpdates
+      .filter(
+        (row) =>
+          row.cleaning_job_id === cancelledJob.id &&
+          row.new_status_id === CANCELLED_CLEANING_STATUS_ID,
+      )
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    const latestCancel = cancelUpdates[0]
+    const priorFromUpdate = latestCancel?.old_status_id
+      ? CLEANING_STEP_IDS.indexOf(latestCancel.old_status_id as (typeof CLEANING_STEP_IDS)[number])
+      : -1
+    const recordedSteps = [...(byJob.get(cancelledJob.id)?.keys() ?? [])]
+    const priorStepIndex =
+      priorFromUpdate >= 0
+        ? priorFromUpdate
+        : recordedSteps.length > 0
+          ? Math.max(...recordedSteps)
+          : 0
+
+    const steps: LifecycleStepView[] = BASE_CLEANING_STEPS.slice(0, priorStepIndex + 1).map(
+      (step, index) => {
+        const ts = byJob.get(cancelledJob.id)?.get(index)
+        return {
+          ...step,
+          status: 'finish' as const,
+          dateText: ts ? formatTimestampDate(ts, timeZone) : undefined,
+        }
+      },
+    )
+    steps.push({
+      key: 'cancelled',
+      title: 'Cancelled',
+      status: 'error',
+      dateText: latestCancel ? formatTimestampDate(latestCancel.created_at, timeZone) : undefined,
+    })
+    return { current: steps.length - 1, steps }
+  }
+
   const jobIndices = jobs
     .map(resolveCleaningStepIndex)
     .filter((index): index is number => index !== null)
   const minJobStep = jobIndices.length > 0 ? Math.min(...jobIndices) : null
-  const byJob = latestCleaningTimestampsByJob(jobUpdates)
   const invByStatus = latestInvoiceStatusTimestamps(invoiceUpdates)
 
   const isPaid =

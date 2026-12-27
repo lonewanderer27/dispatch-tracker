@@ -41,6 +41,8 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     payment_invoice_number: null,
     payment_invoice_total: null,
     payment_paid_amount: null,
+    cancellation_reason: null,
+    rescheduled_to_job_id: null,
     total_count: 1,
     ...overrides,
   }

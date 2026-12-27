@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 -- Alice has User role; Eve has no role.
@@ -207,6 +207,28 @@ select results_eq(
   'empty p_cleaning_status_ids includes all statuses'
 );
 
+reset role;
+
+-- 13: Cancelled jobs do not count toward cleaner utilization or appear in hours_by_status.
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate) values
+  ('c3000000-0000-0000-0000-000000000098', '2099-01-08 15:00:00+00', 'c1000000-0000-0000-0000-000000000097', 'c6000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', 10, 1, 100);
+insert into public.cleaning_job_assignments (cleaner_id, cleaning_job_id) values
+  ('c2000000-0000-0000-0000-000000000091', 'c3000000-0000-0000-0000-000000000098');
+update public.cleaning_jobs
+   set cleaning_status_id = '10000000-0000-0000-0000-000000000005'
+ where id = 'c3000000-0000-0000-0000-000000000098';
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+select results_eq(
+  $$select cleaner_id, hours_by_status, utilization
+      from public.get_cleaners_hours('2099-01-05', '2099-01-11', 'UTC')
+     where cleaner_id = 'c2000000-0000-0000-0000-000000000091'$$,
+  $$values
+    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 6, "Confirmed": 4, "In Progress": 0, "Done": 0}'::jsonb, 25.00::numeric)$$,
+  'cancelled jobs are excluded from cleaner hours and utilization'
+);
 reset role;
 
 select * from finish();
