@@ -33,6 +33,8 @@ dist-ssr
 coverage
 playwright-report
 test-results
+docs-site/dist
+docs-site/.astro
 
 # edge function local env (may hold stub URLs or secrets)
 supabase/functions/.env

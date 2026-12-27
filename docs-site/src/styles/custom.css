@@ -1,0 +1,53 @@
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/Anton-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  src: url('/fonts/Figtree-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sl-font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-color-accent-low: #4b0a1b;
+  --sl-color-accent: #b61f47;
+  --sl-color-accent-high: #f9c8d4;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fde8ee;
+  --sl-color-accent: #b61f47;
+  --sl-color-accent-high: #79112d;
+  --sl-color-bg: #f7f7f7;
+  --sl-color-text: #3e2318;
+}
+
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #4b0a1b;
+  --sl-color-accent: #f58aa3;
+  --sl-color-accent-high: #fde8ee;
+}
+
+.sl-markdown-content h1,
+.site-title {
+  font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.sl-markdown-content img {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  height: auto;
+  margin: 0.5rem 0 1rem;
+  max-width: 100%;
+}
