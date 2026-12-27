@@ -8,6 +8,7 @@ import {
 } from '@/shared/invoice-check/invoiceStatus'
 import {
   BOOKED_CLEANING_STATUS_ID,
+  CANCELLED_CLEANING_STATUS_ID,
   CONFIRMED_CLEANING_STATUS_ID,
   DONE_CLEANING_STATUS_ID,
   IN_PROGRESS_CLEANING_STATUS_ID,
@@ -225,6 +226,61 @@ describe('buildJobLifecycleSteps', () => {
       status: 'error',
       dateText: 'Nov 17, 2026 (Voided)',
     })
+  })
+
+  it('shows completed cleaning steps up to cancellation and Cancelled error step', () => {
+    const fromBooked = buildJobLifecycleSteps({
+      jobs: [{ id: 'j1', cleaning_status_id: CANCELLED_CLEANING_STATUS_ID }],
+      jobUpdates: [
+        jobUpdate('j1', BOOKED_CLEANING_STATUS_ID, '2026-12-01T16:00:00Z'),
+        {
+          id: 'j1-cancel',
+          cleaning_job_id: 'j1',
+          old_status_id: BOOKED_CLEANING_STATUS_ID,
+          new_status_id: CANCELLED_CLEANING_STATUS_ID,
+          changed_by: 'u1',
+          created_at: '2026-12-02T16:00:00Z',
+        },
+      ],
+      timeZone: 'UTC',
+    })
+    expect(fromBooked.current).toBe(1)
+    expect(fromBooked.steps).toEqual([
+      { key: 'booked', title: 'Booked', status: 'finish', dateText: 'Dec 1, 2026' },
+      { key: 'cancelled', title: 'Cancelled', status: 'error', dateText: 'Dec 2, 2026' },
+    ])
+
+    const fromInProgress = buildJobLifecycleSteps({
+      jobs: [{ id: 'j2', cleaning_status_id: CANCELLED_CLEANING_STATUS_ID }],
+      jobUpdates: [
+        jobUpdate('j2', BOOKED_CLEANING_STATUS_ID, '2026-12-01T16:00:00Z'),
+        jobUpdate('j2', CONFIRMED_CLEANING_STATUS_ID, '2026-12-02T16:00:00Z'),
+        jobUpdate('j2', IN_PROGRESS_CLEANING_STATUS_ID, '2026-12-03T16:00:00Z'),
+        {
+          id: 'j2-cancel',
+          cleaning_job_id: 'j2',
+          old_status_id: IN_PROGRESS_CLEANING_STATUS_ID,
+          new_status_id: CANCELLED_CLEANING_STATUS_ID,
+          changed_by: 'u1',
+          created_at: '2026-12-04T16:00:00Z',
+        },
+      ],
+      timeZone: 'UTC',
+    })
+    expect(fromInProgress.current).toBe(3)
+    expect(fromInProgress.steps).toEqual([
+      { key: 'booked', title: 'Booked', status: 'finish', dateText: 'Dec 1, 2026' },
+      { key: 'confirmed', title: 'Confirmed', status: 'finish', dateText: 'Dec 2, 2026' },
+      { key: 'in_progress', title: 'In Progress', status: 'finish', dateText: 'Dec 3, 2026' },
+      { key: 'cancelled', title: 'Cancelled', status: 'error', dateText: 'Dec 4, 2026' },
+    ])
+
+    const activeJob = buildJobLifecycleSteps({
+      jobs: [{ id: 'j3', cleaning_status_id: BOOKED_CLEANING_STATUS_ID }],
+      jobUpdates: [jobUpdate('j3', BOOKED_CLEANING_STATUS_ID, '2026-12-01T16:00:00Z')],
+      timeZone: 'UTC',
+    })
+    expect(activeJob.steps.some((step) => step.key === 'cancelled')).toBe(false)
   })
 })
 

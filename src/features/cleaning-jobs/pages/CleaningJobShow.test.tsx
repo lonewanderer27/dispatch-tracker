@@ -432,4 +432,77 @@ describe('CleaningJobShow', () => {
       expect(screen.getByText('TT-20261201-01 ($75.50)')).toBeInTheDocument()
     })
   })
+
+  it('locks a Cancelled job, hides Edit and recurring actions, and offers Reschedule or View rescheduled job', () => {
+    canMock.canCreateJob = true
+    canMock.canEditJob = true
+    useCleaningJobUpdatesMock.mockReturnValue({
+      data: [
+        {
+          id: 'u1',
+          cleaning_job_id: JOB_ID,
+          old_status_id: null,
+          new_status_id: '10000000-0000-0000-0000-000000000001',
+          changed_by: null,
+          created_at: '2026-11-24T09:00:00+00:00',
+        },
+        {
+          id: 'u2',
+          cleaning_job_id: JOB_ID,
+          old_status_id: '10000000-0000-0000-0000-000000000001',
+          new_status_id: '10000000-0000-0000-0000-000000000005',
+          changed_by: null,
+          created_at: '2026-11-25T09:00:00+00:00',
+        },
+      ],
+      isLoading: false,
+    })
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_status_id: '10000000-0000-0000-0000-000000000005',
+        cleaning_statuses: { name: 'Cancelled', color_motif: 'red' },
+        cancellation_reason: 'Client travelling',
+        rescheduled_to_job_id: null,
+        recurring_cleaning_jobs: {
+          id: 'r1',
+          recurring_type_id: 'rt-w',
+          effective_period: '[2026-12-01,2027-01-31]',
+          next_cleaning_job_id: null,
+          recurring_types: { id: 'rt-w', code: 'weekly', name: 'Weekly', color_motif: 'cyan' },
+        },
+      },
+      query: { isLoading: false },
+    })
+
+    const { unmount } = renderShow()
+    expect(
+      screen.getByText('This cleaning job was cancelled and cannot be edited.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Reason: Client travelling')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Duplicate recurring clean')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add feedback/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Reschedule/ })).toBeInTheDocument()
+    expect(screen.getByText('Nov 25, 2026')).toBeInTheDocument()
+    unmount()
+
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_status_id: '10000000-0000-0000-0000-000000000005',
+        cleaning_statuses: { name: 'Cancelled', color_motif: 'red' },
+        rescheduled_to_job_id: 'e3000000-0000-0000-0000-000000000099',
+      },
+      query: { isLoading: false },
+    })
+    renderShow()
+    const links = screen.getAllByRole('link', { name: /View rescheduled job/ })
+    expect(links.length).toBeGreaterThanOrEqual(1)
+    expect(links[0]).toHaveAttribute(
+      'href',
+      '/cleaning-jobs/show/e3000000-0000-0000-0000-000000000099',
+    )
+    expect(screen.queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+  })
 })

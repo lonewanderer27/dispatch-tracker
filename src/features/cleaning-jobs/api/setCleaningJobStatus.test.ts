@@ -23,4 +23,18 @@ describe('setCleaningJobStatus', () => {
       setCleaningJobStatus(client as unknown as AppSupabaseClient, input),
     ).rejects.toThrow('changed by someone else')
   })
+
+  it('passes p_cancellation_reason when provided', async () => {
+    const client = { rpc: vi.fn().mockResolvedValue({ data: null, error: null }) }
+    await setCleaningJobStatus(client as unknown as AppSupabaseClient, {
+      ...input,
+      cancellationReason: 'Client out of town',
+    })
+    expect(client.rpc).toHaveBeenCalledWith('set_cleaning_job_status', {
+      p_job_id: 'j1',
+      p_expected_status_id: 's1',
+      p_new_status_id: 's2',
+      p_cancellation_reason: 'Client out of town',
+    })
+  })
 })

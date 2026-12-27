@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJo
 import { CleaningJobEdit } from '@/features/cleaning-jobs/pages/CleaningJobEdit'
 import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
+import { CANCELLED_CLEANING_STATUS_ID } from '@/shared/status-stepper/lifecycleStatus'
 
 const useOne = vi.fn()
 const useList = vi.fn()
@@ -367,5 +368,96 @@ describe('CleaningJobEdit', () => {
     expect(vi.mocked(updateCleaningJob).mock.calls[0]?.[2]).toMatchObject({
       recurring_type_id: 'rt-weekly',
     })
+  })
+
+  it('disables editing on a Cancelled job and offers View job / Reschedule', async () => {
+    useOne.mockReturnValue({
+      result: {
+        ...job,
+        cleaning_status_id: CANCELLED_CLEANING_STATUS_ID,
+        cancellation_reason: 'Client moving',
+        rescheduled_to_job_id: null,
+      },
+      query: { isLoading: false },
+    })
+    render(<CleaningJobEdit />)
+
+    expect(await screen.findByText('This cleaning job was cancelled')).toBeInTheDocument()
+    expect(
+      screen.getByText('Cancelled cleaning jobs cannot be edited. Reason: Client moving'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByLabelText('Pets')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'View job' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Reschedule/ })).toBeInTheDocument()
+  })
+
+  it('opens CancelJobModal before saving when changing status to Cancelled', async () => {
+    useSelect.mockImplementation((args: { resource: string }) => ({
+      selectProps: {
+        options:
+          args.resource === 'cleaning_statuses'
+            ? [
+                { label: 'Booked', value: '10000000-0000-0000-0000-000000000001' },
+                { label: 'Cancelled', value: CANCELLED_CLEANING_STATUS_ID },
+              ]
+            : (OPTIONS[args.resource] ?? []),
+        showSearch: true,
+      },
+    }))
+    useOne.mockReturnValue({
+      result: { ...job, cleaning_status_id: '10000000-0000-0000-0000-000000000001' },
+      query: { isLoading: false },
+    })
+    render(<CleaningJobEdit />)
+
+    await waitForSaveEnabled()
+    await user.click(screen.getByLabelText('Status'))
+    await user.click(await screen.findByTitle('Cancelled'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(updateCleaningJob).not.toHaveBeenCalled()
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText("Cancel Client One's cleaning job?")).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Cancellation reason'), 'Schedule conflict')
+    await user.click(screen.getByRole('button', { name: 'Cancel job' }))
+
+    await waitFor(() => {
+      expect(vi.mocked(updateCleaningJob)).toHaveBeenCalledWith(
+        expect.anything(),
+        job.id,
+        expect.objectContaining({
+          cleaning_status_id: CANCELLED_CLEANING_STATUS_ID,
+          cancellation_reason: 'Schedule conflict',
+        }),
+      )
+    })
+  })
+
+  it('disables the Cancelled status option when the job is Done', async () => {
+    useSelect.mockImplementation((args: { resource: string }) => ({
+      selectProps: {
+        options:
+          args.resource === 'cleaning_statuses'
+            ? [
+                { label: 'Done', value: DONE_CLEANING_STATUS_ID },
+                { label: 'Cancelled', value: CANCELLED_CLEANING_STATUS_ID },
+              ]
+            : (OPTIONS[args.resource] ?? []),
+        showSearch: true,
+      },
+    }))
+    useOne.mockReturnValue({
+      result: { ...job, cleaning_status_id: DONE_CLEANING_STATUS_ID },
+      query: { isLoading: false },
+    })
+    render(<CleaningJobEdit />)
+
+    await waitForSaveEnabled()
+    await user.click(screen.getByLabelText('Status'))
+    const cancelledOption = await screen.findByTitle('Cancelled')
+    expect(cancelledOption).toHaveClass('ant-select-item-option-disabled')
   })
 })

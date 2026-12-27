@@ -7,6 +7,7 @@ import {
 } from '@/shared/invoice-check/invoiceStatus'
 import {
   BOOKED_CLEANING_STATUS_ID,
+  CANCELLED_CLEANING_STATUS_ID,
   CONFIRMED_CLEANING_STATUS_ID,
   DONE_CLEANING_STATUS_ID,
   IN_PROGRESS_CLEANING_STATUS_ID,
@@ -190,5 +191,40 @@ describe('StatusStepper', () => {
     expect(container.querySelector('.ant-card')).toBeNull()
     expect(screen.getByLabelText('Status progress')).toBeInTheDocument()
     expect(screen.getByText('Booked')).toBeInTheDocument()
+    expect(screen.queryByText('Cancelled')).not.toBeInTheDocument()
+  })
+
+  it('renders Cancelled step without payment steps for a cancelled job', () => {
+    render(
+      <StatusStepper
+        jobs={[{ id: 'j1', cleaning_status_id: CANCELLED_CLEANING_STATUS_ID }]}
+        jobUpdates={[
+          {
+            id: 'u1',
+            cleaning_job_id: 'j1',
+            old_status_id: null,
+            new_status_id: BOOKED_CLEANING_STATUS_ID,
+            changed_by: null,
+            created_at: '2026-12-01T16:00:00Z',
+          },
+          {
+            id: 'u2',
+            cleaning_job_id: 'j1',
+            old_status_id: BOOKED_CLEANING_STATUS_ID,
+            new_status_id: CANCELLED_CLEANING_STATUS_ID,
+            changed_by: null,
+            created_at: '2026-12-02T16:00:00Z',
+          },
+        ]}
+        invoiceUpdates={[]}
+        timeZone="UTC"
+      />,
+    )
+
+    expect(screen.getByText('Booked')).toBeInTheDocument()
+    expect(screen.getByText('Cancelled')).toBeInTheDocument()
+    expect(screen.getByText('Dec 2, 2026')).toBeInTheDocument()
+    expect(screen.queryByText('Done')).not.toBeInTheDocument()
+    expect(screen.queryByText('Awaiting Payment')).not.toBeInTheDocument()
   })
 })

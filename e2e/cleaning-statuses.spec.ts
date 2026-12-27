@@ -86,7 +86,7 @@ test('Reorder shows Save and Cancel, and Cancel restores the saved order', async
 
   await page.getByRole('button', { name: /reorder/i }).click()
   await expect(page.getByRole('button', { name: /save/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: /cancel/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(close )?cancel$/i })).toBeVisible()
 
   // Keyboard drag: focus the first row, lift it, move it down one slot and drop it.
   const firstRow = page.locator('tbody tr.ant-table-row').first()
@@ -99,7 +99,7 @@ test('Reorder shows Save and Cancel, and Cancel restores the saved order', async
   await page.keyboard.press('Space')
   await expect(names.first()).not.toHaveText(before[0] ?? '')
 
-  await page.getByRole('button', { name: /cancel/i }).click()
+  await page.getByRole('button', { name: /^(close )?cancel$/i }).click()
   await expect(page.getByRole('button', { name: /reorder/i })).toBeVisible()
   expect(await names.allTextContents()).toEqual(before)
 })

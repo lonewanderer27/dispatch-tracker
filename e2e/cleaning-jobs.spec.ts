@@ -99,11 +99,23 @@ test.describe('Cleaning Jobs', () => {
   test.skip('flips the Scheduled Date order on every click', () => {
     // Not written yet.
   })
+  test('shows seeded Cancelled jobs when filtered by Cancelled status', async ({ page }) => {
+    const cancelled = '10000000-0000-0000-0000-000000000005'
+    await page.goto(`/cleaning-jobs?status=${cancelled}`)
+
+    const chips = page.getByRole('group', { name: 'Active filters' })
+    await expect(chips.getByText('Status: Cancelled')).toBeVisible({ timeout: 15_000 })
+    await expect(dataRows(page)).toHaveCount(2)
+    for (const text of await dataRows(page).locator('td:nth-child(3)').allTextContents()) {
+      expect(text.trim()).toBe('Cancelled')
+    }
+  })
+
   test('sorts by Status in life-cycle order and back', async ({ page }) => {
     await openCleaningJobs(page)
 
     // Column 2 is Status (see the header test). A lower number is earlier in the life cycle.
-    const lifeCycle = ['Booked', 'Confirmed', 'In Progress', 'Done']
+    const lifeCycle = ['Booked', 'Confirmed', 'In Progress', 'Done', 'Cancelled']
     const statusRanks = async () =>
       (await dataRows(page).locator('td:nth-child(3)').allTextContents()).map((text) =>
         lifeCycle.indexOf(text.trim()),
@@ -120,7 +132,7 @@ test.describe('Cleaning Jobs', () => {
 
     await header.click()
     await expect(header).toHaveAttribute('aria-sort', 'descending')
-    await expect(firstStatus).toHaveText('Done')
+    await expect(firstStatus).toHaveText('Cancelled')
     const descending = await statusRanks()
     expect(descending).not.toContain(-1)
     expect(descending).toEqual([...descending].sort((a, b) => b - a))

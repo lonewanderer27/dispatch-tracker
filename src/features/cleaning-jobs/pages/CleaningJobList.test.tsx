@@ -100,6 +100,12 @@ const statusMock = vi.hoisted(() => ({
       color_motif: 'green',
       sort_order: 4,
     },
+    {
+      id: '10000000-0000-0000-0000-000000000005',
+      name: 'Cancelled',
+      color_motif: 'red',
+      sort_order: 5,
+    },
   ],
   companies: [
     {
@@ -143,6 +149,9 @@ vi.mock('@/features/cleaning-jobs/hooks/useSetCleaningJobCleaners', () => ({
 }))
 vi.mock('@/features/cleaning-jobs/hooks/useSetCleaningJobStatus', () => ({
   useSetCleaningJobStatus: () => ({ mutate: statusMock.mutate, isPending: false }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useRescheduleCleaningJob', () => ({
+  useRescheduleCleaningJob: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
   useCleaningJobs: (...args: unknown[]) => useCleaningJobs(...args) as unknown,
@@ -212,6 +221,8 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     payment_invoice_number: null,
     payment_invoice_total: null,
     payment_paid_amount: null,
+    cancellation_reason: null,
+    rescheduled_to_job_id: null,
     total_count: 1,
     ...overrides,
   }
@@ -1154,5 +1165,107 @@ describe('CleaningJobList invoice action', () => {
     renderList()
     await user.click(screen.getByRole('columnheader', { name: /Payment Status/ }))
     expect(screen.getByTestId('search')).toHaveTextContent('sort=payment_status&dir=asc')
+  })
+
+  it('disables inline edits on Cancelled rows and shows Reschedule or View rescheduled job', async () => {
+    statusMock.canEdit = true
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: 'j-cancel-1',
+            client_name: 'Xavier Ashby',
+            status_id: '10000000-0000-0000-0000-000000000005',
+            status_name: 'Cancelled',
+            status_color: 'red',
+            rescheduled_to_job_id: null,
+          }),
+          job({
+            id: 'j-cancel-2',
+            client_name: 'Yara Bexley',
+            status_id: '10000000-0000-0000-0000-000000000005',
+            status_name: 'Cancelled',
+            status_color: 'red',
+            rescheduled_to_job_id: 'j-new-2',
+          }),
+        ],
+        total: 2,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+
+    expect(screen.queryByRole('button', { name: 'Change status of Xavier Ashby' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Change assignees of Xavier Ashby' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Change cleaning type of Xavier Ashby' }),
+    ).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add feedback' })).toBeNull()
+
+    expect(screen.getByRole('button', { name: 'Reschedule Xavier Ashby' })).toBeInTheDocument()
+    const viewLink = screen
+      .getByRole('button', { name: 'View rescheduled job for Yara Bexley' })
+      .closest('a')
+    expect(viewLink).toHaveAttribute('href', '/cleaning-jobs/show/j-new-2')
+
+    await user.click(screen.getByRole('button', { name: 'Reschedule Xavier Ashby' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Reschedule cleaning job' }),
+    ).toBeInTheDocument()
+  })
+
+  it('disables the Cancelled option in Status popover when job is Done and allows it when Confirmed', async () => {
+    statusMock.canEdit = true
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: 'j-done',
+            client_name: 'Xavier Ashby',
+            status_id: '10000000-0000-0000-0000-000000000004',
+            status_name: 'Done',
+            status_color: 'green',
+          }),
+          job({
+            id: 'j-conf',
+            client_name: 'Yara Bexley',
+            status_id: '10000000-0000-0000-0000-000000000002',
+            status_name: 'Confirmed',
+            status_color: 'cyan',
+          }),
+        ],
+        total: 2,
+      },
+      isFetching: false,
+      error: null,
+    })
+    renderList()
+
+    await user.click(screen.getByRole('button', { name: 'Change status of Xavier Ashby' }))
+    expect(await screen.findByRole('button', { name: 'Cancelled' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Change status of Yara Bexley' }))
+    const enabledButtons = await screen.findAllByRole('button', { name: 'Cancelled' })
+    const confirmCancelButton = enabledButtons.at(-1)
+    expect(confirmCancelButton).toBeEnabled()
+    if (!confirmCancelButton) throw new Error('Expected an enabled Cancelled option')
+    await user.click(confirmCancelButton)
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText("Cancel Yara Bexley's cleaning job?")).toBeInTheDocument()
+    expect(statusMock.mutate).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Cancellation reason'), 'Client out of town')
+    await user.click(screen.getByRole('button', { name: 'Cancel job' }))
+    expect(statusMock.mutate).toHaveBeenCalledWith(
+      {
+        jobId: 'j-conf',
+        expectedStatusId: '10000000-0000-0000-0000-000000000002',
+        newStatusId: '10000000-0000-0000-0000-000000000005',
+        cancellationReason: 'Client out of town',
+      },
+      expect.any(Object),
+    )
   })
 })
