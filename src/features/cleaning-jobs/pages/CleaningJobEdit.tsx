@@ -2,9 +2,31 @@ import { useEffect, useRef, useState } from 'react'
 import { Edit, useSelect } from '@refinedev/antd'
 import { useCan, useInvalidate, useOne } from '@refinedev/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { App, Card, Col, Divider, Form, Grid, Input, Row, Select, Typography } from 'antd'
+import { CalendarOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Col,
+  Divider,
+  Form,
+  Grid,
+  Input,
+  Row,
+  Select,
+  Space,
+  Typography,
+} from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJob'
+import { CancelJobModal } from '@/features/cleaning-jobs/components/CancelJobModal'
+import { RescheduleJobModal } from '@/features/cleaning-jobs/components/RescheduleJobModal'
+import {
+  canTransitionToCancelled,
+  isJobCancelled,
+} from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
+import { CANCELLED_CLEANING_STATUS_ID } from '@/shared/status-stepper/lifecycleStatus'
 import { ContactChannelFields } from '@/features/cleaning-jobs/components/ContactChannelFields'
 import { JobCleanersFields } from '@/features/cleaning-jobs/components/JobCleanersFields'
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
@@ -31,7 +53,10 @@ import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
 import { PostDoneChecksModal } from '@/shared/post-done-checks/PostDoneChecksModal'
 import { usePostDoneChecks } from '@/shared/post-done-checks/usePostDoneChecks'
 import { ScheduleNextCleaningJob } from '@/shared/recurring-job/ScheduleNextCleaningJob'
-import { buildUpdateJobPayload } from '@/features/cleaning-jobs/utils/editJobPayload'
+import {
+  buildUpdateJobPayload,
+  type UpdateCleaningJobPayload,
+} from '@/features/cleaning-jobs/utils/editJobPayload'
 import { jobSaveErrorMessage } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { supabase } from '@/shared/supabase'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
@@ -51,6 +76,10 @@ export function CleaningJobEdit() {
   const queryClient = useQueryClient()
   const invalidate = useInvalidate()
   const [saving, setSaving] = useState(false)
+  const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const [pendingCancelPayload, setPendingCancelPayload] = useState<UpdateCleaningJobPayload | null>(
+    null,
+  )
   // True from the moment a save starts until it settles, so two quick clicks run one save.
   const savingRef = useRef(false)
 
@@ -72,9 +101,10 @@ export function CleaningJobEdit() {
     setFilled(true)
   }, [job, isLoaded, timeZone, form])
 
+  const isCancelled = isJobCancelled({ cleaning_status_id: job?.cleaning_status_id })
   const formValues = Form.useWatch([], form)
   const formReady = useSaveReady(form, formValues)
-  const canSave = formReady && filled
+  const canSave = formReady && filled && !isCancelled
 
   const schedule = Form.useWatch('schedule', form)
   const contactId = Form.useWatch('contact_id', form)
@@ -92,6 +122,11 @@ export function CleaningJobEdit() {
     sorters: [{ field: 'sort_order', order: 'asc' }],
     pagination: { mode: 'off' },
   })
+  const allowCancel = canTransitionToCancelled(job?.cleaning_status_id)
+  const statusOptions = (statusSelectProps.options ?? []).map((opt) => ({
+    ...opt,
+    disabled: !isCancelled && opt.value === CANCELLED_CLEANING_STATUS_ID && !allowCancel,
+  }))
   // The client's own contacts and properties. Nothing loads until the job has.
   const { selectProps: contactSelectProps } = useSelect<Contact>({
     resource: 'contacts',
@@ -111,16 +146,8 @@ export function CleaningJobEdit() {
   })
 
   // The job is saved with its cleaning types and cleaners by update_cleaning_job.
-  async function onFinish(values: EditJobFormValues) {
+  async function persistJob(payload: UpdateCleaningJobPayload) {
     if (id === undefined || savingRef.current) return
-    let payload: ReturnType<typeof buildUpdateJobPayload>
-    try {
-      payload = buildUpdateJobPayload(values, timeZone)
-    } catch {
-      // The form's own validation should have stopped this; say so rather than do nothing.
-      void message.error('Check the form and try again.')
-      return
-    }
     savingRef.current = true
     setSaving(true)
     try {
@@ -148,6 +175,24 @@ export function CleaningJobEdit() {
     }
   }
 
+  // The job is saved with its cleaning types and cleaners by update_cleaning_job.
+  async function onFinish(values: EditJobFormValues) {
+    if (id === undefined || savingRef.current) return
+    let payload: UpdateCleaningJobPayload
+    try {
+      payload = buildUpdateJobPayload(values, timeZone)
+    } catch {
+      // The form's own validation should have stopped this; say so rather than do nothing.
+      void message.error('Check the form and try again.')
+      return
+    }
+    if (!isCancelled && payload.cleaning_status_id === CANCELLED_CLEANING_STATUS_ID) {
+      setPendingCancelPayload(payload)
+      return
+    }
+    await persistJob(payload)
+  }
+
   return (
     <Edit
       resource="cleaning_jobs"
@@ -163,7 +208,56 @@ export function CleaningJobEdit() {
         loading: saving,
       }}
     >
-      {canSave ? null : (
+      {isCancelled ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="This cleaning job was cancelled"
+          description={
+            job?.cancellation_reason
+              ? `Cancelled cleaning jobs cannot be edited. Reason: ${job.cancellation_reason}`
+              : 'Cancelled cleaning jobs cannot be edited.'
+          }
+          action={
+            <Space>
+              <Button
+                size="small"
+                onClick={() => {
+                  if (id) void navigate(`/cleaning-jobs/show/${id}`)
+                }}
+              >
+                View job
+              </Button>
+              {job?.rescheduled_to_job_id ? (
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<CalendarOutlined />}
+                  onClick={() => {
+                    if (job.rescheduled_to_job_id) {
+                      void navigate(`/cleaning-jobs/show/${job.rescheduled_to_job_id}`)
+                    }
+                  }}
+                >
+                  View rescheduled job
+                </Button>
+              ) : canCreateJob?.can === true && job ? (
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<CalendarOutlined />}
+                  onClick={() => {
+                    setRescheduleOpen(true)
+                  }}
+                >
+                  Reschedule
+                </Button>
+              ) : null}
+            </Space>
+          }
+        />
+      ) : canSave ? null : (
         <Typography.Paragraph type="secondary" role="status" aria-live="polite">
           Fill in the required fields to save.
         </Typography.Paragraph>
@@ -182,6 +276,7 @@ export function CleaningJobEdit() {
         <Form
           form={form}
           layout="vertical"
+          disabled={isCancelled}
           onFinish={(values) => void onFinish(values)}
           onValuesChange={(changed: Partial<EditJobFormValues>) => {
             if ('recurring_type_id' in changed && !changed.recurring_type_id) {
@@ -202,7 +297,7 @@ export function CleaningJobEdit() {
                   name="cleaning_status_id"
                   rules={[{ required: true, message: 'Choose a status' }]}
                 >
-                  <Select {...statusSelectProps} placeholder="Status" />
+                  <Select {...statusSelectProps} options={statusOptions} placeholder="Status" />
                 </Form.Item>
               }
             />
@@ -271,7 +366,7 @@ export function CleaningJobEdit() {
         </Form>
         {(() => {
           const savedRecurring = unwrapRecurringJob(job?.recurring_cleaning_jobs)
-          if (!job || !savedRecurring?.recurring_types || !isLoaded) return null
+          if (isCancelled || !job || !savedRecurring?.recurring_types || !isLoaded) return null
           return (
             <Card
               title="Duplicate recurring clean"
@@ -298,6 +393,44 @@ export function CleaningJobEdit() {
           )
         })()}
       </div>
+      <CancelJobModal
+        job={
+          pendingCancelPayload && job
+            ? {
+                id: job.id,
+                clientName: job.clients?.name ?? '',
+                schedule: pendingCancelPayload.schedule,
+              }
+            : null
+        }
+        timeZone={timeZone}
+        submitting={saving}
+        onConfirm={async (reason) => {
+          if (!pendingCancelPayload) return
+          const payload = { ...pendingCancelPayload, cancellation_reason: reason }
+          setPendingCancelPayload(null)
+          await persistJob(payload)
+        }}
+        onClose={() => {
+          setPendingCancelPayload(null)
+        }}
+      />
+      <RescheduleJobModal
+        key={rescheduleOpen && job ? job.id : 'closed'}
+        job={
+          rescheduleOpen && job
+            ? {
+                id: job.id,
+                clientName: job.clients?.name ?? '',
+                schedule: job.schedule,
+              }
+            : null
+        }
+        timeZone={timeZone}
+        onClose={() => {
+          setRescheduleOpen(false)
+        }}
+      />
       <PostDoneChecksModal {...postDoneChecks.modalProps} />
     </Edit>
   )

@@ -1,12 +1,14 @@
-import { EditOutlined, FileTextOutlined } from '@ant-design/icons'
+import { CalendarOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons'
 import { EditButton, Show } from '@refinedev/antd'
 import { useCan, useOne } from '@refinedev/core'
-import { Button, Card, Col, Divider, Flex, Row, Space, Tag, Typography, theme } from 'antd'
+import { Alert, Button, Card, Col, Divider, Flex, Row, Space, Tag, Typography, theme } from 'antd'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { EditJobRecurringModal } from '@/features/cleaning-jobs/components/EditJobRecurringModal'
 import { JobFeedbackSection } from '@/features/cleaning-jobs/components/JobFeedbackSection'
+import { RescheduleJobModal } from '@/features/cleaning-jobs/components/RescheduleJobModal'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
+import { isJobCancelled } from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
 import { contactName } from '@/features/cleaning-jobs/utils/createJobForm'
 import { unwrapRecurringJob, type EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
 import { formatEffectivePeriod } from '@/shared/date-range/dateRange'
@@ -127,6 +129,7 @@ export function CleaningJobShow() {
   const address = useCompleteAddress(job?.property_id)
   const [linkedInvoices, setLinkedInvoices] = useState<ExistingJobInvoice[]>([])
   const [recurringModalOpen, setRecurringModalOpen] = useState(false)
+  const [rescheduleOpen, setRescheduleOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -146,7 +149,12 @@ export function CleaningJobShow() {
   const visibleInvoices = id ? linkedInvoices : []
   const activeInvoice = pickActiveInvoice(visibleInvoices)
   const lockedInvoice = visibleInvoices.find((inv) => inv.status_id !== DRAFT_STATUS_ID)
+  const isCancelled = isJobCancelled({
+    cleaning_status_id: job?.cleaning_status_id,
+    status_name: job?.cleaning_statuses?.name,
+  })
   const canInvoice =
+    !isCancelled &&
     job?.cleaning_statuses?.name === 'Done' &&
     canCreateInvoice?.can === true &&
     Boolean(job.clients?.company_id)
@@ -159,55 +167,77 @@ export function CleaningJobShow() {
       isLoading={query.isLoading}
       headerButtons={
         <Space wrap>
-          {lockedInvoice ? (
-            <Link to={`/invoices/show/${lockedInvoice.id}`}>
-              <Button type="primary" icon={<FileTextOutlined />}>
-                View invoice
+          {isCancelled ? (
+            job?.rescheduled_to_job_id ? (
+              <Link to={`/cleaning-jobs/show/${job.rescheduled_to_job_id}`}>
+                <Button type="primary" icon={<CalendarOutlined />}>
+                  View rescheduled job
+                </Button>
+              </Link>
+            ) : canCreateJob?.can === true && job ? (
+              <Button
+                type="primary"
+                icon={<CalendarOutlined />}
+                onClick={() => {
+                  setRescheduleOpen(true)
+                }}
+              >
+                Reschedule
               </Button>
-            </Link>
-          ) : canInvoice && job.clients ? (
-            <Button
-              type="primary"
-              icon={<FileTextOutlined />}
-              loading={invoiceCheck.isChecking}
-              onClick={() => {
-                if (!job.clients) return
-                void invoiceCheck.checkAndProceed({
-                  cleaningJobIds: [job.id],
-                  createUrl: invoiceCreateUrl(
-                    {
-                      id: job.id,
-                      company_id: job.clients.company_id,
-                      client_id: job.client_id,
-                      client_name: job.clients.name,
-                      address: address.data ?? null,
-                      schedule: job.schedule,
-                      description: job.description ?? '',
-                      rate: job.rate,
-                      cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
-                        row.cleaning_types ? [row.cleaning_types] : [],
+            ) : null
+          ) : (
+            <>
+              {lockedInvoice ? (
+                <Link to={`/invoices/show/${lockedInvoice.id}`}>
+                  <Button type="primary" icon={<FileTextOutlined />}>
+                    View invoice
+                  </Button>
+                </Link>
+              ) : canInvoice && job.clients ? (
+                <Button
+                  type="primary"
+                  icon={<FileTextOutlined />}
+                  loading={invoiceCheck.isChecking}
+                  onClick={() => {
+                    if (!job.clients) return
+                    void invoiceCheck.checkAndProceed({
+                      cleaningJobIds: [job.id],
+                      createUrl: invoiceCreateUrl(
+                        {
+                          id: job.id,
+                          company_id: job.clients.company_id,
+                          client_id: job.client_id,
+                          client_name: job.clients.name,
+                          address: address.data ?? null,
+                          schedule: job.schedule,
+                          description: job.description ?? '',
+                          rate: job.rate,
+                          cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
+                            row.cleaning_types ? [row.cleaning_types] : [],
+                          ),
+                        },
+                        { ...jobPrefillOptions, timeZone },
                       ),
-                    },
-                    { ...jobPrefillOptions, timeZone },
-                  ),
-                  jobLabels: buildInvoiceJobLabels(
-                    [
-                      {
-                        id: job.id,
-                        schedule: job.schedule,
-                        rate: job.rate,
-                        client_name: job.clients.name,
-                      },
-                    ],
-                    timeZone,
-                  ),
-                })
-              }}
-            >
-              Create invoice
-            </Button>
-          ) : null}
-          <EditButton resource="cleaning_jobs" recordItemId={id} />
+                      jobLabels: buildInvoiceJobLabels(
+                        [
+                          {
+                            id: job.id,
+                            schedule: job.schedule,
+                            rate: job.rate,
+                            client_name: job.clients.name,
+                          },
+                        ],
+                        timeZone,
+                      ),
+                    })
+                  }}
+                >
+                  Create invoice
+                </Button>
+              ) : null}
+              <EditButton resource="cleaning_jobs" recordItemId={id} />
+            </>
+          )}
         </Space>
       }
     >
@@ -221,6 +251,25 @@ export function CleaningJobShow() {
 
         return (
           <Flex vertical gap={12} style={{ maxWidth: 1440 }}>
+            {isCancelled ? (
+              <Alert
+                type="warning"
+                showIcon
+                message="This cleaning job was cancelled and cannot be edited."
+                description={
+                  job?.cancellation_reason ? `Reason: ${job.cancellation_reason}` : undefined
+                }
+                action={
+                  job?.rescheduled_to_job_id ? (
+                    <Link to={`/cleaning-jobs/show/${job.rescheduled_to_job_id}`}>
+                      <Button size="small" type="link">
+                        View rescheduled job
+                      </Button>
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : null}
             <Card styles={CARD_BODY_STYLE}>
               <Flex vertical gap={10}>
                 <Flex justify="space-between" align="center" wrap gap={12}>
@@ -309,7 +358,7 @@ export function CleaningJobShow() {
                           ) : null}
                         </>
                       )}
-                      {canEditJob?.can === true && job ? (
+                      {!isCancelled && canEditJob?.can === true && job ? (
                         <Button
                           type="link"
                           size="small"
@@ -448,7 +497,7 @@ export function CleaningJobShow() {
 
               <Col xs={24} lg={10} xl={9} style={{ minWidth: 0 }}>
                 <Flex vertical gap={12}>
-                  {job && recurring?.recurring_types ? (
+                  {!isCancelled && job && recurring?.recurring_types ? (
                     <Card
                       size="small"
                       styles={SIDE_CARD_STYLES}
@@ -479,6 +528,7 @@ export function CleaningJobShow() {
                       jobId={id}
                       clientName={job?.clients?.name ?? ''}
                       timeZone={timeZone}
+                      readOnly={isCancelled}
                     />
                   </Card>
                 </Flex>
@@ -497,6 +547,22 @@ export function CleaningJobShow() {
           }}
         />
       ) : null}
+      <RescheduleJobModal
+        key={rescheduleOpen && job ? job.id : 'closed'}
+        job={
+          rescheduleOpen && job
+            ? {
+                id: job.id,
+                clientName: job.clients?.name ?? '',
+                schedule: job.schedule,
+              }
+            : null
+        }
+        timeZone={timeZone}
+        onClose={() => {
+          setRescheduleOpen(false)
+        }}
+      />
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />
     </Show>
   )

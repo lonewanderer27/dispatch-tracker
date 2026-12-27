@@ -5,6 +5,7 @@ export interface SetCleaningJobStatusInput {
   jobId: string
   expectedStatusId: string
   newStatusId: string
+  cancellationReason?: string | null
 }
 
 /**
@@ -13,12 +14,15 @@ export interface SetCleaningJobStatusInput {
  */
 export async function setCleaningJobStatus(
   client: AppSupabaseClient,
-  { jobId, expectedStatusId, newStatusId }: SetCleaningJobStatusInput,
+  { jobId, expectedStatusId, newStatusId, cancellationReason }: SetCleaningJobStatusInput,
 ): Promise<void> {
   const { error } = await client.rpc('set_cleaning_job_status', {
     p_job_id: jobId,
     p_expected_status_id: expectedStatusId,
     p_new_status_id: newStatusId,
+    ...(cancellationReason !== undefined && cancellationReason !== null
+      ? { p_cancellation_reason: cancellationReason }
+      : {}),
   })
   if (error) throw new Error(error.message)
 }

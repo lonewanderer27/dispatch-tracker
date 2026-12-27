@@ -17,7 +17,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
-import { FileTextOutlined, PlusOutlined } from '@ant-design/icons'
+import { CalendarOutlined, FileTextOutlined, PlusOutlined } from '@ant-design/icons'
 import { EditButton, List, ShowButton } from '@refinedev/antd'
 import { useCan, useList } from '@refinedev/core'
 import {
@@ -64,6 +64,8 @@ import { CleaningJobStatusSelect } from '@/features/cleaning-jobs/components/Cle
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
+import { RescheduleJobModal } from '@/features/cleaning-jobs/components/RescheduleJobModal'
+import { isJobCancelled } from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
 import { ContactMethods } from '@/shared/contact/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { formatJobPaymentStatus } from '@/features/cleaning-jobs/utils/paymentStatus'
@@ -126,6 +128,7 @@ export function CleaningJobList() {
   const [query, setQuery] = useCleaningJobUrlQuery()
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
   const [notesJob, setNotesJob] = useState<CleaningJobListRow | null>(null)
+  const [rescheduleJob, setRescheduleJob] = useState<CleaningJobListRow | null>(null)
   const [selectedJobsMap, setSelectedJobsMap] = useState<Record<string, CleaningJobListRow>>({})
   const [invoicesState, setInvoicesState] = useState<{
     key: string
@@ -134,6 +137,7 @@ export function CleaningJobList() {
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
   // Only a user who may edit jobs gets the status dropdown; everyone else sees the colour tag.
   const { data: canEdit } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
+  const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
   const { data: canCreateFeedback } = useCan({ resource: 'cleaning_feedbacks', action: 'create' })
   // Only a user who may create invoices gets the Invoice action on a Done job.
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
@@ -417,7 +421,7 @@ export function CleaningJobList() {
                   }))}
                 />
               )
-            return canEdit?.can === true ? (
+            return canEdit?.can === true && !isJobCancelled(record) ? (
               <CleaningJobAssigneesSelect
                 jobId={record.id}
                 clientId={record.client_id}
@@ -467,7 +471,7 @@ export function CleaningJobList() {
           sortOrder={sortOrderFor('status')}
           {...headerCell('status')}
           render={(_, record) =>
-            canEdit?.can === true ? (
+            canEdit?.can === true && !isJobCancelled(record) ? (
               <CleaningJobStatusSelect
                 jobId={record.id}
                 clientName={record.client_name}
@@ -475,10 +479,18 @@ export function CleaningJobList() {
                 statusName={record.status_name}
                 statusColor={record.status_color}
                 statuses={statuses}
+                schedule={record.schedule}
+                timeZone={timeZone}
                 onMarkedDone={(doneJobId) => {
                   void runPostDoneChecks(doneJobId)
                 }}
               />
+            ) : isJobCancelled(record) && record.cancellation_reason ? (
+              <Tooltip title={`Reason: ${record.cancellation_reason}`}>
+                <span>
+                  <ColorMotifTag motif={record.status_color}>{record.status_name}</ColorMotifTag>
+                </span>
+              </Tooltip>
             ) : (
               <ColorMotifTag motif={record.status_color}>{record.status_name}</ColorMotifTag>
             )
@@ -548,7 +560,7 @@ export function CleaningJobList() {
                 ))}
               </Space>
             )
-            return canEdit?.can === true ? (
+            return canEdit?.can === true && !isJobCancelled(record) ? (
               <CleaningJobCleaningTypesSelect
                 jobId={record.id}
                 clientName={record.client_name}
@@ -636,7 +648,7 @@ export function CleaningJobList() {
           render={(_, record) => {
             const count = record.feedbacks.length
             if (count === 0) {
-              return canCreateFeedback?.can ? (
+              return canCreateFeedback?.can && !isJobCancelled(record) ? (
                 <Button
                   type="dashed"
                   size="small"
@@ -750,7 +762,30 @@ export function CleaningJobList() {
                   resource="cleaning_jobs"
                   recordItemId={record.id}
                 />
-                {record.status_name === DONE_STATUS_NAME && canCreateInvoice?.can === true ? (
+                {isJobCancelled(record) ? (
+                  record.rescheduled_to_job_id ? (
+                    <Link
+                      to={`/cleaning-jobs/show/${record.rescheduled_to_job_id}`}
+                      title="View rescheduled job"
+                    >
+                      <Button
+                        size="small"
+                        icon={<CalendarOutlined />}
+                        aria-label={`View rescheduled job for ${record.client_name}`}
+                      />
+                    </Link>
+                  ) : canCreateJob?.can === true ? (
+                    <Button
+                      size="small"
+                      icon={<CalendarOutlined />}
+                      title="Reschedule"
+                      aria-label={`Reschedule ${record.client_name}`}
+                      onClick={() => {
+                        setRescheduleJob(record)
+                      }}
+                    />
+                  ) : null
+                ) : record.status_name === DONE_STATUS_NAME && canCreateInvoice?.can === true ? (
                   lockedInvoice ? (
                     <Link
                       to={`/invoices/show/${lockedInvoice.id}`}
@@ -801,6 +836,7 @@ export function CleaningJobList() {
   }, [
     canCreateFeedback?.can,
     canCreateInvoice?.can,
+    canCreateJob?.can,
     canEdit?.can,
     cleanerChoices,
     cleaningTypes,
@@ -927,6 +963,7 @@ export function CleaningJobList() {
         key={feedbackJob?.id}
         job={feedbackJob}
         timeZone={timeZone}
+        readOnly={feedbackJob ? isJobCancelled(feedbackJob) : false}
         onClose={() => {
           setFeedbackJob(null)
         }}
@@ -936,6 +973,22 @@ export function CleaningJobList() {
         clientName={notesJob?.client_name ?? ''}
         onClose={() => {
           setNotesJob(null)
+        }}
+      />
+      <RescheduleJobModal
+        key={rescheduleJob?.id}
+        job={
+          rescheduleJob
+            ? {
+                id: rescheduleJob.id,
+                clientName: rescheduleJob.client_name,
+                schedule: rescheduleJob.schedule,
+              }
+            : null
+        }
+        timeZone={timeZone}
+        onClose={() => {
+          setRescheduleJob(null)
         }}
       />
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />

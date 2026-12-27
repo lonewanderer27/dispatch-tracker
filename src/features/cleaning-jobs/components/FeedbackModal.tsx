@@ -32,6 +32,8 @@ interface Props {
   initialIndex?: number
   /** Open straight into the New feedback form. */
   initialMode?: 'view' | 'new'
+  /** Disables creating or editing feedback (used on Cancelled jobs). */
+  readOnly?: boolean
 }
 
 type Mode = 'view' | 'edit' | 'new'
@@ -48,6 +50,7 @@ export function FeedbackModal({
   onClose,
   initialIndex = 0,
   initialMode = 'view',
+  readOnly = false,
 }: Props) {
   const { data, isLoading, error } = useClientFeedbacks(job?.id)
   const { data: canCreate } = useCan({ resource: 'cleaning_feedbacks', action: 'create' })
@@ -66,8 +69,10 @@ export function FeedbackModal({
   const last = Math.max(feedbacks.length - 1, 0)
   const position = Math.min(index, last)
   const current = feedbacks[position]
+  const allowCreate = canCreate?.can === true && !readOnly
+  const allowUpdate = canUpdate?.can === true && !readOnly
   const noFeedback = !isLoading && !error && feedbacks.length === 0
-  const mode: Mode = chosenMode === 'view' && noFeedback && canCreate?.can ? 'new' : chosenMode
+  const mode: Mode = chosenMode === 'view' && noFeedback && allowCreate ? 'new' : chosenMode
   const editing = mode !== 'view'
   const saving = create.isPending || update.isPending
   const saveError = create.error ?? update.error
@@ -216,8 +221,8 @@ export function FeedbackModal({
     </Space>
   ) : (
     <Space>
-      {canCreate?.can && <Button onClick={startNew}>New feedback</Button>}
-      {current && canUpdate?.can && !error && (
+      {allowCreate && <Button onClick={startNew}>New feedback</Button>}
+      {current && allowUpdate && !error && (
         <Button type="primary" onClick={startEdit}>
           Update
         </Button>
