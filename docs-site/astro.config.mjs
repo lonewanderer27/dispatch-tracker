@@ -5,7 +5,7 @@ export default defineConfig({
   site: 'https://dispatch-tracker-docs.pages.dev',
   integrations: [
     starlight({
-      title: 'The Tidy Team · User Guide',
+      title: 'Dispatch Tracker · User Guide',
       description:
         'How to schedule cleaning jobs, manage clients and cleaners, and send invoices in Dispatch Tracker.',
       favicon: '/favicon.svg',
