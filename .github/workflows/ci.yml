@@ -25,12 +25,24 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      code: ${{ steps.code-filter.outputs.code }}
+      docs: ${{ steps.docs-filter.outputs.docs }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: dorny/paths-filter@v3
-        id: filter
+        id: docs-filter
+        with:
+          predicate-quantifier: any
+          filters: |
+            docs:
+              - 'docs-site/**'
+              - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'package.json'
+
+      - uses: dorny/paths-filter@v3
+        id: code-filter
         with:
           predicate-quantifier: every
           filters: |
@@ -39,7 +51,33 @@ jobs:
               - '!.agents/**'
               - '!.claude/**'
               - '!docs/**'
+              - '!docs-site/**'
               - '!**/*.md'
+
+  # Fast static build & type check for the Astro Starlight end-user docs site.
+  docs-build:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check and build user docs
+        run: |
+          pnpm --filter @dispatch-tracker/docs check
+          pnpm docs:build
 
   # Fast, offline checks. Runs in parallel with `db-and-e2e`.
   lint-and-unit:

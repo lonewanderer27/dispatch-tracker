@@ -48,6 +48,10 @@ A new sign-up must confirm its email address before it can sign in, and then has
 | `pnpm test:fn`                 | Deno tests for the edge function (no network)              |
 | `pnpm test:e2e`                | Playwright end-to-end tests                                |
 | `pnpm test:all`                | Lint, typecheck, unit, db, fn and e2e                      |
+| `pnpm docs:dev`                | Start the Astro Starlight end-user documentation site      |
+| `pnpm docs:build`              | Build the Astro Starlight end-user documentation site      |
+| `pnpm docs:serve`              | Preview the built Astro Starlight documentation site       |
+| `pnpm docs:screenshots`        | Capture Starlight screenshots with Playwright              |
 
 ## More
 
