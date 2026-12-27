@@ -255,14 +255,14 @@ isOneToOne: false
                   ]
                 },"cleaning_jobs": {
                   Row: {
-                    "cleaners_needed": number,"cleaning_status_id": string,"client_id": string,"contact_id": string | null,"created_at": string,"description": string | null,"est_hours": number,"id": string,"pets": string | null,"property_id": string,"rate": number,"schedule": string
+                    "cancellation_reason": string | null,"cleaners_needed": number,"cleaning_status_id": string,"client_id": string,"contact_id": string | null,"created_at": string,"description": string | null,"est_hours": number,"id": string,"pets": string | null,"property_id": string,"rate": number,"rescheduled_to_job_id": string | null,"schedule": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cleaners_needed": number,"cleaning_status_id"?: string,"client_id": string,"contact_id"?: string | null,"created_at"?: string,"description"?: string | null,"est_hours": number,"id"?: string,"pets"?: string | null,"property_id": string,"rate": number,"schedule": string
+                    "cancellation_reason"?: string | null,"cleaners_needed": number,"cleaning_status_id"?: string,"client_id": string,"contact_id"?: string | null,"created_at"?: string,"description"?: string | null,"est_hours": number,"id"?: string,"pets"?: string | null,"property_id": string,"rate": number,"rescheduled_to_job_id"?: string | null,"schedule": string
                   }
                   Update: {
-                    "cleaners_needed"?: number,"cleaning_status_id"?: string,"client_id"?: string,"contact_id"?: string | null,"created_at"?: string,"description"?: string | null,"est_hours"?: number,"id"?: string,"pets"?: string | null,"property_id"?: string,"rate"?: number,"schedule"?: string
+                    "cancellation_reason"?: string | null,"cleaners_needed"?: number,"cleaning_status_id"?: string,"client_id"?: string,"contact_id"?: string | null,"created_at"?: string,"description"?: string | null,"est_hours"?: number,"id"?: string,"pets"?: string | null,"property_id"?: string,"rate"?: number,"rescheduled_to_job_id"?: string | null,"schedule"?: string
                   }
                   Relationships: [
                     {
@@ -288,6 +288,12 @@ isOneToOne: false
       columns: ["property_id"]
 isOneToOne: false
       referencedRelation: "properties"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cleaning_jobs_rescheduled_to_job_id_fkey"
+      columns: ["rescheduled_to_job_id"]
+isOneToOne: false
+      referencedRelation: "cleaning_jobs"
       referencedColumns: ["id"]
     }
                   ]
@@ -850,7 +856,7 @@ isOneToOne: false
                            },
 "get_cleaning_jobs":
 { Args: { "p_cleaner_ids"?: (string)[],"p_cleaning_status_ids"?: (string)[],"p_cleaning_type_ids"?: (string)[],"p_client_ids"?: (string)[],"p_company_ids"?: (string)[],"p_date_from"?: string,"p_date_range"?: string,"p_date_to"?: string,"p_feedback_search"?: string,"p_page"?: number,"p_page_size"?: number,"p_payment_statuses"?: (string)[],"p_ratings"?: (number)[],"p_recurring_type_ids"?: (string)[],"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string,"p_time_zone"?: string,"p_uninvoiced_only"?: boolean }; Returns: {
-              "address": string,"avg_rating": number,"cleaners": Json,"cleaning_types": Json,"client_id": string,"client_name": string,"company_color": string,"company_id": string,"company_name": string,"contact_no": string,"description": string,"feedbacks": Json,"id": string,"messenger_link": string,"payment_invoice_id": string,"payment_invoice_number": string,"payment_invoice_total": number,"payment_paid_amount": number,"payment_percent": number,"payment_status": string,"pets": string,"rate": number,"recurring_type_color": string,"recurring_type_id": string,"recurring_type_name": string,"schedule": string,"status_color": string,"status_id": string,"status_name": string,"total_count": number,"whatsapp": string
+              "address": string,"avg_rating": number,"cancellation_reason": string,"cleaners": Json,"cleaning_types": Json,"client_id": string,"client_name": string,"company_color": string,"company_id": string,"company_name": string,"contact_no": string,"description": string,"feedbacks": Json,"id": string,"messenger_link": string,"payment_invoice_id": string,"payment_invoice_number": string,"payment_invoice_total": number,"payment_paid_amount": number,"payment_percent": number,"payment_status": string,"pets": string,"rate": number,"recurring_type_color": string,"recurring_type_id": string,"recurring_type_name": string,"rescheduled_to_job_id": string,"schedule": string,"status_color": string,"status_id": string,"status_name": string,"total_count": number,"whatsapp": string
             }[]
                            },
 "get_client_feedbacks_for_cleaning_job_id":
@@ -919,6 +925,9 @@ isOneToOne: false
 "record_invoice_payment":
 { Args: { "p_amount": number,"p_expected_status_id": string,"p_invoice_id": string,"p_note"?: string,"p_paid_on": string,"p_payment_method"?: string,"p_payment_reference"?: string }; Returns: string
                            },
+"reschedule_cancelled_cleaning_job":
+{ Args: { "p_schedule": string,"p_source_job_id": string,"p_time_zone"?: string }; Returns: string
+                           },
 "save_client":
 { Args: { "p_client_id"?: string,"p_company_id": string,"p_name": string,"p_preferred_cleaner_ids"?: (string)[] }; Returns: string
                            },
@@ -947,7 +956,7 @@ isOneToOne: false
 { Args: { "p_effective_from"?: string,"p_effective_to"?: string,"p_job_id": string,"p_recurring_type_id"?: string }; Returns: undefined
                            },
 "set_cleaning_job_status":
-{ Args: { "p_expected_status_id": string,"p_job_id": string,"p_new_status_id": string }; Returns: undefined
+{ Args: { "p_cancellation_reason"?: string,"p_expected_status_id": string,"p_job_id": string,"p_new_status_id": string }; Returns: undefined
                            },
 "set_client_preferred_cleaner":
 { Args: { "p_cleaner_id": string,"p_client_id": string,"p_preferred"?: boolean }; Returns: undefined

@@ -99,6 +99,8 @@ export type CleaningJobListRow = Omit<
   | 'payment_invoice_number'
   | 'payment_invoice_total'
   | 'payment_paid_amount'
+  | 'cancellation_reason'
+  | 'rescheduled_to_job_id'
 > & {
   avg_rating: number | null
   // The job's contact (0065_get_cleaning_jobs_contact.sql). Null when the job has no contact, or
@@ -115,6 +117,8 @@ export type CleaningJobListRow = Omit<
   payment_invoice_number: string | null
   payment_invoice_total: number | null
   payment_paid_amount: number | null
+  cancellation_reason: string | null
+  rescheduled_to_job_id: string | null
   cleaners: { cleaner_id: string; full_name: string }[]
   // Each cleaning type's name and color_motif (0029_color_motifs.sql), ordered by name.
   cleaning_types: { id: string; name: string; color: string }[]
