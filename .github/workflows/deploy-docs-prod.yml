@@ -1,0 +1,57 @@
+name: deploy-docs-prod
+
+# Deploys the Astro Starlight user-guide site to the Prod Cloudflare Pages project
+# when a release tag (v*) is pushed from main, or when run manually.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-docs-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check and build Prod docs
+        env:
+          DOCS_SITE_URL: ${{ vars.DOCS_SITE_URL }}
+        run: |
+          pnpm --filter @dispatch-tracker/docs check
+          pnpm docs:build
+
+      - name: Deploy to Cloudflare Pages (Prod)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy docs-site/dist --project-name=${{ vars.CLOUDFLARE_DOCS_PAGES_PROJECT }} --branch=main --commit-dirty=true
+
+      - name: Smoke check
+        env:
+          DOCS_SITE_URL: ${{ vars.DOCS_SITE_URL }}
+          CLOUDFLARE_DOCS_PAGES_PROJECT: ${{ vars.CLOUDFLARE_DOCS_PAGES_PROJECT }}
+        run: |
+          target="${DOCS_SITE_URL:-https://${CLOUDFLARE_DOCS_PAGES_PROJECT}.pages.dev}"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "$target" > /dev/null
