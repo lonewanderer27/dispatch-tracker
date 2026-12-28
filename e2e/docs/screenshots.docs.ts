@@ -165,6 +165,13 @@ test.describe('Admin screens and modals', () => {
     await expect(page.locator('tbody tr.ant-table-row').first()).toBeVisible()
     await snap(page, '22-clients-list.png')
 
+    await page.goto('/clients/show/e1000000-0000-0000-0000-000000000002')
+    await expect(page.getByRole('heading', { name: 'Drew Stanhope' })).toBeVisible()
+    await expect(
+      page.getByText('21536 Silverton Boulevard, Spruce Grove, AB, T7T 3Y9, CA').first(),
+    ).toBeVisible()
+    await snap(page, '31-client-show.png')
+
     await page.goto('/clients/edit/d0000000-0000-0000-0000-000000000002')
     await expect(page.getByText('Preferred cleaners', { exact: true })).toBeVisible()
     await snap(page, '23-client-edit.png')
