@@ -185,9 +185,12 @@ beforeEach(() => {
 })
 
 describe('CleaningJobShow', () => {
-  it('shows the overview summary, stepper, client, and rate in CAD', () => {
+  it('shows the overview summary, stepper, client link, and rate in CAD', () => {
     renderShow()
-    expect(screen.getByText('Xavier Ashby')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xavier Ashby' })).toHaveAttribute(
+      'href',
+      `/clients/show/${CLIENT_ID}`,
+    )
     expect(screen.getByText('The Tidy Team')).toBeInTheDocument()
     expect(screen.getByText('Deep')).toBeInTheDocument()
     expect(screen.getByText('$75.50')).toBeInTheDocument()

@@ -11,7 +11,18 @@ sidebar:
 
 - **Search & filter:** Search clients by name, filter by **Company**, and sort by **Name** or **Company**.
 - **Row details:** Shows the client's company tag, contacts (with clickable phone, Messenger, and WhatsApp icons), property addresses (with Google Maps links), and preferred cleaners.
-- **Create invoice shortcut:** Click the **Create invoice** icon on a client row to select from that client's uninvoiced **Done** jobs and jump straight to `/invoices/create`.
+- **Actions:** Click the client's name or **View** (eye) icon to open the read-only client profile (`/clients/show/<id>`), or (as an Admin) click **Edit** or **Create invoice** to select from that client's uninvoiced **Done** jobs and jump straight to `/invoices/create`.
+
+## Viewing a client (`/clients/show/<id>`)
+
+![View client page](../../../assets/screenshots/31-client-show.png)
+
+Every role (`User`, `Admin`, and `Super Admin`) can open a client's read-only View page by clicking the client's name or **View** (eye) icon in **Clients**, or by clicking the client's name on **Cleaning Jobs** or on an **Invoice** Show page:
+
+- **Client, Contacts & Properties:** Shows the client's **Company** tag, **Preferred cleaners**, all **Contacts** (with clickable phone, Messenger, and WhatsApp icons), and every **Property** with its Google Maps address link, **Property type**, **Square feet**, and **Parking** instructions.
+- **Cleaning jobs:** Lists the client's cleaning jobs newest first (5 per page), each linking to its Job Show page, plus a **View in Cleaning Jobs** link pre-filtered to that client.
+- **Invoices:** Lists invoices billed directly to the client newest first (5 per page, with voided invoices dimmed), each linking to its Invoice Show page, plus a **View in Invoices** link pre-filtered to that client.
+- **Header actions (Admin / Super Admin):** Click **Create invoice** to bill the client's Done jobs, or **Edit** to update the client. These buttons are hidden for `User` accounts.
 
 ## Creating a client (`/clients/create`)
 

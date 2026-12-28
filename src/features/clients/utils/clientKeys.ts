@@ -10,3 +10,9 @@ export const CLIENT_LIST_STALE_TIME_MS = 30_000
 export const clientListKey = ['clients-list'] as const
 
 export const clientListPageKey = (query: ClientQuery) => [...clientListKey, 'page', query] as const
+
+export const clientDetailKey = (id: string) => ['client-detail', id] as const
+
+export const clientJobsKey = (id: string) => ['client-jobs', id] as const
+
+export const clientInvoicesKey = (id: string) => ['client-invoices', id] as const

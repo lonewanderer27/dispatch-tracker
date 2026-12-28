@@ -765,10 +765,10 @@ describe('CleaningJobList cleaning type and column order', () => {
 })
 
 describe('CleaningJobList client link', () => {
-  it('opens the clients list searched for the client name', () => {
+  it('opens the view client page for the client', () => {
     renderList()
     const link = screen.getByRole('link', { name: 'Xavier Ashby' })
-    expect(link).toHaveAttribute('href', '/clients?q=Xavier%20Ashby')
+    expect(link).toHaveAttribute('href', '/clients/show/c1')
   })
 })
 

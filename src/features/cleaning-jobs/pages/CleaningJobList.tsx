@@ -519,9 +519,8 @@ export function CleaningJobList() {
           sorter
           sortOrder={sortOrderFor('client')}
           {...headerCell('client')}
-          // TODO: link to the view client page instead of the clients list once that page exists.
-          render={(value: string) => (
-            <Link to={`/clients?q=${encodeURIComponent(value)}`}>{value}</Link>
+          render={(value: string, record) => (
+            <Link to={`/clients/show/${record.client_id}`}>{value}</Link>
           )}
         />
       ),

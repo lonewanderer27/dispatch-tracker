@@ -45,4 +45,11 @@ describe('PreferredCleanerTags', () => {
     if (!container) throw new Error('the tags have no container')
     expect(getComputedStyle(container).flexWrap).toBe('wrap')
   })
+
+  it('stacks tags vertically one per row when vertical is set', () => {
+    render(<PreferredCleanerTags cleaners={five} vertical />)
+    const container = screen.getByText('Amy Brown').parentElement
+    if (!container) throw new Error('the tags have no container')
+    expect(getComputedStyle(container).flexDirection).toBe('column')
+  })
 })

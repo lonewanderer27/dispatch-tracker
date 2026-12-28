@@ -422,6 +422,25 @@ describe('InvoiceShow', () => {
     expect(screen.getByText('Dec 8, 2026')).toBeInTheDocument()
   })
 
+  it('links Bill to to the client view page when billed to a client', () => {
+    useInvoice.mockReturnValue({
+      data: {
+        ...SENT,
+        client_id: 'c1',
+        bill_to_company_id: null,
+        bill_to_company: null,
+        clients: { name: 'Xavier Ashby' },
+      },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.getByRole('link', { name: 'Xavier Ashby' })).toHaveAttribute(
+      'href',
+      '/clients/show/c1',
+    )
+  })
+
   it('says when the invoice does not exist', () => {
     useInvoice.mockReturnValue({ data: null, isLoading: false, error: null })
     renderAt('/invoices/show/nope')

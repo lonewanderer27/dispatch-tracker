@@ -16,7 +16,7 @@ Invoices can only link to **Done** cleaning jobs. Totals, subtotal, and GST are 
    - Tick the checkboxes next to two or more **Done** jobs from the **same company**.
    - Click **Create invoice** in the selection banner at the top of the table.
    - Jobs that are not **Done**, belong to a different company, or are already on a non-draft (`Sent`, `Partially Paid`, `Paid`) invoice have disabled checkboxes with a tooltip explaining why.
-3. **From the Clients list:** Click the **Create invoice** icon on a client row to pick from that client's uninvoiced **Done** jobs (or start a blank invoice for that client if none exist).
+3. **From a Client:** Click the **Create invoice** icon on a client row in **Clients** (or **Create invoice** on their [View page](/clients-cleaners-companies/clients/)) to pick from that client's uninvoiced **Done** jobs (or start a blank invoice for that client if none exist).
 4. **From the Invoices list:** Click **Create** (`/invoices/create`).
 
 :::note[Existing invoice check]
