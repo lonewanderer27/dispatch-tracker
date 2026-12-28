@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -278,6 +278,21 @@ select throws_ok(
   '22004',
   null,
   'link_cleaner_companies rejects an effective date when hours are omitted'
+);
+select lives_ok(
+  $$select public.link_cleaner_companies(
+      'c2000000-0000-0000-0000-000000000002',
+      array['c0000000-0000-0000-0000-000000000001']::uuid[],
+      null, null, null,
+      '{"c0000000-0000-0000-0000-000000000001": "2025-07-01T12:00:00Z"}'::jsonb)$$,
+  'link_cleaner_companies accepts p_company_started_at'
+);
+select is(
+  (select created_at from public.company_cleaners
+    where cleaner_id = 'c2000000-0000-0000-0000-000000000002'
+      and company_id = 'c0000000-0000-0000-0000-000000000001'),
+  '2025-07-01T12:00:00Z'::timestamptz,
+  'link_cleaner_companies stores the supplied started-at timestamp'
 );
 reset role;
 

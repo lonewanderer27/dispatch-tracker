@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -106,6 +106,36 @@ select is(
   (select count(*) from public.cleaners where first_name = 'NoHours'),
   0::bigint,
   'omitting p_hours saves no cleaner'
+);
+
+-- Explicit started-working-at timestamp is saved on company_cleaners, and invalid timestamps roll back.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select lives_ok(
+  $$select public.create_and_assign_cleaners('Dated', 'Cleaner', null,
+      array['c0000000-0000-0000-0000-000000000001']::uuid[],
+      40, null, null,
+      '{"c0000000-0000-0000-0000-000000000001": "2025-04-15T19:00:00Z"}'::jsonb)$$,
+  'create_and_assign_cleaners accepts p_company_started_at'
+);
+select throws_ok(
+  $$select public.create_and_assign_cleaners('BadDate', 'Cleaner', null,
+      array['c0000000-0000-0000-0000-000000000001']::uuid[],
+      40, null, null,
+      '{"c0000000-0000-0000-0000-000000000001": "not-a-date"}'::jsonb)$$,
+  '22023',
+  null,
+  'invalid p_company_started_at timestamp is rejected'
+);
+reset role;
+
+select is(
+  (select cc.created_at from public.company_cleaners cc
+     join public.cleaners c on c.id = cc.cleaner_id
+    where c.first_name = 'Dated'),
+  '2025-04-15T19:00:00Z'::timestamptz,
+  'company_cleaners.created_at stores the supplied started-at timestamp'
 );
 
 select * from finish();

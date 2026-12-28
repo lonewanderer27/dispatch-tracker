@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -24,8 +24,8 @@ insert into public.companies (id, name) values ('c0000000-0000-0000-0000-0000000
 insert into public.cleaners (id, first_name, last_name) values
   ('c3000000-0000-0000-0000-000000000001', 'Edit', 'Me'),
   ('c3000000-0000-0000-0000-000000000002', 'Legacy', 'NoHours');
-insert into public.company_cleaners (cleaner_id, company_id) values
-  ('c3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001');
+insert into public.company_cleaners (cleaner_id, company_id, created_at) values
+  ('c3000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '2025-01-10T12:00:00Z');
 insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
   ('c3000000-0000-0000-0000-000000000001', 40, daterange('2026-01-01', null, '[)'));
 
@@ -115,7 +115,42 @@ select lives_ok(
   $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000002', 'Legacy', 'Updated', null, '{}'::uuid[], 32)$$,
   'updating a cleaner without capacity hours succeeds once p_hours is provided'
 );
+
+-- Updating without p_company_started_at keeps an existing link's created_at; supplying it updates it.
+select lives_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000001', 'Edited', 'Cleaner', 'M',
+      array['c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002']::uuid[],
+      null, null, null,
+      '{"c0000000-0000-0000-0000-000000000001": "2024-06-01T12:00:00Z"}'::jsonb)$$,
+  'update_cleaner_and_companies adds a link with started-at date and preserves/updates existing ones'
+);
 reset role;
+
+select is(
+  (select created_at from public.company_cleaners
+    where cleaner_id = 'c3000000-0000-0000-0000-000000000001'
+      and company_id = 'c0000000-0000-0000-0000-000000000001'),
+  '2024-06-01T12:00:00Z'::timestamptz,
+  'explicit started-at timestamp updates the company_cleaners row'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select lives_ok(
+  $$select public.update_cleaner_and_companies('c3000000-0000-0000-0000-000000000001', 'Edited', 'Cleaner', 'M',
+      array['c0000000-0000-0000-0000-000000000001']::uuid[])$$,
+  'updating without p_company_started_at succeeds'
+);
+reset role;
+
+select is(
+  (select created_at from public.company_cleaners
+    where cleaner_id = 'c3000000-0000-0000-0000-000000000001'
+      and company_id = 'c0000000-0000-0000-0000-000000000001'),
+  '2024-06-01T12:00:00Z'::timestamptz,
+  'omitting p_company_started_at preserves the existing created_at'
+);
 
 select * from finish();
 rollback;

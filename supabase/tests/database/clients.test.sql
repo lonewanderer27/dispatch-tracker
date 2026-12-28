@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -110,6 +110,18 @@ select throws_ok(
 select lives_ok(
   $$insert into public.clients (company_id, name) values ('c0000000-0000-0000-0000-000000000001', 'Second Client')$$,
   'one company can have many clients'
+);
+
+select ok(
+  (select created_at is not null from public.clients where name = 'Second Client'),
+  'clients.created_at defaults to a non-null timestamp'
+);
+
+select throws_ok(
+  $$insert into public.clients (company_id, name, created_at) values ('c0000000-0000-0000-0000-000000000001', 'Null Created', null)$$,
+  '23502',
+  null,
+  'clients.created_at cannot be null'
 );
 
 select * from finish();
