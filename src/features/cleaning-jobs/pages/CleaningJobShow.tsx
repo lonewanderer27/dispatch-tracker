@@ -403,9 +403,16 @@ export function CleaningJobShow() {
                   <Row gutter={[16, 8]}>
                     <Col xs={24} sm={12} style={{ minWidth: 0 }}>
                       <FieldItem label="Client" gap={2}>
-                        <Typography.Text style={{ overflowWrap: 'anywhere' }}>
-                          {job?.clients?.name ?? '-'}
-                        </Typography.Text>
+                        {job?.clients?.name ? (
+                          <Link
+                            to={`/clients/show/${job.client_id}`}
+                            style={{ overflowWrap: 'anywhere' }}
+                          >
+                            {job.clients.name}
+                          </Link>
+                        ) : (
+                          '-'
+                        )}
                       </FieldItem>
                     </Col>
                     <Col xs={24} sm={12} style={{ minWidth: 0 }}>

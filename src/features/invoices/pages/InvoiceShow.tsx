@@ -124,7 +124,13 @@ export function InvoiceShow() {
                   <InvoiceStatusTag statusId={invoice.invoice_status_id} />
                 </Descriptions.Item>
                 <Descriptions.Item label="Bill to">
-                  <BillToName name={invoice.clients?.name ?? invoice.bill_to_company?.name} />
+                  {invoice.client_id && invoice.clients?.name ? (
+                    <Link to={`/clients/show/${invoice.client_id}`}>
+                      <BillToName name={invoice.clients.name} />
+                    </Link>
+                  ) : (
+                    <BillToName name={invoice.clients?.name ?? invoice.bill_to_company?.name} />
+                  )}
                 </Descriptions.Item>
                 <Descriptions.Item label="Client type">
                   <BillToKind kind={invoice.client_id ? 'client' : 'company'} />
