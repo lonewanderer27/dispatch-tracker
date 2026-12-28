@@ -10,13 +10,13 @@ sidebar:
 ![Cleaners list](../../../assets/screenshots/24-cleaners-list.png)
 
 - **Search & filter:** Search by cleaner name, or filter by **Company** (including **No company** to find unassigned cleaners). Both filters stay in the URL.
-- **Companies column:** Displays a colored tag for each company the cleaner works for. Admins can click the `×` on a tag to remove the cleaner from that company (with confirmation).
+- **Companies column:** Displays a colored tag for each company the cleaner works for alongside its **Started** date (hover for the full timestamp in your Profile time zone). Admins can click the `×` on a tag to remove the cleaner from that company (with confirmation).
 - **Hours column:** Shows the cleaner's active capacity hours for today (in your Profile time zone), or **Set hours** / **Not set**.
 
 ## Creating and editing cleaners
 
-- **Create (`/cleaners/create`):** Enter **First name** _(required)_, optional **Middle name**, **Last name** _(required)_, select one or more **Companies**, and set initial **Capacity hours** (with **Effective from** and optional **Effective until**).
-- **Edit (`/cleaners/edit/<id>`):** Update the cleaner's name or company links.
+- **Create (`/cleaners/create`):** Enter **First name** _(required)_, optional **Middle name**, **Last name** _(required)_, add one or more **Companies** (with a **Started working at** date for each company, defaulting to today), and set initial **Capacity hours** (with **Effective from** and optional **Effective until**).
+- **Edit (`/cleaners/edit/<id>`):** Update the cleaner's name, assigned companies and their **Started working at** dates, or capacity hours.
 
 ## Managing capacity hours (`Hours` modal)
 
