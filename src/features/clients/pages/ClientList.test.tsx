@@ -53,6 +53,9 @@ vi.mock('@refinedev/core', () => ({
 
 vi.mock('@refinedev/antd', () => ({
   List: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ShowButton: ({ recordItemId }: { recordItemId?: string }) => (
+    <a href={`/clients/show/${recordItemId ?? ''}`}>show</a>
+  ),
   EditButton: () => <button type="button">edit</button>,
 }))
 
@@ -197,6 +200,29 @@ describe('ClientList', () => {
   it('asks for the properties of the clients on the page in one call', () => {
     renderAt('/clients')
     expect(useClientProperties).toHaveBeenLastCalledWith(['c1', 'c2'])
+  })
+
+  it('offers a View link for each client row and links the client name to View Client', () => {
+    renderAt('/clients')
+    const first = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(first).getByRole('link', { name: 'Xavier Ashby' })).toHaveAttribute(
+      'href',
+      '/clients/show/c1',
+    )
+    expect(within(first).getByRole('link', { name: 'show' })).toHaveAttribute(
+      'href',
+      '/clients/show/c1',
+    )
+  })
+
+  it('pins the Name column left and the Actions column right', () => {
+    renderAt('/clients')
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveClass(
+      'ant-table-cell-fix-left',
+    )
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass(
+      'ant-table-cell-fix-right',
+    )
   })
 
   it('writes the search into the URL on Enter, from the first page', async () => {
