@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -48,11 +48,9 @@ const CLIENT_ID = 'e1000000-0000-0000-0000-000000000004'
 const CO_ID = 'a1b2c3d4-0000-4000-8000-0000000000c1'
 const JOB_ID = 'e3000000-0000-0000-0000-000000000001'
 
-let latestPath = ''
 function PathSpy() {
   const loc = useLocation()
-  latestPath = `${loc.pathname}${loc.search}`
-  return null
+  return <div data-testid="path">{`${loc.pathname}${loc.search}`}</div>
 }
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -66,7 +64,6 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  latestPath = ''
   accessMock.canCreateInvoice = true
 })
 
@@ -77,7 +74,7 @@ describe('useClientInvoiceModal', () => {
     await act(async () => {
       await result.current.startForClient({ id: CLIENT_ID, name: 'Xavier', company_id: CO_ID })
     })
-    expect(latestPath).toBe(
+    expect(screen.getByTestId('path')).toHaveTextContent(
       `/invoices/create?issuer=b0000000-0000-0000-0000-000000000001&client=${CLIENT_ID}`,
     )
     expect(result.current.doneJobsModalProps.open).toBe(false)
