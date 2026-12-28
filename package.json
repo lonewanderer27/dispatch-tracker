@@ -22,7 +22,11 @@
     "test:e2e": "playwright test",
     "demo": "playwright test -c playwright.demo.config.ts",
     "test:all": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm test:fn && pnpm test:e2e",
-    "exchange-stub": "node --experimental-strip-types e2e/stub-exchange-server.ts"
+    "exchange-stub": "node --experimental-strip-types e2e/stub-exchange-server.ts",
+    "docs:dev": "pnpm --filter @dispatch-tracker/docs dev",
+    "docs:build": "pnpm --filter @dispatch-tracker/docs build",
+    "docs:serve": "pnpm --filter @dispatch-tracker/docs preview",
+    "docs:screenshots": "playwright test -c playwright.docs.config.ts"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

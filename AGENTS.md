@@ -90,7 +90,8 @@ src/
     url/                       list state in the URL: urlParams (readList, writeList, isUuid), useUrlIdList
   types/                       generated DB types + helpers (db.ts)
   test/setup.ts                Vitest setup
-e2e/                           Playwright specs, global.setup.ts (one sign-in per role), constants.ts and the Frankfurter stub
+docs-site/                     Astro Starlight end-user documentation site (`pnpm docs:dev` / `pnpm docs:build`)
+e2e/                           Playwright specs, global.setup.ts (one sign-in per role), constants.ts and the Frankfurter stub, plus `e2e/docs/` screenshot capture (`pnpm docs:screenshots`)
 ```
 
 ## Architecture decisions

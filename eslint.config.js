@@ -31,6 +31,7 @@ export default defineConfig([
     'test-results',
     'supabase/functions/**/*.ts',
     'src/types/database.types.ts',
+    'docs-site/**',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

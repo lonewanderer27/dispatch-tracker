@@ -18,12 +18,14 @@ A merge that only changes docs does not run `ci`, so it does not deploy.
 
 ## What runs, and when
 
-| Workflow     | Trigger                                           | What it does                                                                                                                                                                                           |
-| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ci`         | pull request, push to `main` (not docs-only)      | `changes` decides if code changed. `lint-and-unit` runs lint, typecheck, vitest and Deno tests. `db-and-e2e` starts local Supabase, checks the generated types, runs pgTAP and Playwright.             |
-| `deploy-uat` | `ci` succeeds on a push to `main`, or run by hand | Links the UAT project, prints pending migrations in the job summary, runs `db push`, deploys the edge function, builds with the UAT environment, deploys to Cloudflare Pages, checks the site answers. |
-| `keepalive`  | daily 03:17 UTC, or by hand                       | One database request through the API so the free UAT project does not pause after about 7 days idle. Fails (and GitHub emails) if the project is down or paused.                                       |
-| `backup`     | daily 17:43 UTC, or by hand                       | Dumps roles, schema and data, compresses, encrypts with `age`, keeps it as an artifact for 90 days.                                                                                                    |
+| Workflow           | Trigger                                                | What it does                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ci`               | pull request, push to `main` (not docs-only)           | `changes` decides if code changed. `lint-and-unit` runs lint, typecheck, vitest and Deno tests. `db-and-e2e` starts local Supabase, checks the generated types, runs pgTAP and Playwright.             |
+| `deploy-uat`       | `ci` succeeds on a push to `main`, or run by hand      | Links the UAT project, prints pending migrations in the job summary, runs `db push`, deploys the edge function, builds with the UAT environment, deploys to Cloudflare Pages, checks the site answers. |
+| `deploy-docs-uat`  | push to `main` touching `docs-site/**`, or run by hand | Checks and builds `docs-site/` (`astro check` + `pnpm docs:build`) and deploys `docs-site/dist` to the UAT Cloudflare Pages docs project (`CLOUDFLARE_DOCS_PAGES_PROJECT`).                            |
+| `deploy-docs-prod` | push of a `v*` tag, or run by hand                     | Checks and builds `docs-site/` and deploys `docs-site/dist` to the Prod Cloudflare Pages docs project (`CLOUDFLARE_DOCS_PAGES_PROJECT` in the `prod` environment).                                     |
+| `keepalive`        | daily 03:17 UTC, or by hand                            | One database request through the API so the free UAT project does not pause after about 7 days idle. Fails (and GitHub emails) if the project is down or paused.                                       |
+| `backup`           | daily 17:43 UTC, or by hand                            | Dumps roles, schema and data, compresses, encrypts with `age`, keeps it as an artifact for 90 days.                                                                                                    |
 
 `deploy-uat` only deploys pushes from this repository. A pull request from a fork never gets the UAT secrets.
 
@@ -31,16 +33,18 @@ A merge that only changes docs does not run `ci`, so it does not deploy.
 
 The GitHub **environment** `uat` holds everything. Add each item under Settings, Environments, `uat`, never at repository level, or `prod` would share the values later.
 
-| Kind     | Name                       | Where the value comes from                                            |
-| -------- | -------------------------- | --------------------------------------------------------------------- |
-| Secret   | `SUPABASE_ACCESS_TOKEN`    | Supabase account, Access Tokens (name it `uat-deploy-github-actions`) |
-| Secret   | `SUPABASE_DB_PASSWORD`     | the database password set when creating the project                   |
-| Secret   | `SUPABASE_ANON_KEY`        | Supabase project, Settings, API Keys                                  |
-| Secret   | `CLOUDFLARE_API_TOKEN`     | Cloudflare token with only Account, Developer Platform, Pages, Edit   |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID`    | Cloudflare dashboard                                                  |
-| Variable | `SUPABASE_PROJECT_REF`     | Supabase project, Settings, General, Reference ID (20 letters)        |
-| Variable | `CLOUDFLARE_PAGES_PROJECT` | the Pages project name (`dispatch-tracker-uat`)                       |
-| Variable | `BACKUP_AGE_PUBLIC_KEY`    | the **public** age key (see below)                                    |
+| Kind     | Name                            | Where the value comes from                                                                             |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Secret   | `SUPABASE_ACCESS_TOKEN`         | Supabase account, Access Tokens (name it `uat-deploy-github-actions`)                                  |
+| Secret   | `SUPABASE_DB_PASSWORD`          | the database password set when creating the project                                                    |
+| Secret   | `SUPABASE_ANON_KEY`             | Supabase project, Settings, API Keys                                                                   |
+| Secret   | `CLOUDFLARE_API_TOKEN`          | Cloudflare token with only Account, Developer Platform, Pages, Edit                                    |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID`         | Cloudflare dashboard                                                                                   |
+| Variable | `SUPABASE_PROJECT_REF`          | Supabase project, Settings, General, Reference ID (20 letters)                                         |
+| Variable | `CLOUDFLARE_PAGES_PROJECT`      | the Pages project name (`dispatch-tracker-uat`)                                                        |
+| Variable | `CLOUDFLARE_DOCS_PAGES_PROJECT` | the Pages project name for the user-guide docs (`dispatch-tracker-docs-uat` / `dispatch-tracker-docs`) |
+| Variable | `DOCS_SITE_URL`                 | _(optional)_ full canonical URL of the docs site if using a custom domain                              |
+| Variable | `BACKUP_AGE_PUBLIC_KEY`         | the **public** age key (see below)                                                                     |
 
 Also, once per project:
 
