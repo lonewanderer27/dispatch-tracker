@@ -71,7 +71,7 @@ src/
   shared/                      used by two or more features; never imports a feature
     supabase.ts                typed client and AppSupabaseClient
     featureModule.ts           the { resource, routes } contract each feature exports
-    auth/                      role ids and role checks (roles.ts), used by the access control provider and pages
+    auth/                      role ids and role checks (roles.ts), identity cache, useUserCompany, updateUserProfile
     ui/                        generic UI wrappers (Card) and AppHeader, the top bar with the profile link
     contact/                   ContactMethods (the contact icons) and contactMethodList (the values), shared by Cleaning Jobs and Companies
     brand/                     brand theme (theme.ts), BrandTitle, Sparkle, fonts and brand.css
