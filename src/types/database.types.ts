@@ -327,14 +327,14 @@ isOneToOne: false
                   ]
                 },"clients": {
                   Row: {
-                    "company_id": string,"id": string,"name": string,"contact_search": string | null
+                    "company_id": string,"created_at": string,"id": string,"name": string,"contact_search": string | null
                   }
                   ComputedFields: "contact_search"
                   Insert: {
-                    "company_id": string,"id"?: string,"name": string
+                    "company_id": string,"created_at"?: string,"id"?: string,"name": string
                   }
                   Update: {
-                    "company_id"?: string,"id"?: string,"name"?: string
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"name"?: string
                   }
                   Relationships: [
                     {
@@ -381,14 +381,14 @@ isOneToOne: true
                   ]
                 },"company_cleaners": {
                   Row: {
-                    "cleaner_id": string,"company_id": string,"id": string
+                    "cleaner_id": string,"company_id": string,"created_at": string,"id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cleaner_id": string,"company_id": string,"id"?: string
+                    "cleaner_id": string,"company_id": string,"created_at"?: string,"id"?: string
                   }
                   Update: {
-                    "cleaner_id"?: string,"company_id"?: string,"id"?: string
+                    "cleaner_id"?: string,"company_id"?: string,"created_at"?: string,"id"?: string
                   }
                   Relationships: [
                     {
@@ -827,7 +827,7 @@ isOneToOne: false
 { Args: { "c": Omit<Database["public"]['Tables']["clients"]['Row'], Database["public"]['Tables']["clients"]['ComputedFields']> }; Returns: string
                            },
 "create_and_assign_cleaners":
-{ Args: { "p_company_ids"?: (string)[],"p_effective_from"?: string,"p_effective_to"?: string,"p_first_name": string,"p_hours"?: number,"p_last_name": string,"p_middle_name"?: string }; Returns: string
+{ Args: { "p_company_ids"?: (string)[],"p_company_started_at"?: Json,"p_effective_from"?: string,"p_effective_to"?: string,"p_first_name": string,"p_hours"?: number,"p_last_name": string,"p_middle_name"?: string }; Returns: string
                            },
 "create_cleaning_job":
 { Args: { "p_payload": Json }; Returns: string
@@ -871,7 +871,7 @@ isOneToOne: false
                            },
 "get_clients":
 { Args: { "p_company_ids"?: (string)[],"p_page"?: number,"p_page_size"?: number,"p_search"?: string,"p_sort_by"?: string,"p_sort_dir"?: string }; Returns: {
-              "company_color": string,"company_id": string,"company_name": string,"contacts": Json,"id": string,"name": string,"preferred_cleaners": Json,"total_count": number
+              "company_color": string,"company_id": string,"company_name": string,"contacts": Json,"created_at": string,"id": string,"name": string,"preferred_cleaners": Json,"total_count": number
             }[]
                            },
 "get_complete_address_for_property_id":
@@ -911,12 +911,15 @@ isOneToOne: false
 { Args: { "p_invoice_id": string }; Returns: undefined
                            },
 "link_cleaner_companies":
-{ Args: { "p_cleaner_id": string,"p_company_ids": (string)[],"p_effective_from"?: string,"p_effective_to"?: string,"p_hours"?: number }; Returns: undefined
+{ Args: { "p_cleaner_id": string,"p_company_ids": (string)[],"p_company_started_at"?: Json,"p_effective_from"?: string,"p_effective_to"?: string,"p_hours"?: number }; Returns: undefined
                            },
 "mark_invoice_paid":
 { Args: { "p_expected_status_id": string,"p_invoice_id": string,"p_note"?: string,"p_paid_on": string,"p_payment_method"?: string,"p_payment_reference"?: string }; Returns: undefined
                            },
 "parse_iso_date_param":
+{ Args: { "p_label"?: string,"p_value": string }; Returns: string
+                           },
+"parse_timestamptz_param":
 { Args: { "p_label"?: string,"p_value": string }; Returns: string
                            },
 "price_invoice_lines":
@@ -968,7 +971,7 @@ isOneToOne: false
 { Args: { "p_expected_status_id": string,"p_invoice_id": string }; Returns: undefined
                            },
 "update_cleaner_and_companies":
-{ Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_effective_from"?: string,"p_effective_to"?: string,"p_first_name": string,"p_hours"?: number,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
+{ Args: { "p_cleaner_id": string,"p_company_ids"?: (string)[],"p_company_started_at"?: Json,"p_effective_from"?: string,"p_effective_to"?: string,"p_first_name": string,"p_hours"?: number,"p_last_name": string,"p_middle_name"?: string }; Returns: undefined
                            },
 "update_cleaning_job":
 { Args: { "p_job_id": string,"p_payload": Json }; Returns: string
