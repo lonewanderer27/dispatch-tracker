@@ -1,4 +1,4 @@
-import { Skeleton, Typography } from 'antd'
+import { Divider, Flex, Skeleton, Typography } from 'antd'
 import { Card } from '@/shared/ui/Card'
 import { ThemePicker } from '@/shared/theme/ThemePicker'
 import { usePreferredTheme } from '@/shared/theme/usePreferredTheme'
@@ -14,16 +14,18 @@ export function ProfileShow() {
       <Typography.Title level={3} style={{ marginTop: 0 }}>
         Profile
       </Typography.Title>
-      <Card title="Display preferences">
+      <Card title="Display preferences" style={{ maxWidth: 680 }}>
         {isLoaded ? (
-          <>
+          <Flex vertical gap={20}>
             <TimeZonePicker value={timeZone} saving={isSaving} onChange={save} />
+            <Divider style={{ margin: 0 }} />
             <ThemePicker value={theme.preference} saving={theme.isSaving} onChange={theme.save} />
-          </>
+          </Flex>
         ) : (
-          <div data-testid="profile-loading">
+          <Flex vertical gap={20} data-testid="profile-loading">
             <Skeleton.Input active style={{ width: 280 }} />
-          </div>
+            <Skeleton.Input active style={{ width: 200 }} />
+          </Flex>
         )}
       </Card>
     </>
