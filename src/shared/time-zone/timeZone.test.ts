@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_TIME_ZONE,
   deviceTimeZone,
+  formatDate,
   formatSchedule,
   listTimeZones,
   scheduleIsoDate,
@@ -28,6 +29,13 @@ describe('formatSchedule', () => {
 
   it('reads an offset in the input', () => {
     expect(formatSchedule('2026-12-01T02:00:00-07:00', 'UTC')).toBe('Tue 1 Dec 2026, 9:00 AM')
+  })
+})
+
+describe('formatDate', () => {
+  it('formats a timestamptz as a calendar date in the target time zone', () => {
+    expect(formatDate('2026-12-01T03:00:00+00:00', 'America/Edmonton')).toBe('Nov 30, 2026')
+    expect(formatDate('2026-12-01T03:00:00+00:00', 'UTC')).toBe('Dec 1, 2026')
   })
 })
 

@@ -12,12 +12,17 @@ function clientReturning(result: { data: unknown; error: unknown }) {
 
 describe('fetchClient', () => {
   it('reads the client with its company, preferred cleaners and contacts', async () => {
-    const row = { id: 'c1', name: 'Xavier Ashby', company_id: 'co1' }
+    const row = {
+      id: 'c1',
+      name: 'Xavier Ashby',
+      company_id: 'co1',
+      created_at: '2026-11-01T10:00:00+00:00',
+    }
     const { client, from, select, eq } = clientReturning({ data: row, error: null })
     await expect(fetchClient(client, 'c1')).resolves.toEqual(row)
     expect(from).toHaveBeenCalledWith('clients')
     expect(select).toHaveBeenCalledWith(
-      'id, name, company_id, companies(id, name, color_motif), ' +
+      'id, name, company_id, created_at, companies(id, name, color_motif), ' +
         'preferred_cleaners(cleaner_id, cleaners(id, first_name, middle_name, last_name)), ' +
         'contacts(id, first_name, last_name, contact_no, messenger_link, whatsapp)',
     )
