@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileTextOutlined } from '@ant-design/icons'
-import { EditButton, List } from '@refinedev/antd'
-import { useCan, useList } from '@refinedev/core'
-import { Alert, App, Button, Empty, Flex, Input, Select, Space, Table, type TableProps } from 'antd'
-import { useNavigate } from 'react-router'
+import { EditButton, List, ShowButton } from '@refinedev/antd'
+import { useList } from '@refinedev/core'
+import { Alert, Button, Empty, Flex, Input, Select, Space, Table, type TableProps } from 'antd'
+import { Link } from 'react-router'
 import type { ClientListRow, Company } from '@/types/db'
-import { fetchDoneJobsForClient } from '@/features/clients/api/fetchDoneJobsForClient'
 import { ClientDoneJobsModal } from '@/features/clients/components/ClientDoneJobsModal'
 import { DeleteClientButton } from '@/features/clients/components/DeleteClientButton'
 import { ClientContactDetails } from '@/features/clients/components/ClientContactDetails'
 import { ClientPropertyAddresses } from '@/features/clients/components/ClientPropertyAddresses'
 import { PreferredCleanerTags } from '@/features/clients/components/PreferredCleanerTags'
+import { useClientInvoiceModal } from '@/features/clients/hooks/useClientInvoiceModal'
 import { useClientProperties } from '@/features/clients/hooks/useClientProperties'
 import { useClients } from '@/features/clients/hooks/useClients'
 import { useClientUrlQuery } from '@/features/clients/hooks/useClientUrlQuery'
@@ -21,20 +21,6 @@ import {
 } from '@/features/clients/utils/clientQuery'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
-import {
-  fetchInvoicesForCleaningJobs,
-  type ExistingJobInvoice,
-} from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
-import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
-import {
-  buildCreateInvoiceUrlForClient,
-  buildCreateInvoiceUrlFromJobs,
-  buildInvoiceJobLabels,
-  type InvoiceJobPrefillSource,
-} from '@/shared/invoice-prefill/invoicePrefill'
-import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
-import { supabase } from '@/shared/supabase'
-import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 /** Room under the table for the search box, the pagination and the page padding. */
 const TABLE_CHROME_PX = 148
@@ -51,18 +37,7 @@ function isSortKey(key: unknown): key is ClientSortKey {
  * A link from the cleaning jobs list (`?q=<client>`) opens it searched for that client.
  */
 export function ClientList() {
-  const navigate = useNavigate()
-  const { message } = App.useApp()
-  const { timeZone } = usePreferredTimeZone()
-  const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
-  const invoiceCheck = useInvoiceCreationCheck()
-  const jobPrefillOptions = useJobInvoicePrefillOptions()
-  const [invoicingClientId, setInvoicingClientId] = useState<string | null>(null)
-  const [pickerState, setPickerState] = useState<{
-    client: ClientListRow
-    jobs: InvoiceJobPrefillSource[]
-    existingInvoices: ExistingJobInvoice[]
-  } | null>(null)
+  const invoiceModal = useClientInvoiceModal()
   const [query, setQuery] = useClientUrlQuery()
   // The table scrolls inside the window: its body is as tall as the room left below its top edge.
   const rootRef = useRef<HTMLDivElement>(null)
@@ -158,33 +133,6 @@ export function ClientList() {
     setQuery({ ...query, search: text.trim(), page: 1 })
   }
 
-  const handleCreateInvoice = async (clientRow: ClientListRow) => {
-    if (invoicingClientId !== null || invoiceCheck.isChecking) return
-    setInvoicingClientId(clientRow.id)
-    try {
-      const doneJobs = await fetchDoneJobsForClient(supabase, clientRow.id, clientRow.company_id)
-      if (doneJobs.length === 0) {
-        void navigate(
-          buildCreateInvoiceUrlForClient(clientRow.id, clientRow.company_id, jobPrefillOptions),
-        )
-        return
-      }
-      const existingInvoices = await fetchInvoicesForCleaningJobs(
-        supabase,
-        doneJobs.map((job) => job.id),
-      )
-      setPickerState({ client: clientRow, jobs: doneJobs, existingInvoices })
-    } catch (err) {
-      const text =
-        err instanceof Error && err.message !== ''
-          ? err.message
-          : 'Could not load cleaning jobs for client'
-      void message.error(text)
-    } finally {
-      setInvoicingClientId(null)
-    }
-  }
-
   const sortOrderFor = (key: ClientSortKey): 'ascend' | 'descend' | null =>
     query.sortBy === key ? (query.sortDir === 'asc' ? 'ascend' : 'descend') : null
 
@@ -272,8 +220,12 @@ export function ClientList() {
               key="name"
               dataIndex="name"
               title="Name"
+              fixed="left"
               sorter
               sortOrder={sortOrderFor('name')}
+              render={(value: string, record) => (
+                <Link to={`/clients/show/${record.id}`}>{value}</Link>
+              )}
             />
             <Table.Column<ClientListRow>
               key="company"
@@ -304,6 +256,7 @@ export function ClientList() {
               title="Preferred cleaners"
               render={(_, record) => (
                 <PreferredCleanerTags
+                  vertical
                   cleaners={record.preferred_cleaners.flatMap((link) =>
                     link.cleaners ? [link.cleaners] : [],
                   )}
@@ -313,19 +266,25 @@ export function ClientList() {
             <Table.Column<ClientListRow>
               key="actions"
               title="Actions"
+              fixed="right"
               render={(_, record) => (
                 <Space>
+                  <ShowButton hideText size="small" recordItemId={record.id} />
                   <EditButton hideText size="small" recordItemId={record.id} />
-                  {canCreateInvoice?.can === true ? (
+                  {invoiceModal.canCreateInvoice ? (
                     <Button
                       size="small"
                       icon={<FileTextOutlined />}
                       title="Create invoice"
                       aria-label={`Create invoice for ${record.name}`}
-                      loading={invoicingClientId === record.id}
-                      disabled={invoicingClientId !== null || invoiceCheck.isChecking}
+                      loading={invoiceModal.invoicingClientId === record.id}
+                      disabled={invoiceModal.isBusy}
                       onClick={() => {
-                        void handleCreateInvoice(record)
+                        void invoiceModal.startForClient({
+                          id: record.id,
+                          name: record.name,
+                          company_id: record.company_id,
+                        })
                       }}
                     />
                   ) : null}
@@ -336,42 +295,8 @@ export function ClientList() {
           </Table>
         </div>
       </div>
-      <ClientDoneJobsModal
-        open={pickerState !== null}
-        clientName={pickerState?.client.name ?? ''}
-        jobs={pickerState?.jobs ?? []}
-        existingInvoices={pickerState?.existingInvoices ?? []}
-        timeZone={timeZone}
-        onClose={() => {
-          setPickerState(null)
-        }}
-        onCreateBlank={() => {
-          if (!pickerState) return
-          const url = buildCreateInvoiceUrlForClient(
-            pickerState.client.id,
-            pickerState.client.company_id,
-            jobPrefillOptions,
-          )
-          setPickerState(null)
-          void navigate(url)
-        }}
-        onCreateForJobs={(selectedJobs) => {
-          setPickerState(null)
-          const selectedIds = selectedJobs.map((job) => job.id)
-          const opts = { ...jobPrefillOptions, timeZone }
-          void invoiceCheck.checkAndProceed({
-            cleaningJobIds: selectedIds,
-            createUrl: buildCreateInvoiceUrlFromJobs(selectedJobs, opts),
-            buildUrlForJobIds: (ids) =>
-              buildCreateInvoiceUrlFromJobs(
-                selectedJobs.filter((job) => ids.includes(job.id)),
-                opts,
-              ),
-            jobLabels: buildInvoiceJobLabels(selectedJobs, timeZone),
-          })
-        }}
-      />
-      <ExistingInvoicesModal {...invoiceCheck.modalProps} />
+      <ClientDoneJobsModal {...invoiceModal.doneJobsModalProps} />
+      <ExistingInvoicesModal {...invoiceModal.existingInvoicesModalProps} />
     </List>
   )
 }

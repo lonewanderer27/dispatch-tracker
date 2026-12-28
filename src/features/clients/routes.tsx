@@ -12,6 +12,9 @@ const ClientCreate = lazy(() =>
 const ClientEdit = lazy(() =>
   import('@/features/clients/pages/ClientEdit').then((m) => ({ default: m.ClientEdit })),
 )
+const ClientShow = lazy(() =>
+  import('@/features/clients/pages/ClientShow').then((m) => ({ default: m.ClientShow })),
+)
 
 export const clientsFeature: FeatureModule = {
   resource: {
@@ -19,6 +22,7 @@ export const clientsFeature: FeatureModule = {
     list: '/clients',
     create: '/clients/create',
     edit: '/clients/edit/:id',
+    show: '/clients/show/:id',
     meta: { label: 'Clients', icon: <SolutionOutlined /> },
   },
   routes: (
@@ -26,6 +30,8 @@ export const clientsFeature: FeatureModule = {
       <Route index element={<ClientList />} />
       <Route path="create" element={<ClientCreate />} />
       <Route path="edit/:id" element={<ClientEdit />} />
+      {/* Any signed-in role may read a client; Edit and Create invoice are hidden for a User. */}
+      <Route path="show/:id" element={<ClientShow />} />
     </Route>
   ),
 }
