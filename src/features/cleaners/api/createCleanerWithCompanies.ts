@@ -19,6 +19,7 @@ export async function createCleanerWithCompanies(
     p_hours: input.hours ?? undefined,
     p_effective_from: input.effectiveFrom ?? undefined,
     p_effective_to: input.effectiveTo ?? undefined,
+    p_company_started_at: input.company_started_at ?? undefined,
   })
   if (error) throw new Error(error.message)
   return data

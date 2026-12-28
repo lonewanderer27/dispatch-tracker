@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useInvalidate } from '@refinedev/core'
 import { Create, useSelect } from '@refinedev/antd'
-import { App, Col, Divider, Form, Input, Row, Select } from 'antd'
+import { App, Col, Divider, Form, Input, Row } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
 import { createCleanerWithCompanies } from '@/features/cleaners/api/createCleanerWithCompanies'
 import { CapacityHoursFields } from '@/features/cleaners/components/CapacityHoursFields'
+import { CompanyLinksFields } from '@/features/cleaners/components/CompanyLinksFields'
 import { toCapacityHoursPayload, todayInTimeZone } from '@/features/cleaners/utils/cleanerHours'
+import { buildCompanyStartedAtPayload } from '@/features/cleaners/utils/companyStartDates'
 import { supabase } from '@/shared/supabase'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Company } from '@/types/db'
@@ -16,6 +18,7 @@ interface FormValues {
   middle_name?: string | null
   last_name: string
   company_ids?: string[]
+  company_started_at?: Record<string, Dayjs | null>
   hours?: number | null
   effective_from?: Dayjs | null
   effective_to?: Dayjs | null
@@ -26,10 +29,11 @@ export function CleanerCreate() {
   const navigate = useNavigate()
   const invalidate = useInvalidate()
   const { timeZone } = usePreferredTimeZone()
+  const todayIso = todayInTimeZone(timeZone)
   // Static message.error does not render under React 19 (see CleanerList for the same fix).
   const { message } = App.useApp()
   const [saving, setSaving] = useState(false)
-  const { selectProps: companySelectProps } = useSelect<Company>({
+  const { selectProps: companySelectProps, query: companyQuery } = useSelect<Company>({
     resource: 'companies',
     optionLabel: 'name',
     optionValue: 'id',
@@ -43,6 +47,11 @@ export function CleanerCreate() {
         middle_name: values.middle_name,
         last_name: values.last_name,
         company_ids: values.company_ids ?? [],
+        company_started_at: buildCompanyStartedAtPayload({
+          companyIds: values.company_ids ?? [],
+          pickedDates: values.company_started_at,
+          timeZone,
+        }),
         ...toCapacityHoursPayload(values),
       })
       await invalidate({ resource: 'cleaners', invalidates: ['list'] })
@@ -69,7 +78,7 @@ export function CleanerCreate() {
         layout="vertical"
         style={{ maxWidth: 1600 }}
         initialValues={{
-          effective_from: dayjs(todayInTimeZone(timeZone)),
+          effective_from: dayjs(todayIso),
           effective_to: null,
         }}
         onFinish={(values) => {
@@ -117,9 +126,11 @@ export function CleanerCreate() {
                 </Form.Item>
               </Col>
             </Row>
-            <Form.Item label="Companies" name="company_ids">
-              <Select {...companySelectProps} mode="multiple" placeholder="Optional" />
-            </Form.Item>
+            <CompanyLinksFields
+              companySelectProps={companySelectProps}
+              companies={companyQuery.data?.data}
+              todayIso={todayIso}
+            />
           </Col>
           <Col xs={24} lg={12}>
             <Divider orientation="left" orientationMargin={0}>

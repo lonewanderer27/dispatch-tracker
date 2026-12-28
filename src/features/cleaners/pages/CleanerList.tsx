@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCan, useDelete, useList } from '@refinedev/core'
 import type { HttpError } from '@refinedev/core'
 import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
-import { App, Button, Select, Space, Table, Typography } from 'antd'
+import { App, Button, Flex, Select, Space, Table, Typography } from 'antd'
 import type { CleanerCompanyLink, CleanerListRow, Company } from '@/types/db'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { CLEANER_SORT } from '@/shared/cleaner/cleanerOrder'
@@ -19,6 +19,7 @@ import {
   matchesCompanyFilter,
   NO_COMPANY,
 } from '@/features/cleaners/utils/companyFilter'
+import { formatDate, formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import { useUrlIdList } from '@/shared/url/useUrlIdList'
 
@@ -48,7 +49,7 @@ export function CleanerList() {
       searchFilters(values.q, ['first_name', 'middle_name', 'last_name']),
     meta: {
       select:
-        '*, company_cleaners(id, company_id, companies(name, color_motif)), cleaners_hours(id, hours, effective_period)',
+        '*, company_cleaners(id, company_id, created_at, companies(name, color_motif)), cleaners_hours(id, hours, effective_period)',
     },
     sorters: { initial: [...CLEANER_SORT] },
   })
@@ -107,19 +108,27 @@ export function CleanerList() {
               return <Typography.Text type="secondary">No company</Typography.Text>
             }
             return (
-              <Space wrap>
+              <Flex vertical gap={4}>
                 {record.company_cleaners.map((link) => (
-                  <CompanyTag
-                    key={link.id}
-                    company={link.companies}
-                    closable
-                    onClose={(event) => {
-                      event.preventDefault()
-                      confirmRemove(link, name)
-                    }}
-                  />
+                  <Flex key={link.id} align="center" gap={6} wrap>
+                    <CompanyTag
+                      company={link.companies}
+                      closable
+                      onClose={(event) => {
+                        event.preventDefault()
+                        confirmRemove(link, name)
+                      }}
+                    />
+                    <Typography.Text
+                      type="secondary"
+                      style={{ fontSize: 12 }}
+                      title={formatSchedule(link.created_at, timeZone)}
+                    >
+                      Started {formatDate(link.created_at, timeZone)}
+                    </Typography.Text>
+                  </Flex>
                 ))}
-              </Space>
+              </Flex>
             )
           }}
         />
