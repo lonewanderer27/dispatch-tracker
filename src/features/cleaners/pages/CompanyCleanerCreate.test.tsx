@@ -30,17 +30,20 @@ vi.mock('antd', async (importOriginal) => {
       onChange,
       disabled,
       placeholder,
+      'aria-label': ariaLabel,
     }: {
       id?: string
       value?: Dayjs | null
       onChange?: (value: Dayjs | null) => void
       disabled?: boolean
       placeholder?: string
+      'aria-label'?: string
     }) => {
       const [text, setText] = useState(value ? value.format('YYYY-MM-DD') : '')
       return (
         <input
           id={id}
+          aria-label={ariaLabel}
           disabled={disabled}
           placeholder={placeholder}
           value={text}
@@ -93,6 +96,17 @@ beforeEach(() => {
   linkCleanerCompanies.mockResolvedValue(undefined)
   useSelect.mockImplementation((args: { resource: 'cleaners' | 'companies' }) => ({
     selectProps: { options: options[args.resource] },
+    query: {
+      data:
+        args.resource === 'companies'
+          ? {
+              data: [
+                { id: 'co1', name: 'The Tidy Team', color_motif: 'red' },
+                { id: 'co2', name: 'Maids in Pink', color_motif: 'magenta' },
+              ],
+            }
+          : undefined,
+    },
   }))
 })
 
@@ -120,8 +134,9 @@ describe('CompanyCleanerCreate', () => {
 
     await userEvent.click(screen.getByLabelText('Cleaner'))
     await userEvent.click(await screen.findByTitle('Tina Moran'))
-    await userEvent.click(screen.getByLabelText('Companies'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
     await userEvent.click(await screen.findByTitle('The Tidy Team'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
     await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -133,6 +148,10 @@ describe('CompanyCleanerCreate', () => {
       {
         cleanerId: 'k1',
         companyIds: ['co1', 'co2'],
+        companyStartedAt: {
+          co1: expect.any(String) as string,
+          co2: expect.any(String) as string,
+        },
         hours: null,
         effectiveFrom: null,
         effectiveTo: null,
@@ -149,7 +168,7 @@ describe('CompanyCleanerCreate', () => {
 
     await userEvent.click(screen.getByLabelText('Cleaner'))
     await userEvent.click(await screen.findByTitle('Tina Moran'))
-    await userEvent.click(screen.getByLabelText('Companies'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
     await userEvent.click(await screen.findByTitle('The Tidy Team'))
     await userEvent.type(screen.getByLabelText('Capacity hours'), '30')
     await userEvent.clear(screen.getByLabelText('Effective from'))
@@ -164,8 +183,38 @@ describe('CompanyCleanerCreate', () => {
       {
         cleanerId: 'k1',
         companyIds: ['co1'],
+        companyStartedAt: { co1: expect.any(String) as string },
         hours: 30,
         effectiveFrom: '2027-03-01',
+        effectiveTo: null,
+      },
+    )
+  })
+
+  it('saves a custom started working at date alongside company links', async () => {
+    render(<CompanyCleanerCreate />)
+
+    await userEvent.click(screen.getByLabelText('Cleaner'))
+    await userEvent.click(await screen.findByTitle('Tina Moran'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
+    await userEvent.click(await screen.findByTitle('The Tidy Team'))
+
+    const startedInput = screen.getByLabelText('Started working at The Tidy Team')
+    await userEvent.clear(startedInput)
+    await userEvent.type(startedInput, '2026-01-15')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(linkCleanerCompanies).toHaveBeenCalledWith(
+      {},
+      {
+        cleanerId: 'k1',
+        companyIds: ['co1'],
+        companyStartedAt: { co1: '2026-01-15T19:00:00.000Z' },
+        hours: null,
+        effectiveFrom: null,
         effectiveTo: null,
       },
     )

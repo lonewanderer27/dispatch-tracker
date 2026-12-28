@@ -11,6 +11,7 @@ describe('updateCleanerWithCompanies', () => {
       middle_name: null,
       last_name: 'Lovelace',
       company_ids: ['co1'],
+      company_started_at: { co1: '2025-12-01T19:00:00.000Z' },
       hours: 24,
       effectiveFrom: '2027-01-01',
       effectiveTo: '2027-01-31',
@@ -24,6 +25,7 @@ describe('updateCleanerWithCompanies', () => {
       p_hours: 24,
       p_effective_from: '2027-01-01',
       p_effective_to: '2027-01-31',
+      p_company_started_at: { co1: '2025-12-01T19:00:00.000Z' },
     })
   })
 

@@ -74,12 +74,14 @@ const rows: CleanerListRow[] = [
         id: 'l1',
         cleaner_id: 'k1',
         company_id: TIDY_TEAM_ID,
+        created_at: '2026-01-15T19:00:00+00:00',
         companies: { name: 'The Tidy Team', color_motif: 'red' },
       },
       {
         id: 'l2',
         cleaner_id: 'k1',
         company_id: 'co2',
+        created_at: '2026-02-20T19:00:00+00:00',
         companies: { name: 'Maids in Pink', color_motif: 'magenta' },
       },
     ],
@@ -112,17 +114,19 @@ describe('CleanerList', () => {
         resource: 'cleaners',
         meta: {
           select:
-            '*, company_cleaners(id, company_id, companies(name, color_motif)), cleaners_hours(id, hours, effective_period)',
+            '*, company_cleaners(id, company_id, created_at, companies(name, color_motif)), cleaners_hours(id, hours, effective_period)',
         },
       }),
     )
   })
 
-  it('shows each company of a cleaner as a pill in its colour', () => {
+  it('shows each company of a cleaner as a pill in its colour with its started date', () => {
     renderList()
     const row = screen.getByRole('row', { name: /Zed Adams/ })
     expect(within(row).getByText('The Tidy Team')).toHaveClass('ant-tag-red')
+    expect(within(row).getByText('Started Jan 15, 2026')).toBeInTheDocument()
     expect(within(row).getByText('Maids in Pink')).toHaveClass('ant-tag-magenta')
+    expect(within(row).getByText('Started Feb 20, 2026')).toBeInTheDocument()
   })
 
   it('says so when a cleaner works for no company', () => {

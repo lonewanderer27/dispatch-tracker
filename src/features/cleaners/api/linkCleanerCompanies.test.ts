@@ -8,6 +8,7 @@ describe('linkCleanerCompanies', () => {
     await linkCleanerCompanies(client as unknown as AppSupabaseClient, {
       cleanerId: 'k1',
       companyIds: ['co1', 'co2'],
+      companyStartedAt: { co1: '2026-01-15T19:00:00.000Z' },
       hours: 30,
       effectiveFrom: '2026-12-21',
       effectiveTo: null,
@@ -18,6 +19,7 @@ describe('linkCleanerCompanies', () => {
       p_hours: 30,
       p_effective_from: '2026-12-21',
       p_effective_to: undefined,
+      p_company_started_at: { co1: '2026-01-15T19:00:00.000Z' },
     })
   })
 
