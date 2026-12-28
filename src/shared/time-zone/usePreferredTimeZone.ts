@@ -9,6 +9,9 @@ export function usePreferredTimeZone() {
   const { result: profile } = useOne<Profile>({
     resource: 'profiles',
     id: userId,
+    // Multiple hooks/pages can read the profile time zone at once; live updates on profiles
+    // would open a second channel and crash with "cannot add postgres_changes callbacks after subscribe()".
+    liveMode: 'off',
     queryOptions: { enabled: userId !== undefined },
   })
   const { mutate, mutation } = useUpdate<Profile>()
