@@ -14,14 +14,14 @@ function renderTitle(collapsed: boolean) {
 describe('BrandTitle', () => {
   it('shows the sparkle and the name, linking to the dashboard', () => {
     renderTitle(false)
-    const link = screen.getByRole('link', { name: 'The Tidy Team' })
+    const link = screen.getByRole('link', { name: 'Dispatch Tracker' })
     expect(link).toHaveAttribute('href', '/')
-    expect(link).toHaveTextContent('The Tidy Team')
+    expect(link).toHaveTextContent('Dispatch Tracker')
   })
 
   it('hides the name but keeps the accessible name when the sidebar is collapsed', () => {
     renderTitle(true)
-    const link = screen.getByRole('link', { name: 'The Tidy Team' })
-    expect(link).not.toHaveTextContent('The Tidy Team')
+    const link = screen.getByRole('link', { name: 'Dispatch Tracker' })
+    expect(link).not.toHaveTextContent('Dispatch Tracker')
   })
 })

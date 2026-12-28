@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Sparkle } from '@/shared/brand/Sparkle'
 
-const BRAND_NAME = 'The Tidy Team'
+const BRAND_NAME = 'Dispatch Tracker'
 
 // Sidebar and auth-page title. The name is typed in sentence case; CSS (`.brand-title`) uppercases it.
 // When the sidebar is collapsed only the sparkle shows, so the link carries an aria-label.
