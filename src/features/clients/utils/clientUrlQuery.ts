@@ -10,7 +10,7 @@ import {
   type ClientSortKey,
 } from '@/features/clients/utils/clientQuery'
 
-const SORT_KEYS: readonly ClientSortKey[] = ['name', 'company']
+const SORT_KEYS: readonly ClientSortKey[] = ['name', 'company', 'created_at']
 
 function readPositiveInt(params: URLSearchParams, name: string): number | null {
   const raw = params.get(name)

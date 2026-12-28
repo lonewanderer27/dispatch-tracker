@@ -17,6 +17,7 @@ interface ClientPageRow {
   company_color: string
   preferred_cleaners: ClientListRow['preferred_cleaners']
   contacts: ClientListRow['contacts']
+  created_at: string
   total_count: number
 }
 
@@ -40,6 +41,7 @@ export async function fetchClients(
     id: row.id,
     name: row.name,
     company_id: row.company_id,
+    created_at: row.created_at,
     companies: { name: row.company_name, color_motif: row.company_color },
     preferred_cleaners: row.preferred_cleaners,
     contacts: row.contacts,

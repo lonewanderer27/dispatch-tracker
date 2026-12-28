@@ -86,6 +86,7 @@ const CLIENT: ClientDetail = {
   id: CLIENT_ID,
   name: 'Xavier Ashby',
   company_id: CO_ID,
+  created_at: '2026-11-01T10:00:00+00:00',
   companies: { id: CO_ID, name: 'The Tidy Team', color_motif: 'red' },
   preferred_cleaners: [
     {
@@ -171,6 +172,8 @@ describe('ClientShow', () => {
     expect(screen.getByRole('heading', { name: 'Xavier Ashby' })).toBeInTheDocument()
     expect(screen.getAllByText('The Tidy Team').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Amy Brown').length).toBeGreaterThan(0)
+    expect(screen.getByText('Created')).toBeInTheDocument()
+    expect(screen.getByText('Nov 1, 2026')).toBeInTheDocument()
 
     expect(screen.getByText('Zoe Young')).toBeInTheDocument()
     expect(screen.getByText('0400 000 002')).toBeInTheDocument()

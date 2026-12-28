@@ -23,17 +23,20 @@ vi.mock('antd', async (importOriginal) => {
       onChange,
       disabled,
       placeholder,
+      'aria-label': ariaLabel,
     }: {
       id?: string
       value?: Dayjs | null
       onChange?: (value: Dayjs | null) => void
       disabled?: boolean
       placeholder?: string
+      'aria-label'?: string
     }) => {
       const [text, setText] = useState(value ? value.format('YYYY-MM-DD') : '')
       return (
         <input
           id={id}
+          aria-label={ariaLabel}
           disabled={disabled}
           placeholder={placeholder}
           value={text}
@@ -81,6 +84,14 @@ vi.mock('@refinedev/antd', () => ({
         { label: 'Maids in Pink', value: 'co2' },
       ],
     },
+    query: {
+      data: {
+        data: [
+          { id: 'co1', name: 'The Tidy Team', color_motif: 'red' },
+          { id: 'co2', name: 'Maids in Pink', color_motif: 'magenta' },
+        ],
+      },
+    },
   }),
 }))
 vi.mock('@refinedev/core', () => ({
@@ -110,8 +121,9 @@ describe('CleanerCreate', () => {
     expect(screen.getByText('Cleaner details')).toBeInTheDocument()
     expect(screen.getByText('Capacity hours')).toBeInTheDocument()
     await fillRequired()
-    await userEvent.click(screen.getByLabelText('Companies'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
     await userEvent.click(await screen.findByTitle('The Tidy Team'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
     await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -129,6 +141,29 @@ describe('CleanerCreate', () => {
       }),
     )
     expect(invalidate).toHaveBeenCalledWith({ resource: 'cleaners', invalidates: ['list'] })
+  })
+
+  it('saves a custom started working at date for a selected company', async () => {
+    render(<CleanerCreate />)
+    await fillRequired()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
+    await userEvent.click(await screen.findByTitle('The Tidy Team'))
+
+    const startedInput = screen.getByLabelText('Started working at The Tidy Team')
+    await userEvent.clear(startedInput)
+    await userEvent.type(startedInput, '2026-01-15')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(createCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        company_ids: ['co1'],
+        company_started_at: { co1: '2026-01-15T19:00:00.000Z' },
+      }),
+    )
   })
 
   it('saves a cleaner with no companies', async () => {

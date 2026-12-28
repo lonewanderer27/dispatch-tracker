@@ -3,7 +3,7 @@ import type { HttpError } from '@refinedev/core'
 import { Edit, useForm, useSelect } from '@refinedev/antd'
 import { useInvalidate } from '@refinedev/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { Col, Form, Input, Row, Select, message } from 'antd'
+import { Col, Form, Input, Row, Select, Typography, message } from 'antd'
 import { useNavigate, useParams } from 'react-router'
 import { saveClient } from '@/features/clients/api/saveClient'
 import { ClientContactsSection } from '@/features/clients/components/ClientContactsSection'
@@ -12,6 +12,8 @@ import { PreferredCleanerSelect } from '@/features/clients/components/PreferredC
 import { useClientPreferredCleanerIds } from '@/features/clients/hooks/useClientPreferredCleanerIds'
 import { clientListKey } from '@/features/clients/utils/clientKeys'
 import { supabase } from '@/shared/supabase'
+import { formatDate, formatSchedule } from '@/shared/time-zone/timeZone'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Client, Company } from '@/types/db'
 
 /** The form values: the client's columns plus the chosen preferred cleaners. */
@@ -26,6 +28,7 @@ export function ClientEdit() {
   const navigate = useNavigate()
   const invalidate = useInvalidate()
   const queryClient = useQueryClient()
+  const { timeZone } = usePreferredTimeZone()
   const [saving, setSaving] = useState(false)
   const { formProps, saveButtonProps, query, form } = useForm<Client, HttpError, ClientFormValues>({
     action: 'edit',
@@ -126,6 +129,14 @@ export function ClientEdit() {
             </Form.Item>
           </Col>
         </Row>
+        {query?.data?.data.created_at ? (
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+            Created{' '}
+            <span title={formatSchedule(query.data.data.created_at, timeZone)}>
+              {formatDate(query.data.data.created_at, timeZone)}
+            </span>
+          </Typography.Text>
+        ) : null}
       </Form>
       {id ? <ClientContactsSection clientId={id} /> : null}
       {id ? <ClientPropertiesSection clientId={id} /> : null}

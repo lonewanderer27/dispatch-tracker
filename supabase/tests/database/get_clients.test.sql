@@ -3,13 +3,13 @@
 -- Names use the token "zqxgc" (Gc Co) or "zqxgd" (Gc Other) so the seeded clients never match.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(11);
 
 insert into public.companies (id, name) values ('c0000000-0000-0000-0000-0000000000c1', 'Gc Co');
-insert into public.clients (id, company_id, name) values
-  ('c2000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Alpha'),
-  ('c2000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Bravo'),
-  ('c2000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Charlie');
+insert into public.clients (id, company_id, name, created_at) values
+  ('c2000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Alpha',   '2026-03-01T10:00:00Z'),
+  ('c2000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Bravo',   '2026-01-01T10:00:00Z'),
+  ('c2000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-0000000000c1', 'zqxgc Charlie', '2026-02-01T10:00:00Z');
 insert into public.companies (id, name) values ('c0000000-0000-0000-0000-0000000000c2', 'Gc Other');
 insert into public.clients (id, company_id, name) values
   ('c2000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-0000000000c2', 'zqxgd Delta');
@@ -71,6 +71,20 @@ select is(
   (select name from public.get_clients('zqxgd', 'name', 'asc', 1, 10, array['c0000000-0000-0000-0000-0000000000c2']::uuid[])),
   'zqxgd Delta',
   'a company filter with another company returns its client'
+);
+
+select is(
+  (select created_at from public.get_clients('zqxgc bravo', 'name', 'asc', 1, 10)),
+  '2026-01-01T10:00:00Z'::timestamptz,
+  'get_clients returns each client created_at timestamp'
+);
+
+select is(
+  (select array_agg(name order by ord) from (
+     select name, row_number() over () as ord from public.get_clients('zqxgc', 'created_at', 'desc', 1, 10)
+   ) s),
+  array['zqxgc Alpha', 'zqxgc Charlie', 'zqxgc Bravo'],
+  'sorting by created_at descending orders newest clients first'
 );
 
 select * from finish();

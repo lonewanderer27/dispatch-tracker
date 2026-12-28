@@ -72,6 +72,7 @@ const rows: ClientListRow[] = [
     id: 'c1',
     name: 'Xavier Ashby',
     company_id: 'co1',
+    created_at: '2026-11-01T10:00:00+00:00',
     companies: { name: 'The Tidy Team', color_motif: 'red' },
     preferred_cleaners: [
       {
@@ -102,6 +103,7 @@ const rows: ClientListRow[] = [
     id: 'c2',
     name: 'Yara Bexley',
     company_id: 'co2',
+    created_at: '2026-12-05T14:30:00+00:00',
     companies: { name: 'Maids in Pink', color_motif: 'magenta' },
     preferred_cleaners: [],
     contacts: [],
@@ -243,6 +245,18 @@ describe('ClientList', () => {
     renderAt('/clients')
     await userEvent.click(screen.getByRole('columnheader', { name: /Company/ }))
     expect(location()).toBe('?sort=company')
+  })
+
+  it('shows the Created column and sorts by it when clicked', async () => {
+    renderAt('/clients')
+    expect(screen.getByRole('columnheader', { name: /Created/ })).toBeInTheDocument()
+    const first = screen.getByRole('row', { name: /Xavier Ashby/ })
+    expect(within(first).getByText('Nov 1, 2026')).toBeInTheDocument()
+    const second = screen.getByRole('row', { name: /Yara Bexley/ })
+    expect(within(second).getByText('Dec 5, 2026')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Created/ }))
+    expect(location()).toBe('?sort=created_at')
   })
 
   it('says what it searched for when nothing matches, and clears the filters', async () => {

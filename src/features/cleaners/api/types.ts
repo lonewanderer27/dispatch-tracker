@@ -9,6 +9,7 @@ export interface NewCleanerInput extends CapacityHoursInput {
   last_name: string
   middle_name?: string | null
   company_ids: string[]
+  company_started_at?: Record<string, string>
 }
 
 export interface CleanerUpdateInput extends NewCleanerInput {
@@ -18,4 +19,5 @@ export interface CleanerUpdateInput extends NewCleanerInput {
 export interface LinkCleanerCompaniesInput extends CapacityHoursInput {
   cleanerId: string
   companyIds: string[]
+  companyStartedAt?: Record<string, string>
 }

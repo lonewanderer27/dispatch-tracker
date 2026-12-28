@@ -15,6 +15,7 @@ export async function linkCleanerCompanies(
     p_hours: input.hours ?? undefined,
     p_effective_from: input.effectiveFrom ?? undefined,
     p_effective_to: input.effectiveTo ?? undefined,
+    p_company_started_at: input.companyStartedAt ?? undefined,
   })
   if (error) throw new Error(error.message)
 }

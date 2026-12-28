@@ -55,6 +55,14 @@ describe('serializeClientQuery', () => {
     )
   })
 
+  it('reads created_at as a sort column', () => {
+    expect(parseClientQuery(new URLSearchParams('sort=created_at&dir=desc'))).toEqual({
+      ...DEFAULT_CLIENT_QUERY,
+      sortBy: 'created_at',
+      sortDir: 'desc',
+    })
+  })
+
   it('round-trips a full query', () => {
     const query: ClientQuery = {
       search: 'amy adams',

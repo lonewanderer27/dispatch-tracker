@@ -17,7 +17,7 @@ const cleaner = {
   first_name: 'Ada',
   middle_name: null,
   last_name: 'Lovelace',
-  company_cleaners: [{ company_id: 'co1' }],
+  company_cleaners: [{ company_id: 'co1', created_at: '2026-01-15T19:00:00+00:00' }],
   cleaners_hours: [{ id: 'h1', hours: 40, effective_period: '[2020-01-01,)' }],
 }
 
@@ -41,17 +41,20 @@ vi.mock('antd', async (importOriginal) => {
       onChange,
       disabled,
       placeholder,
+      'aria-label': ariaLabel,
     }: {
       id?: string
       value?: Dayjs | null
       onChange?: (value: Dayjs | null) => void
       disabled?: boolean
       placeholder?: string
+      'aria-label'?: string
     }) => {
       const [text, setText] = useState(value ? value.format('YYYY-MM-DD') : '')
       return (
         <input
           id={id}
+          aria-label={ariaLabel}
           disabled={disabled}
           placeholder={placeholder}
           value={text}
@@ -90,6 +93,14 @@ vi.mock('@refinedev/antd', () => ({
         { label: 'Maids in Pink', value: 'co2' },
       ],
     },
+    query: {
+      data: {
+        data: [
+          { id: 'co1', name: 'The Tidy Team', color_motif: 'red' },
+          { id: 'co2', name: 'Maids in Pink', color_motif: 'magenta' },
+        ],
+      },
+    },
   }),
 }))
 vi.mock('@refinedev/core', () => ({
@@ -109,24 +120,61 @@ beforeEach(() => {
 })
 
 describe('CleanerEdit', () => {
-  it("shows the cleaner's current companies as selected", () => {
+  it("shows the cleaner's current companies as selected with their started dates", () => {
     render(<CleanerEdit />)
     expect(screen.getByText('Cleaner details')).toBeInTheDocument()
     expect(screen.getByText('Capacity hours')).toBeInTheDocument()
-    expect(screen.getByTitle('The Tidy Team')).toBeInTheDocument()
-    expect(screen.queryByTitle('Maids in Pink')).not.toBeInTheDocument()
+    expect(screen.getByText('The Tidy Team')).toHaveClass('ant-tag-red')
+    expect(screen.getByLabelText('Started working at The Tidy Team')).toHaveValue('2026-01-15')
+    expect(screen.queryByText('Maids in Pink')).not.toBeInTheDocument()
+  })
+
+  it('omits company_started_at when existing company start dates are unchanged', async () => {
+    render(<CleanerEdit />)
+    await userEvent.clear(screen.getByLabelText('First name'))
+    await userEvent.type(screen.getByLabelText('First name'), 'Ada2')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(updateCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        id: 'k1',
+        first_name: 'Ada2',
+        company_ids: ['co1'],
+        company_started_at: undefined,
+      }),
+    )
+  })
+
+  it('sends company_started_at when an existing company start date is changed', async () => {
+    render(<CleanerEdit />)
+    const startedInput = screen.getByLabelText('Started working at The Tidy Team')
+    await userEvent.clear(startedInput)
+    await userEvent.type(startedInput, '2025-12-01')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cleaners')
+    })
+    expect(updateCleanerWithCompanies).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        id: 'k1',
+        company_ids: ['co1'],
+        company_started_at: { co1: '2025-12-01T19:00:00.000Z' },
+      }),
+    )
   })
 
   it('saves the companies left after removing one and adding another', async () => {
     render(<CleanerEdit />)
 
-    // antd hides the remove icon from assistive tech, so find it by its class.
-    const selected = screen.getByTitle('The Tidy Team').closest('.ant-select-selection-item')
-    const removeIcon = selected?.querySelector('.ant-select-selection-item-remove')
-    expect(removeIcon).toBeTruthy()
-    await userEvent.click(removeIcon as HTMLElement)
+    await userEvent.click(screen.getByRole('button', { name: 'Remove The Tidy Team' }))
 
-    await userEvent.click(screen.getByLabelText('Companies'))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add company' }))
     await userEvent.click(await screen.findByTitle('Maids in Pink'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 

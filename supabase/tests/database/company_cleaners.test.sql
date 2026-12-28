@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(17);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -121,6 +121,25 @@ select throws_ok(
   '23503',
   null,
   'company_id must exist in companies'
+);
+
+select ok(
+  (select created_at is not null from public.company_cleaners
+    where cleaner_id = 'c2000000-0000-0000-0000-000000000001'
+      and company_id = 'c0000000-0000-0000-0000-000000000001'),
+  'company_cleaners.created_at defaults to a non-null timestamp'
+);
+
+select throws_ok(
+  $$insert into public.company_cleaners (cleaner_id, company_id, created_at) values ('c2000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', null)$$,
+  '23502',
+  null,
+  'company_cleaners.created_at cannot be null'
+);
+
+select lives_ok(
+  $$insert into public.company_cleaners (cleaner_id, company_id, created_at) values ('c2000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', '2025-05-10T12:00:00Z')$$,
+  'company_cleaners.created_at accepts an explicit started-at timestamp'
 );
 
 select * from finish();

@@ -51,6 +51,7 @@ test('an Admin creates and edits a client and its contact, then deletes the clie
   // The list URL, not /clients/create: wait for the save to finish before the next step navigates.
   await expect(page).toHaveURL(/\/clients(\?|$)/)
   await page.goto(`/clients?q=${encodeURIComponent(edited)}`)
+  await expect(page.getByRole('columnheader', { name: /Created/ })).toBeVisible()
   await expect(page.getByRole('cell', { name: edited, exact: true })).toBeVisible()
 
   // Contact: the one made with the client is on its Edit page. Rename it, then add a second one.

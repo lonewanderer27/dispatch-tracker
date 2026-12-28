@@ -6,7 +6,9 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
 import { linkCleanerCompanies } from '@/features/cleaners/api/linkCleanerCompanies'
 import { CapacityHoursFields } from '@/features/cleaners/components/CapacityHoursFields'
+import { CompanyLinksFields } from '@/features/cleaners/components/CompanyLinksFields'
 import { toCapacityHoursPayload, todayInTimeZone } from '@/features/cleaners/utils/cleanerHours'
+import { buildCompanyStartedAtPayload } from '@/features/cleaners/utils/companyStartDates'
 import { supabase } from '@/shared/supabase'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Cleaner, Company } from '@/types/db'
@@ -14,6 +16,7 @@ import type { Cleaner, Company } from '@/types/db'
 interface FormValues {
   cleaner_id: string
   company_ids: string[]
+  company_started_at?: Record<string, Dayjs | null>
   hours?: number | null
   effective_from?: Dayjs | null
   effective_to?: Dayjs | null
@@ -24,6 +27,7 @@ export function CompanyCleanerCreate() {
   const navigate = useNavigate()
   const invalidate = useInvalidate()
   const { timeZone } = usePreferredTimeZone()
+  const todayIso = todayInTimeZone(timeZone)
   const { message } = App.useApp()
   const [saving, setSaving] = useState(false)
   const { selectProps: cleanerSelectProps } = useSelect<Cleaner>({
@@ -46,7 +50,7 @@ export function CompanyCleanerCreate() {
           ]
         : [],
   })
-  const { selectProps: companySelectProps } = useSelect<Company>({
+  const { selectProps: companySelectProps, query: companyQuery } = useSelect<Company>({
     resource: 'companies',
     optionLabel: 'name',
     optionValue: 'id',
@@ -58,6 +62,11 @@ export function CompanyCleanerCreate() {
       await linkCleanerCompanies(supabase, {
         cleanerId: values.cleaner_id,
         companyIds: values.company_ids,
+        companyStartedAt: buildCompanyStartedAtPayload({
+          companyIds: values.company_ids,
+          pickedDates: values.company_started_at,
+          timeZone,
+        }),
         ...toCapacityHoursPayload(values),
       })
       await invalidate({ resource: 'cleaners', invalidates: ['list', 'detail'] })
@@ -84,7 +93,7 @@ export function CompanyCleanerCreate() {
         form={form}
         layout="vertical"
         initialValues={{
-          effective_from: dayjs(todayInTimeZone(timeZone)),
+          effective_from: dayjs(todayIso),
           effective_to: null,
         }}
         onFinish={(values) => {
@@ -98,13 +107,12 @@ export function CompanyCleanerCreate() {
         >
           <Select {...cleanerSelectProps} placeholder="Cleaner" />
         </Form.Item>
-        <Form.Item
-          label="Companies"
-          name="company_ids"
-          rules={[{ required: true, message: 'Choose at least one company' }]}
-        >
-          <Select {...companySelectProps} mode="multiple" placeholder="Companies" />
-        </Form.Item>
+        <CompanyLinksFields
+          companySelectProps={companySelectProps}
+          companies={companyQuery.data?.data}
+          todayIso={todayIso}
+          required
+        />
         <CapacityHoursFields required={false} hoursLabel="Capacity hours" />
       </Form>
     </Create>

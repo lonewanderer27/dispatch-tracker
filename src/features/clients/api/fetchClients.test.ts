@@ -20,6 +20,7 @@ const pageRow = {
       whatsapp: null,
     },
   ],
+  created_at: '2026-11-01T10:00:00+00:00',
   total_count: 42,
 }
 
@@ -63,6 +64,7 @@ describe('fetchClients', () => {
         id: 'c1',
         name: 'Xavier Ashby',
         company_id: 'co1',
+        created_at: '2026-11-01T10:00:00+00:00',
         companies: { name: 'The Tidy Team', color_motif: 'red' },
         preferred_cleaners: [],
         contacts: pageRow.contacts,

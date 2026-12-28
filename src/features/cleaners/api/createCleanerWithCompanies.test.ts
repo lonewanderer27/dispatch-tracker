@@ -10,6 +10,7 @@ describe('createCleanerWithCompanies', () => {
       middle_name: null,
       last_name: 'Moran',
       company_ids: ['co1'],
+      company_started_at: { co1: '2026-01-15T19:00:00.000Z' },
       hours: 32,
       effectiveFrom: '2026-12-21',
       effectiveTo: null,
@@ -23,6 +24,7 @@ describe('createCleanerWithCompanies', () => {
       p_hours: 32,
       p_effective_from: '2026-12-21',
       p_effective_to: undefined,
+      p_company_started_at: { co1: '2026-01-15T19:00:00.000Z' },
     })
   })
 
