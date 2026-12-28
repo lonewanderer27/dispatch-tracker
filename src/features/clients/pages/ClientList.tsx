@@ -21,6 +21,8 @@ import {
 } from '@/features/clients/utils/clientQuery'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
+import { formatDate, formatSchedule } from '@/shared/time-zone/timeZone'
+import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
 /** Room under the table for the search box, the pagination and the page padding. */
 const TABLE_CHROME_PX = 148
@@ -28,7 +30,7 @@ const TABLE_CHROME_PX = 148
 const MIN_TABLE_PX = 240
 
 function isSortKey(key: unknown): key is ClientSortKey {
-  return key === 'name' || key === 'company'
+  return key === 'name' || key === 'company' || key === 'created_at'
 }
 
 /**
@@ -37,6 +39,7 @@ function isSortKey(key: unknown): key is ClientSortKey {
  * A link from the cleaning jobs list (`?q=<client>`) opens it searched for that client.
  */
 export function ClientList() {
+  const { timeZone } = usePreferredTimeZone()
   const invoiceModal = useClientInvoiceModal()
   const [query, setQuery] = useClientUrlQuery()
   // The table scrolls inside the window: its body is as tall as the room left below its top edge.
@@ -261,6 +264,16 @@ export function ClientList() {
                     link.cleaners ? [link.cleaners] : [],
                   )}
                 />
+              )}
+            />
+            <Table.Column<ClientListRow>
+              key="created_at"
+              dataIndex="created_at"
+              title="Created"
+              sorter
+              sortOrder={sortOrderFor('created_at')}
+              render={(value: string) => (
+                <span title={formatSchedule(value, timeZone)}>{formatDate(value, timeZone)}</span>
               )}
             />
             <Table.Column<ClientListRow>

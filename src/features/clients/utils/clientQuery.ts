@@ -1,5 +1,5 @@
 // The Clients list's query model (search, sort, page). Pure data: no database calls.
-export type ClientSortKey = 'name' | 'company'
+export type ClientSortKey = 'name' | 'company' | 'created_at'
 export type ClientSortDirection = 'asc' | 'desc'
 
 export interface ClientQuery {

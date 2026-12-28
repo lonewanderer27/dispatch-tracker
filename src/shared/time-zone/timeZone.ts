@@ -28,6 +28,16 @@ export function formatSchedule(schedule: string, timeZone: string): string {
   return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}, ${part('hour')}:${part('minute')} ${part('dayPeriod')}`
 }
 
+/** Formats a timestamptz string as a calendar date (e.g. "Dec 1, 2026") in the given IANA zone. */
+export function formatDate(timestamp: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(timestamp))
+}
+
 /** Formats a timestamptz string as YYYY-MM-DD in the given IANA zone. */
 export function scheduleIsoDate(schedule: string, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {

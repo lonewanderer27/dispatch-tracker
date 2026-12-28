@@ -37,7 +37,7 @@ import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesMo
 import { formatCad, formatInvoiceDate } from '@/shared/invoice-check/invoiceFormat'
 import { invoiceStatus, VOID_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 import { AddressLink } from '@/shared/maps/AddressLink'
-import { formatSchedule } from '@/shared/time-zone/timeZone'
+import { formatDate, formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 import type { Tables } from '@/types/db'
 
@@ -276,6 +276,11 @@ export function ClientShow() {
                       </Descriptions.Item>
                       <Descriptions.Item label="Preferred cleaners">
                         <PreferredCleanerTags cleaners={preferredCleaners} />
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Created">
+                        <span title={formatSchedule(client.created_at, timeZone)}>
+                          {formatDate(client.created_at, timeZone)}
+                        </span>
                       </Descriptions.Item>
                     </Descriptions>
                   </Card>
