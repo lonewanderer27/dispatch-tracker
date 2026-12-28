@@ -77,7 +77,7 @@ vi.mock('@refinedev/core', () => ({
 }))
 vi.mock('react-router', () => ({ useNavigate: () => mocks.navigate }))
 vi.mock('@/shared/supabase', () => ({ supabase: { tag: 'client' } }))
-vi.mock('@/features/users/api/updateUserProfile', () => ({
+vi.mock('@/shared/auth/updateUserProfile', () => ({
   updateUserProfile: (...args: unknown[]) => mocks.updateUserProfile(...args) as unknown,
 }))
 vi.mock('antd', async (importOriginal) => {
