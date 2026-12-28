@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppSupabaseClient } from '@/shared/supabase'
-import { updateUserProfile } from '@/features/users/api/updateUserProfile'
+import { updateUserProfile } from '@/shared/auth/updateUserProfile'
 
 const input = {
   id: 'u1',

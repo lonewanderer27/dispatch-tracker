@@ -681,14 +681,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "company_id": string | null,"created_at": string,"display_name": string,"id": string,"preferred_theme": string,"preferred_time_zone": string,"role_id": string | null
+                    "company_id": string | null,"created_at": string,"display_name": string,"id": string,"preferred_theme": string,"preferred_time_zone": string,"role_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id"?: string | null,"created_at"?: string,"display_name"?: string,"id": string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null
+                    "company_id"?: string | null,"created_at"?: string,"display_name"?: string,"id": string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "company_id"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null
+                    "company_id"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"preferred_theme"?: string,"preferred_time_zone"?: string,"role_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

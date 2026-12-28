@@ -14,6 +14,28 @@ vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
 vi.mock('@/shared/theme/usePreferredTheme', () => ({
   usePreferredTheme: () => ({ ...themeState, isLoaded: state.isLoaded, save: saveTheme }),
 }))
+vi.mock('@/features/profile/hooks/useOwnProfile', () => ({
+  useOwnProfile: () => ({
+    isLoaded: true,
+    profile: undefined,
+    email: 'user@example.com',
+    pendingEmail: null,
+    canEditCompany: false,
+    isSaving: false,
+    save: vi.fn(),
+  }),
+}))
+vi.mock('@/features/profile/components/ProfileOverviewCard', () => ({
+  ProfileOverviewCard: ({ timeZone }: { timeZone: string }) => (
+    <div data-testid="profile-overview-card">Overview ({timeZone})</div>
+  ),
+}))
+vi.mock('@/features/profile/components/ProfileBasicInfoCard', () => ({
+  ProfileBasicInfoCard: () => <div data-testid="profile-basic-info">Basic info</div>,
+}))
+vi.mock('@/features/profile/components/ProfilePasswordCard', () => ({
+  ProfilePasswordCard: () => <div data-testid="profile-password-card">Change password</div>,
+}))
 // CI runs in UTC; pin the device zone so the "use my device time zone" button is enabled there too.
 vi.mock('@/shared/time-zone/timeZone', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/time-zone/timeZone')>()),
@@ -34,6 +56,9 @@ describe('ProfileShow', () => {
   it('shows the heading and the saved time zone', () => {
     render(<ProfileShow />)
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+    expect(screen.getByTestId('profile-overview-card')).toHaveTextContent('Overview (UTC)')
+    expect(screen.getByTestId('profile-basic-info')).toBeInTheDocument()
+    expect(screen.getByTestId('profile-password-card')).toBeInTheDocument()
     expect(screen.getByText('Display preferences')).toBeInTheDocument()
     expect(screen.getByText('UTC')).toBeInTheDocument()
   })

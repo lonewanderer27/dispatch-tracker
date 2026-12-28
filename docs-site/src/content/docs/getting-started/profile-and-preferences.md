@@ -13,6 +13,22 @@ Click your avatar (`🦊`) and name in the top-right header bar to open **Profil
 
 ![Profile display preferences](../../../assets/screenshots/05-profile-preferences.png)
 
+## Account overview
+
+The summary card at the top of **Profile** displays your avatar, nickname, email, assigned **Role** and **Company** (managed by a Super Admin on **Users**), and read-only **Created** and **Last Updated** timestamps formatted in your preferred time zone.
+
+## Basic information
+
+Under **Basic information**, you can update your account details:
+
+- **Email:** Update your email address. Supabase sends confirmation links to verify the change before your sign-in email updates.
+- **Nickname:** Set the display name shown in the top-right header and on the **Users** list.
+- **Company:** Super Admins can also update their own assigned company here.
+
+## Change password
+
+Under **Change password**, enter your **Current password**, a **New password** (at least 8 characters), and **Confirm new password**, then click **Update password**.
+
 ## Time zone (`Show times in`)
 
 All cleaning job schedules, date-range filters, and feedback timestamps are displayed in the time zone chosen here.

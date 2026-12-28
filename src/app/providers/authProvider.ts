@@ -1,43 +1,16 @@
 import type { AuthProvider } from '@refinedev/core'
+import {
+  clearIdentityCache,
+  getCachedIdentity,
+  type IdentityInfo,
+} from '@/shared/auth/identityCache'
 import { supabase } from '@/shared/supabase'
+
+export { clearIdentityCache, type IdentityInfo }
 
 interface Credentials {
   email: string
   password: string
-}
-
-/**
- * How long a signed-in user's identity (id, name, role) is reused. Access checks ask for it on every
- * button of a list, so it must not cost a request each time. A role change shows after this delay.
- */
-const IDENTITY_TTL_MS = 30_000
-
-let identityCache: { until: number; promise: Promise<IdentityInfo | null> } | null = null
-
-/** Forgets the cached identity, so the next check reads it again (on sign-in and sign-out). */
-export function clearIdentityCache() {
-  identityCache = null
-}
-
-export interface IdentityInfo {
-  id: string
-  email: string | undefined
-  name: string | undefined
-  role: string | null
-  roleId: string | null
-  companyId: string | null
-}
-
-function cachedIdentity(): Promise<IdentityInfo | null> {
-  const now = Date.now()
-  if (identityCache && identityCache.until > now) return identityCache.promise
-  const promise = loadIdentity()
-  identityCache = { until: now + IDENTITY_TTL_MS, promise }
-  // A failed lookup is not kept: the next check asks again.
-  promise.catch(() => {
-    identityCache = null
-  })
-  return promise
 }
 
 async function loadIdentity(): Promise<IdentityInfo | null> {
@@ -143,7 +116,7 @@ export const authProvider = {
     }
   },
 
-  getIdentity: () => cachedIdentity(),
+  getIdentity: () => getCachedIdentity(loadIdentity),
 
   onError: (error) => {
     const raw = (error as { statusCode?: unknown }).statusCode
