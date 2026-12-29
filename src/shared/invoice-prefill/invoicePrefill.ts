@@ -55,7 +55,7 @@ export interface InvoiceJobPrefillSource {
   client_id: string
   client_name?: string | null
   address?: string | null
-  description: string
+  description: string | null
   rate: number
   schedule?: string
   cleaning_types: readonly { name: string }[]
@@ -224,7 +224,7 @@ export function parseInvoicePrefill(params: URLSearchParams): InvoicePrefill {
 export function jobInvoiceLineDescription(
   job: Pick<InvoiceJobPrefillSource, 'description' | 'cleaning_types'>,
 ): string {
-  const notes = job.description.trim()
+  const notes = job.description?.trim() ?? ''
   if (notes !== '') return notes
   return job.cleaning_types.map((type) => type.name).join(', ')
 }

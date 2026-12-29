@@ -19,7 +19,7 @@ export interface InvoiceLinkedCleaningJob {
     cleaning_status_id: string
     created_at: string
     schedule: string
-    description: string
+    description: string | null
     rate: number
     clients: { name: string } | null
   } | null

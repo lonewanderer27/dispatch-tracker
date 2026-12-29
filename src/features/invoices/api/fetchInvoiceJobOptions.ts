@@ -11,7 +11,7 @@ export interface InvoiceJobOption {
   id: string
   schedule: string
   rate: number
-  description: string
+  description: string | null
   client_id: string
   client_name: string | null
   address: string | null
@@ -40,7 +40,7 @@ interface RawJobOption {
   id: string
   schedule: string
   rate: number
-  description: string
+  description: string | null
   client_id: string
   clients: { name: string; company_id?: string } | null
   properties?: AddressParts | null
