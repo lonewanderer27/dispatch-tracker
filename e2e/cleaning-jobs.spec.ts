@@ -168,7 +168,7 @@ test.describe('Edit cleaning job', () => {
 
     await page.goto(EDIT_JOB)
     // Wait until the job is loaded and filled into the form before interacting.
-    await expect(page.getByLabel('Estimated hours')).toHaveValue('8')
+    await expect(page.getByLabel('Hours')).toHaveValue('8')
     await page
       .locator('.ant-form-item', { has: page.getByLabel('Contact') })
       .locator('.ant-select-selector')
@@ -191,5 +191,26 @@ test.describe('Edit cleaning job', () => {
     await page.getByLabel('Notes').fill(ORIGINAL_NOTES)
     await saveButton.click()
     await expect(page.getByText('Cleaning job saved')).toBeVisible()
+  })
+
+  test('locks Hours once In Progress and displays seeded hour extension history on View', async ({
+    page,
+  }) => {
+    await page.goto('/cleaning-jobs')
+    await expect(page.getByRole('columnheader', { name: 'Hours', exact: true })).toBeVisible()
+
+    await page.goto('/cleaning-jobs/edit/e3000000-0000-0000-0000-000000000073')
+    await expect(page.getByLabel('Hours')).toHaveValue('5')
+    await expect(page.getByLabel('Hours')).toBeDisabled()
+
+    await page.goto('/cleaning-jobs/edit/e3000000-0000-0000-0000-000000000071')
+    await expect(page.getByLabel('Hours')).toHaveValue('5.5')
+    await expect(page.getByLabel('Hours')).toBeDisabled()
+
+    await page.goto('/cleaning-jobs/show/e3000000-0000-0000-0000-000000000071')
+    await expect(page.getByText('5.5 hrs', { exact: true })).toBeVisible()
+    await expect(page.getByText('(orig. 4 hrs)')).toBeVisible()
+    await expect(page.getByText('Hour extensions')).toBeVisible()
+    await expect(page.getByText('Heavy buildup (kitchen / bathrooms / appliances)')).toBeVisible()
   })
 })
