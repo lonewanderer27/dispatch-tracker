@@ -3,7 +3,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(49);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -237,6 +237,22 @@ select lives_ok(
       "parking_instructions": null}
   }'::jsonb)$$,
   'an Admin can add a new property under an existing client'
+);
+
+select lives_ok(
+  $$select public.create_cleaning_job('{
+    "schedule": "2026-12-07T17:00:00.000Z",
+    "company_id": "c0000000-0000-0000-0000-000000000001",
+    "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
+    "est_hours": 2, "rate": 80, "notes": "case new property no sqft",
+    "client": {"id": "c1000000-0000-0000-0000-000000000001"},
+    "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
+    "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": null,
+      "address_line_1": "45 Side St", "address_line_2": null, "city": "Edmonton",
+      "province_state": "AB", "postal_code": "T5J 0N3", "country_code": "CA",
+      "parking_instructions": null}
+  }'::jsonb)$$,
+  'a new property without square feet is accepted'
 );
 
 select throws_ok(
@@ -479,6 +495,14 @@ select is(
     where client_id = 'c1000000-0000-0000-0000-000000000001' and address_line_1 = '44 Side St'),
   1::bigint,
   'the new property is stored under the existing client'
+);
+
+select is(
+  (select count(*) from public.properties
+    where client_id = 'c1000000-0000-0000-0000-000000000001' and address_line_1 = '45 Side St'
+      and sqft is null),
+  1::bigint,
+  'a new property without square feet is stored with null sqft'
 );
 
 select is(
