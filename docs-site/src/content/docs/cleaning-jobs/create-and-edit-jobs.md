@@ -24,7 +24,7 @@ Click **Create** on the Cleaning Jobs list (or go to `/cleaning-jobs/create`). T
   - Need a new contact for an existing client? Open the **Contact** dropdown and choose **New contact** at the bottom of the list.
   - Need a new property for an existing client? Open the **Property** dropdown and choose **New property**.
 - **Brand-new client:** Type the client's name in the **Client** search box. When no match appears, click **Enroll new client** to fill in the client, contact, and property fields inline on the same form.
-  - On a new property, **Property type**, **Square feet** (`1` to `1,000,000`), **Address line 1**, **City**, **Province / state**, **Postal code**, and 2-letter **Country code** (e.g. `CA`) are required. Use **Preview in Google Maps** to verify the address before saving.
+  - On a new property, **Property type**, **Address line 1**, **City**, **Province / state**, **Postal code**, and 2-letter **Country code** (e.g. `CA`) are required (**Square feet** `1` to `1,000,000`, **Address line 2**, and **Parking instructions** are optional). Use **Preview in Google Maps** to verify the address before saving.
 
 ### 3. Job details & Cleaners
 

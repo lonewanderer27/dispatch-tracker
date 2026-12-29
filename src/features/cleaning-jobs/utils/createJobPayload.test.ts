@@ -223,6 +223,29 @@ describe('buildCreateJobPayload: new client', () => {
       parking_instructions: null,
     })
   })
+
+  it('sends null sqft when square feet is omitted', () => {
+    const payload = buildCreateJobPayload(
+      {
+        ...base,
+        new_client: { first_name: 'Nia', last_name: 'Fox' },
+        new_contact: { contact_no: '555-0199' },
+        new_property: {
+          property_type_id: 'pt1',
+          address_line_1: '9 New St',
+          city: 'Edmonton',
+          province_state: 'AB',
+          postal_code: 'T5J 0N3',
+          country_code: 'ca',
+        },
+      },
+      'UTC',
+    )
+    expect(payload.property).toMatchObject({
+      property_type_id: 'pt1',
+      sqft: null,
+    })
+  })
 })
 
 describe('buildCreateJobPayload: recurring fields', () => {

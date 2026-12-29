@@ -39,7 +39,7 @@ export type CreateCleaningJobPayload = {
     | { id: string }
     | {
         property_type_id: string
-        sqft: number
+        sqft: number | null
         address_line_1: string
         address_line_2: string | null
         city: string
@@ -181,7 +181,7 @@ function contactDetails(contact: NewContactValues): {
 /** A typed-in property's address and details, trimmed; blanks become null where optional. */
 function propertyDetails(property: NewPropertyValues): {
   property_type_id: string
-  sqft: number
+  sqft: number | null
   address_line_1: string
   address_line_2: string | null
   city: string
@@ -192,7 +192,7 @@ function propertyDetails(property: NewPropertyValues): {
 } {
   return {
     property_type_id: need(property.property_type_id, 'property type'),
-    sqft: need(property.sqft, 'square feet'),
+    sqft: property.sqft ?? null,
     address_line_1: trimmed(property.address_line_1, 'address line 1'),
     address_line_2: blankToNull(property.address_line_2),
     city: trimmed(property.city, 'city'),

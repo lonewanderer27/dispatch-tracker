@@ -162,7 +162,7 @@ export function ClientCreate() {
         </Checkbox>
         {withProperty ? (
           <Row gutter={16}>
-            <PropertyFields namePath={NEW_PROPERTY_PATH} requireSqft={false} fourAcross />
+            <PropertyFields namePath={NEW_PROPERTY_PATH} fourAcross />
           </Row>
         ) : null}
         <Checkbox
