@@ -1,3 +1,5 @@
+import { clearPermissionsCache } from '@/shared/auth/permissionsCache'
+
 /**
  * How long a signed-in user's identity (id, name, role) is reused. Access checks ask for it on every
  * button of a list, so it must not cost a request each time. A role change shows after this delay.
@@ -15,9 +17,10 @@ export interface IdentityInfo {
 
 let identityCache: { until: number; promise: Promise<IdentityInfo | null> } | null = null
 
-/** Forgets the cached identity, so the next check reads it again (on sign-in, sign-out, or profile save). */
+/** Forgets the cached identity and permissions, so the next check reads them again (on sign-in, sign-out, or profile save). */
 export function clearIdentityCache() {
   identityCache = null
+  clearPermissionsCache()
 }
 
 /** Returns a cached identity promise while fresh, or runs `loader` and caches its result for IDENTITY_TTL_MS. */
