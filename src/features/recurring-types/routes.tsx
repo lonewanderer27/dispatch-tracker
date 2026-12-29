@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { RetweetOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 
 const RecurringTypeList = lazy(() =>
@@ -30,8 +31,30 @@ export const recurringTypesFeature: FeatureModule = {
   routes: (
     <Route path="/recurring-types">
       <Route index element={<RecurringTypeList />} />
-      <Route path="create" element={<RecurringTypeCreate />} />
-      <Route path="edit/:id" element={<RecurringTypeEdit />} />
+      <Route
+        path="create"
+        element={
+          <CanAccess
+            resource="recurring_types"
+            action="create"
+            fallback={<Navigate to="/recurring-types" replace />}
+          >
+            <RecurringTypeCreate />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess
+            resource="recurring_types"
+            action="edit"
+            fallback={<Navigate to="/recurring-types" replace />}
+          >
+            <RecurringTypeEdit />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }

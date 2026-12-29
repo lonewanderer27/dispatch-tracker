@@ -1,5 +1,4 @@
 import { Avatar, Divider, Flex, Skeleton, Tag, Typography, theme } from 'antd'
-import { SUPER_ADMIN_ROLE_ID } from '@/shared/auth/roles'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import { Card } from '@/shared/ui/Card'
@@ -60,7 +59,7 @@ export function ProfileOverviewCard({ isLoaded, profile, email, timeZone }: Prop
                 {heading}
               </Typography.Title>
               <Tag
-                color={profile.role_id === SUPER_ADMIN_ROLE_ID ? 'red' : 'default'}
+                color={profile.roles?.name === 'Super Admin' ? 'red' : 'default'}
                 style={{ marginInlineEnd: 0 }}
                 data-testid="profile-role"
               >

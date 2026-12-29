@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { EnvironmentOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 
 const AreaList = lazy(() =>
@@ -24,8 +25,22 @@ export const areasFeature: FeatureModule = {
   routes: (
     <Route path="/areas">
       <Route index element={<AreaList />} />
-      <Route path="create" element={<AreaCreate />} />
-      <Route path="edit/:id" element={<AreaEdit />} />
+      <Route
+        path="create"
+        element={
+          <CanAccess resource="areas" action="create" fallback={<Navigate to="/areas" replace />}>
+            <AreaCreate />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess resource="areas" action="edit" fallback={<Navigate to="/areas" replace />}>
+            <AreaEdit />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }

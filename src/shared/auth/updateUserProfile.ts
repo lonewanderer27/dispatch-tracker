@@ -7,7 +7,7 @@ export interface UpdateUserInput {
   companyId: string | null
 }
 
-/** Calls the admin_update_profile function. The database rejects anyone who is not a Super Admin. */
+/** Calls the admin_update_profile function. The database rejects anyone without profiles update permission. */
 export async function updateUserProfile(
   client: AppSupabaseClient,
   input: UpdateUserInput,

@@ -28,7 +28,14 @@ export const usersFeature: FeatureModule = {
       }
     >
       <Route index element={<UserList />} />
-      <Route path="edit/:id" element={<UserEdit />} />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess resource="profiles" action="edit" fallback={<Navigate to="/users" replace />}>
+            <UserEdit />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }

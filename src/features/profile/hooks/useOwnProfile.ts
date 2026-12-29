@@ -1,11 +1,16 @@
 import { useState } from 'react'
-import { useGetIdentity, useInvalidate, useInvalidateAuthStore, useOne } from '@refinedev/core'
+import {
+  useCan,
+  useGetIdentity,
+  useInvalidate,
+  useInvalidateAuthStore,
+  useOne,
+} from '@refinedev/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchAuthUserEmail } from '@/features/profile/api/fetchAuthUserEmail'
 import { updateOwnDisplayName } from '@/features/profile/api/updateOwnDisplayName'
 import { updateOwnEmail } from '@/features/profile/api/updateOwnEmail'
 import { clearIdentityCache, type IdentityInfo } from '@/shared/auth/identityCache'
-import { isSuperAdmin } from '@/shared/auth/roles'
 import { updateUserProfile } from '@/shared/auth/updateUserProfile'
 import { supabase } from '@/shared/supabase'
 import type { UserRow } from '@/types/db'
@@ -49,9 +54,10 @@ export function useOwnProfile() {
     enabled: userId !== undefined,
   })
 
+  const { data: canEditProfiles } = useCan({ resource: 'profiles', action: 'edit' })
   const email = authEmailQuery.data?.email ?? identity?.email ?? ''
   const pendingEmail = authEmailQuery.data?.pendingEmail ?? null
-  const canEditCompany = isSuperAdmin(identity?.roleId)
+  const canEditCompany = canEditProfiles?.can === true
   const isLoaded = profile !== undefined && authEmailQuery.data !== undefined
 
   async function save(input: SaveOwnProfileInput): Promise<SaveOwnProfileResult> {

@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { UserOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 
 const CleanerList = lazy(() =>
@@ -29,9 +30,42 @@ export const cleanersFeature: FeatureModule = {
   routes: (
     <Route path="/cleaners">
       <Route index element={<CleanerList />} />
-      <Route path="create" element={<CleanerCreate />} />
-      <Route path="edit/:id" element={<CleanerEdit />} />
-      <Route path="link-companies" element={<CompanyCleanerCreate />} />
+      <Route
+        path="create"
+        element={
+          <CanAccess
+            resource="cleaners"
+            action="create"
+            fallback={<Navigate to="/cleaners" replace />}
+          >
+            <CleanerCreate />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess
+            resource="cleaners"
+            action="edit"
+            fallback={<Navigate to="/cleaners" replace />}
+          >
+            <CleanerEdit />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="link-companies"
+        element={
+          <CanAccess
+            resource="company_cleaners"
+            action="create"
+            fallback={<Navigate to="/cleaners" replace />}
+          >
+            <CompanyCleanerCreate />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }

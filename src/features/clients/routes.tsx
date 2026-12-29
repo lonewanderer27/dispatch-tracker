@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { SolutionOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 
 const ClientList = lazy(() =>
@@ -28,8 +29,26 @@ export const clientsFeature: FeatureModule = {
   routes: (
     <Route path="/clients">
       <Route index element={<ClientList />} />
-      <Route path="create" element={<ClientCreate />} />
-      <Route path="edit/:id" element={<ClientEdit />} />
+      <Route
+        path="create"
+        element={
+          <CanAccess
+            resource="clients"
+            action="create"
+            fallback={<Navigate to="/clients" replace />}
+          >
+            <ClientCreate />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess resource="clients" action="edit" fallback={<Navigate to="/clients" replace />}>
+            <ClientEdit />
+          </CanAccess>
+        }
+      />
       {/* Any signed-in role may read a client; Edit and Create invoice are hidden for a User. */}
       <Route path="show/:id" element={<ClientShow />} />
     </Route>

@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { ShopOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 
 const CompanyList = lazy(() =>
@@ -24,8 +25,30 @@ export const companiesFeature: FeatureModule = {
   routes: (
     <Route path="/companies">
       <Route index element={<CompanyList />} />
-      <Route path="create" element={<CompanyCreate />} />
-      <Route path="edit/:id" element={<CompanyEdit />} />
+      <Route
+        path="create"
+        element={
+          <CanAccess
+            resource="companies"
+            action="create"
+            fallback={<Navigate to="/companies" replace />}
+          >
+            <CompanyCreate />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess
+            resource="companies"
+            action="edit"
+            fallback={<Navigate to="/companies" replace />}
+          >
+            <CompanyEdit />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }

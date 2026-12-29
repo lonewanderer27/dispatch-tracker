@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CreateButton, DeleteButton, EditButton, List, useTable } from '@refinedev/antd'
-import { useInvalidate, useUpdate } from '@refinedev/core'
+import { useCan, useInvalidate, useUpdate } from '@refinedev/core'
 import { Button, Space, Table, Typography, message } from 'antd'
 import { CloseOutlined, DragOutlined, SaveOutlined } from '@ant-design/icons'
 import {
@@ -29,6 +29,7 @@ export function RecurringTypeList() {
   })
   const { mutateAsync: updateRow } = useUpdate<RecurringType>()
   const invalidate = useInvalidate()
+  const { data: canEdit } = useCan({ resource: 'recurring_types', action: 'edit' })
 
   // `draft` is null when not editing; otherwise the reordered rows held in state.
   const [draft, setDraft] = useState<RecurringType[] | null>(null)
@@ -112,7 +113,7 @@ export function RecurringTypeList() {
               onClick={() => {
                 setDraft(serverRows)
               }}
-              disabled={serverRows.length < 2}
+              disabled={canEdit?.can !== true || serverRows.length < 2}
             >
               Reorder
             </Button>
