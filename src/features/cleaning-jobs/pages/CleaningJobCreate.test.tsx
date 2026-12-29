@@ -121,7 +121,7 @@ describe('CleaningJobCreate', () => {
       'Client',
       'Contact',
       'Property',
-      'Estimated hours',
+      'Hours',
       'Rate (CAD)',
       'Notes',
     ]) {

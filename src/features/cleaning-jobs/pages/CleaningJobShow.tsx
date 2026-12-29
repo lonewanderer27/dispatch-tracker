@@ -5,10 +5,17 @@ import { Alert, Button, Card, Col, Divider, Flex, Row, Space, Tag, Typography, t
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { EditJobRecurringModal } from '@/features/cleaning-jobs/components/EditJobRecurringModal'
+import { ExtendHoursModal } from '@/features/cleaning-jobs/components/ExtendHoursModal'
+import { HourExtensionHistory } from '@/features/cleaning-jobs/components/HourExtensionHistory'
 import { JobFeedbackSection } from '@/features/cleaning-jobs/components/JobFeedbackSection'
 import { RescheduleJobModal } from '@/features/cleaning-jobs/components/RescheduleJobModal'
+import { useCleaningJobHourDurations } from '@/features/cleaning-jobs/hooks/useCleaningJobHourDurations'
 import { useCompleteAddress } from '@/features/cleaning-jobs/hooks/useCompleteAddress'
-import { isJobCancelled } from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
+import {
+  isJobCancelled,
+  isJobInProgress,
+} from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
+import { formatHours } from '@/features/cleaning-jobs/utils/hoursFormat'
 import { contactName } from '@/features/cleaning-jobs/utils/createJobForm'
 import { unwrapRecurringJob, type EditJobRow } from '@/features/cleaning-jobs/utils/editJobForm'
 import { formatEffectivePeriod } from '@/shared/date-range/dateRange'
@@ -118,6 +125,10 @@ export function CleaningJobShow() {
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
   const { data: canCreateJob } = useCan({ resource: 'cleaning_jobs', action: 'create' })
   const { data: canEditJob } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
+  const { data: canExtendHours } = useCan({
+    resource: 'cleaning_jobs_hour_durations',
+    action: 'create',
+  })
   const invoiceCheck = useInvoiceCreationCheck()
   const jobPrefillOptions = useJobInvoicePrefillOptions()
   const { result: job, query } = useOne<ShowJobRow>({
@@ -127,9 +138,11 @@ export function CleaningJobShow() {
     queryOptions: { enabled: id !== undefined },
   })
   const address = useCompleteAddress(job?.property_id)
+  const hourDurations = useCleaningJobHourDurations(id)
   const [linkedInvoices, setLinkedInvoices] = useState<ExistingJobInvoice[]>([])
   const [recurringModalOpen, setRecurringModalOpen] = useState(false)
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const [extendHoursOpen, setExtendHoursOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -153,6 +166,14 @@ export function CleaningJobShow() {
     cleaning_status_id: job?.cleaning_status_id,
     status_name: job?.cleaning_statuses?.name,
   })
+  const isInProgress = isJobInProgress({
+    cleaning_status_id: job?.cleaning_status_id,
+    status_name: job?.cleaning_statuses?.name,
+  })
+  const durations = hourDurations.data ?? []
+  const latestDuration = durations.at(-1)
+  const effectiveHours = latestDuration ? latestDuration.new_hours : job?.hours
+  const hasExtensions = Boolean(job && latestDuration && latestDuration.new_hours !== job.hours)
   const canInvoice =
     !isCancelled &&
     job?.cleaning_statuses?.name === 'Done' &&
@@ -301,12 +322,31 @@ export function CleaningJobShow() {
                   >
                     <Metric label="Rate" value={job ? CAD.format(job.rate) : '-'} />
                     <Divider type="vertical" style={{ height: 26, margin: 0 }} />
-                    <Metric
-                      label="Est. hours"
-                      value={
-                        job ? `${String(job.est_hours)} ${job.est_hours === 1 ? 'hr' : 'hrs'}` : '-'
-                      }
-                    />
+                    <Flex align="flex-end" gap={8}>
+                      <Metric
+                        label="Hours"
+                        value={
+                          job && effectiveHours !== undefined ? formatHours(effectiveHours) : '-'
+                        }
+                      />
+                      {hasExtensions && job ? (
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          {`(orig. ${formatHours(job.hours)})`}
+                        </Typography.Text>
+                      ) : null}
+                      {isInProgress && canExtendHours?.can === true && job ? (
+                        <Button
+                          type="link"
+                          size="small"
+                          style={{ paddingInline: 4, height: 'auto' }}
+                          onClick={() => {
+                            setExtendHoursOpen(true)
+                          }}
+                        >
+                          Extend
+                        </Button>
+                      ) : null}
+                    </Flex>
                   </Flex>
                 </Flex>
 
@@ -528,6 +568,23 @@ export function CleaningJobShow() {
                   <Card
                     size="small"
                     styles={SIDE_CARD_STYLES}
+                    title={<SectionTitle>Hour extensions</SectionTitle>}
+                  >
+                    {hourDurations.error ? (
+                      <Alert type="error" showIcon message={hourDurations.error.message} />
+                    ) : (
+                      <HourExtensionHistory
+                        originalHours={job?.hours}
+                        extensions={durations}
+                        loading={hourDurations.isLoading}
+                        timeZone={timeZone}
+                      />
+                    )}
+                  </Card>
+
+                  <Card
+                    size="small"
+                    styles={SIDE_CARD_STYLES}
                     title={<SectionTitle>Feedback</SectionTitle>}
                   >
                     <JobFeedbackSection
@@ -568,6 +625,23 @@ export function CleaningJobShow() {
         timeZone={timeZone}
         onClose={() => {
           setRescheduleOpen(false)
+        }}
+      />
+      <ExtendHoursModal
+        job={
+          extendHoursOpen && job && effectiveHours !== undefined
+            ? {
+                id: job.id,
+                clientName: job.clients?.name ?? '',
+                schedule: job.schedule,
+                originalHours: job.hours,
+                currentHours: effectiveHours,
+              }
+            : null
+        }
+        timeZone={timeZone}
+        onClose={() => {
+          setExtendHoursOpen(false)
         }}
       />
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />

@@ -45,7 +45,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
 select lives_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values ('2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 2, 1, 50.00)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values ('2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 2, 1, 50.00)$$,
   'an Admin can insert into cleaning_jobs'
 );
 reset role;
@@ -60,7 +60,7 @@ select ok(
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values ('2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 2, 1, 50.00)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values ('2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 2, 1, 50.00)$$,
   '42501',
   null,
   'a User cannot insert into cleaning_jobs'
@@ -96,75 +96,75 @@ select is(
 );
 
 select lives_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate, pets, description) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 1, 0, 'Dog', 'Zero rate and optional text')$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate, pets, description) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 1, 0, 'Dog', 'Zero rate and optional text')$$,
   'a rate of 0 is allowed and pets and description are optional'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (null, 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (null, 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 1, 1)$$,
   '23502',
   null,
   'schedule is required'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), null, 'c2000000-0000-0000-0000-000000000001', 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), null, 'c2000000-0000-0000-0000-000000000001', 1, 1, 1)$$,
   '23502',
   null,
   'client_id is required'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', null, 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', null, 1, 1, 1)$$,
   '23502',
   null,
   'property_id is required'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', null, 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', null, 1, 1, 1)$$,
   '23502',
   null,
   'cleaning_status_id cannot be null'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), '99999999-9999-9999-9999-999999999999', 'c2000000-0000-0000-0000-000000000001', 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), '99999999-9999-9999-9999-999999999999', 'c2000000-0000-0000-0000-000000000001', 1, 1, 1)$$,
   '23503',
   null,
   'client_id must exist in clients'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999', 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999', 1, 1, 1)$$,
   '23503',
   null,
   'property_id must exist in properties'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999', 1, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', '99999999-9999-9999-9999-999999999999', 1, 1, 1)$$,
   '23503',
   null,
   'cleaning_status_id must exist in cleaning_statuses'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 0, 1, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 0, 1, 1)$$,
   '23514',
   null,
-  'est_hours must be greater than 0'
+  'hours must be greater than 0'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 0, 1)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 0, 1)$$,
   '23514',
   null,
   'cleaners_needed must be greater than 0'
 );
 
 select throws_ok(
-  $$insert into public.cleaning_jobs (schedule, client_id, property_id, est_hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 1, -0.01)$$,
+  $$insert into public.cleaning_jobs (schedule, client_id, property_id, hours, cleaners_needed, rate) values (now(), 'c1000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 1, 1, -0.01)$$,
   '23514',
   null,
   'rate cannot be negative'

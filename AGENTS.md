@@ -46,7 +46,7 @@ supabase/
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
                                19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details,
                                24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
-                               invoice_templates/tidy-team-<variant>.html), 23_invoices, 25_cleaners_hours, 26_recurring_cleaning_jobs, plus invoice_assets/ (seeded into Storage bucket
+                               invoice_templates/tidy-team-<variant>.html), 23_invoices, 25_cleaners_hours, 26_recurring_cleaning_jobs, 30_cleaning_jobs_hour_durations, plus invoice_assets/ (seeded into Storage bucket
                                invoice-assets via config.jsonc objects_path)
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   functions/render-invoice/    edge function + Deno tests; fills an invoice template (Mustache) for the preview and the print (0022)
@@ -114,6 +114,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Recurring cleaning jobs: [0025 Recurring cleaning jobs](docs/architecture/0025-Recurring-Cleaning-Jobs.md).
 - Dashboard metrics: [0029 Dashboard metrics](docs/architecture/0029-Dashboard-Metrics.md).
 - Permissions source of truth: [0030 App permissions as source of truth](docs/architecture/0030-App-Permissions-Source-Of-Truth.md).
+- Cleaning job hours & extensions: [0032 Cleaning job hours and extensions](docs/architecture/0032-Cleaning-Job-Hours-And-Extensions.md).
 
 ## Adding a table
 

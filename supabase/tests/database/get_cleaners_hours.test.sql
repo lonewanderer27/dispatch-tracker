@@ -55,7 +55,7 @@ insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
 
 -- Jobs in UTC and boundary instant (2099-01-05 03:00+00 = 2099-01-04 20:00 America/Edmonton).
 -- Uses seeded cleaning statuses: ...001 Booked, ...002 Confirmed, ...003 In Progress, ...004 Done.
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate) values
   ('c3000000-0000-0000-0000-000000000091', '2099-01-06 15:00:00+00', 'c1000000-0000-0000-0000-000000000097', 'c6000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', 6, 1, 100),
   ('c3000000-0000-0000-0000-000000000092', '2099-01-09 15:00:00+00', 'c1000000-0000-0000-0000-000000000097', 'c6000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000002', 4, 1, 100),
   ('c3000000-0000-0000-0000-000000000093', '2099-01-12 15:00:00+00', 'c1000000-0000-0000-0000-000000000097', 'c6000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', 8, 1, 100),
@@ -210,7 +210,7 @@ select results_eq(
 reset role;
 
 -- 13: Cancelled jobs do not count toward cleaner utilization or appear in hours_by_status.
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate) values
   ('c3000000-0000-0000-0000-000000000098', '2099-01-08 15:00:00+00', 'c1000000-0000-0000-0000-000000000097', 'c6000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', 10, 1, 100);
 insert into public.cleaning_job_assignments (cleaner_id, cleaning_job_id) values
   ('c2000000-0000-0000-0000-000000000091', 'c3000000-0000-0000-0000-000000000098');

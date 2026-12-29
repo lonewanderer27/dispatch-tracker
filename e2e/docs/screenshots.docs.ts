@@ -127,6 +127,20 @@ test.describe('Admin screens and modals', () => {
     await page.getByText('Happy with the result.').click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await snap(page, '16-feedback-modal.png')
+    await page.getByRole('button', { name: 'Close' }).first().click()
+
+    await page.goto('/cleaning-jobs/show/e3000000-0000-0000-0000-000000000071')
+    await expect(page.getByText('Hour extensions')).toBeVisible()
+    await expect(page.getByText('5.5 hrs', { exact: true })).toBeVisible()
+    await snap(page, '32-cleaning-job-show-extensions.png')
+
+    await page.getByRole('button', { name: 'Extend' }).click()
+    const extendDialog = page.getByRole('dialog')
+    await expect(extendDialog).toBeVisible()
+    await extendDialog.getByRole('button', { name: '+1.5 hrs' }).click()
+    await expect(extendDialog.getByText('7 hrs', { exact: true })).toBeVisible()
+    await snap(page, '33-extend-hours-modal.png')
+    await extendDialog.getByRole('button', { name: 'Cancel' }).click()
   })
 
   test('invoices create, list, show, mark paid, and payment history', async ({ page }) => {

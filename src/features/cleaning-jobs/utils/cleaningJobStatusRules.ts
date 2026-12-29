@@ -39,3 +39,24 @@ export function canTransitionToCancelled(
     currentStatusName === 'In Progress'
   )
 }
+
+/** True when `cleaning_jobs.hours` may still be edited directly (Booked or Confirmed only). */
+export function isHoursEditableStatus(
+  statusId: string | null | undefined,
+  statusName?: string | null,
+): boolean {
+  if (statusId === BOOKED_CLEANING_STATUS_ID || statusId === CONFIRMED_CLEANING_STATUS_ID) {
+    return true
+  }
+  return statusName === 'Booked' || statusName === 'Confirmed'
+}
+
+/** True when a job is currently In Progress and eligible for hour extensions. */
+export function isJobInProgress(job: JobStatusLike | null | undefined): boolean {
+  if (!job) return false
+  return (
+    job.cleaning_status_id === IN_PROGRESS_CLEANING_STATUS_ID ||
+    job.status_id === IN_PROGRESS_CLEANING_STATUS_ID ||
+    job.status_name === 'In Progress'
+  )
+}

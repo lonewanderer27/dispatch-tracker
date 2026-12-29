@@ -24,6 +24,7 @@ import { CancelJobModal } from '@/features/cleaning-jobs/components/CancelJobMod
 import { RescheduleJobModal } from '@/features/cleaning-jobs/components/RescheduleJobModal'
 import {
   canTransitionToCancelled,
+  isHoursEditableStatus,
   isJobCancelled,
 } from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
 import { CANCELLED_CLEANING_STATUS_ID } from '@/shared/status-stepper/lifecycleStatus'
@@ -35,6 +36,7 @@ import { JobPetsField } from '@/features/cleaning-jobs/components/JobPetsField'
 import { JobRecurringFields } from '@/features/cleaning-jobs/components/JobRecurringFields'
 import { JobWhenFields } from '@/features/cleaning-jobs/components/JobWhenFields'
 import { PreferredMark } from '@/features/cleaning-jobs/components/PreferredMark'
+import { useCleaningJobHourDurations } from '@/features/cleaning-jobs/hooks/useCleaningJobHourDurations'
 import { useSaveReady } from '@/features/cleaning-jobs/hooks/useSaveReady'
 import { cleaningJobKeys } from '@/features/cleaning-jobs/utils/cleaningJobKeys'
 import {
@@ -89,6 +91,8 @@ export function CleaningJobEdit() {
     meta: { select: EDIT_JOB_SELECT },
     queryOptions: { enabled: id !== undefined },
   })
+  const hourDurations = useCleaningJobHourDurations(id)
+  const latestDuration = (hourDurations.data ?? []).at(-1)
 
   // The job as saved is filled into the form once, when it and the time zone have loaded. Save
   // waits for that: a save before then would send empty cleaners and remove the saved ones.
@@ -102,6 +106,7 @@ export function CleaningJobEdit() {
   }, [job, isLoaded, timeZone, form])
 
   const isCancelled = isJobCancelled({ cleaning_status_id: job?.cleaning_status_id })
+  const isHoursLocked = Boolean(job && !isHoursEditableStatus(job.cleaning_status_id))
   const formValues = Form.useWatch([], form)
   const formReady = useSaveReady(form, formValues)
   const canSave = formReady && filled && !isCancelled
@@ -342,7 +347,11 @@ export function CleaningJobEdit() {
                   <Select {...propertySelectProps} placeholder="Property" />
                 </Form.Item>
               </Col>
-              <JobDetailFields />
+              <JobDetailFields
+                hoursLocked={isHoursLocked}
+                extendedHours={latestDuration?.new_hours}
+                originalHours={job?.hours}
+              />
               <JobPetsField />
               <JobNotesField />
             </Row>

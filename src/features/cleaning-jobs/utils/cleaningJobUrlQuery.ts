@@ -24,6 +24,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'recurring_type',
   'payment_status',
   'rating',
+  'hours',
   'rate',
 ]
 const DATE_RANGE_KEYS = Object.keys(DATE_RANGE_LABELS) as DateRangeKey[]

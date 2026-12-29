@@ -125,7 +125,7 @@ const JOB: ClientJobRow = {
   id: 'j1',
   schedule: '2026-12-01T09:00:00+00:00',
   rate: 180,
-  est_hours: 3,
+  hours: 3,
   description: 'Deep clean',
   property_id: PROP_ID,
   cleaning_statuses: { name: 'Done', color_motif: 'green' },

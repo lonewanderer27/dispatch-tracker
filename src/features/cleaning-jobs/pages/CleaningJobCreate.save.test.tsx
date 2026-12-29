@@ -166,7 +166,7 @@ async function fillRequiredFields() {
   })
   await choose('Contact', 'Pat Lee · 780-555-0100')
   await choose('Property', '12 Maple Ridge Crescent, Edmonton, AB')
-  await user.type(screen.getByLabelText('Estimated hours'), '3')
+  await user.type(screen.getByLabelText('Hours'), '3')
   await user.type(screen.getByLabelText('Rate (CAD)'), '150')
 }
 
@@ -177,7 +177,7 @@ async function fillBasics() {
   })
   await choose('Company', 'The Tidy Team')
   await choose('Cleaning type', 'Deep')
-  await user.type(screen.getByLabelText('Estimated hours'), '3')
+  await user.type(screen.getByLabelText('Hours'), '3')
   await user.type(screen.getByLabelText('Rate (CAD)'), '150')
 }
 
@@ -185,7 +185,7 @@ const EXPECTED_PAYLOAD = {
   schedule: '2026-12-01T16:00:00.000Z',
   company_id: 'co1',
   cleaning_type_ids: ['ct1'],
-  est_hours: 3,
+  hours: 3,
   rate: 150,
   notes: null,
   pets: null,
@@ -284,7 +284,7 @@ describe('CleaningJobCreate: save', () => {
     options.onError(new JobSaveError('Client does not belong to this company', '23503'))
     expect(messageError).toHaveBeenCalledWith('Client does not belong to this company')
     expect(navigate).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('Estimated hours')).toHaveValue('3')
+    expect(screen.getByLabelText('Hours')).toHaveValue('3')
   })
 
   it('says why Save is off, and stops saying it once the form is valid', async () => {
@@ -362,7 +362,7 @@ describe('CleaningJobCreate: save', () => {
       schedule: '2026-12-01T16:00:00.000Z',
       company_id: 'co1',
       cleaning_type_ids: ['ct1'],
-      est_hours: 3,
+      hours: 3,
       rate: 150,
       notes: null,
       pets: null,
@@ -418,7 +418,7 @@ describe('CleaningJobCreate: save', () => {
       schedule: '2026-12-01T16:00:00.000Z',
       company_id: 'co1',
       cleaning_type_ids: ['ct1'],
-      est_hours: 3,
+      hours: 3,
       rate: 150,
       notes: null,
       pets: null,

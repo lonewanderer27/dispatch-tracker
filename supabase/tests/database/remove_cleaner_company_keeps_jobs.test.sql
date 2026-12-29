@@ -43,7 +43,7 @@ insert into public.cleaners (id, first_name, last_name) values
   ('c2000000-0000-0000-0000-000000000001', 'Zed', 'Adams');
 insert into public.company_cleaners (cleaner_id, company_id) values
   ('c2000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001');
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, est_hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, rate) values
   ('c3000000-0000-0000-0000-000000000001', '2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 1, 50.00);
 insert into public.cleaning_job_assignments (cleaner_id, cleaning_job_id) values
   ('c2000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-000000000001');

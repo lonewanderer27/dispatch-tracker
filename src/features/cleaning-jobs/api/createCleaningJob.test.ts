@@ -8,7 +8,7 @@ const createPayload: CreateCleaningJobPayload = {
   schedule: '2026-12-01T16:00:00.000Z',
   company_id: 'co1',
   cleaning_type_ids: ['ct1'],
-  est_hours: 3,
+  hours: 3,
   rate: 150,
   notes: null,
   pets: null,

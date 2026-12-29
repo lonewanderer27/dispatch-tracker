@@ -70,7 +70,7 @@ select lives_ok(
     "schedule": "2026-12-01T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001", "c7000000-0000-0000-0000-000000000002"],
-    "est_hours": 3, "rate": 150, "notes": "case existing",
+    "hours": 3, "rate": 150, "notes": "case existing",
     "cleaner_ids": ["c2000000-0000-0000-0000-000000000001", "c2000000-0000-0000-0000-000000000002"],
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
@@ -85,7 +85,7 @@ select lives_ok(
     "schedule": "2026-12-02T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case no cleaners",
+    "hours": 2, "rate": 80, "notes": "case no cleaners",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -99,7 +99,7 @@ select lives_ok(
     "schedule": "2026-12-03T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 4, "rate": 200, "notes": "case new client",
+    "hours": 4, "rate": 200, "notes": "case new client",
     "cleaner_ids": ["c2000000-0000-0000-0000-000000000001"],
     "client": {"name": "Brand New Client"},
     "contact": {"first_name": "Nia", "last_name": "Fox", "contact_no": "555-0199"},
@@ -117,7 +117,7 @@ select throws_ok(
     "schedule": "2026-12-04T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case wrong contact",
+    "hours": 2, "rate": 80, "notes": "case wrong contact",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000002"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -132,7 +132,7 @@ select throws_ok(
     "schedule": "2026-12-04T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000002",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case wrong company",
+    "hours": 2, "rate": 80, "notes": "case wrong company",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -147,7 +147,7 @@ select throws_ok(
     "schedule": "2026-12-04T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 0, "rate": 80, "notes": "case zero hours",
+    "hours": 0, "rate": 80, "notes": "case zero hours",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -162,7 +162,7 @@ select throws_ok(
     "schedule": "2026-12-04T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": [],
-    "est_hours": 2, "rate": 80, "notes": "case no types",
+    "hours": 2, "rate": 80, "notes": "case no types",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -179,7 +179,7 @@ select throws_ok(
     "schedule": "2026-12-05T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case rollback",
+    "hours": 2, "rate": 80, "notes": "case rollback",
     "cleaner_ids": ["c2000000-0000-0000-0000-000000000001"],
     "client": {"name": "Rollback Client"},
     "contact": {"first_name": "Rob", "last_name": "Back", "contact_no": "555-0100"},
@@ -198,7 +198,7 @@ select throws_ok(
     "schedule": "2026-12-05T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case other company cleaner",
+    "hours": 2, "rate": 80, "notes": "case other company cleaner",
     "cleaner_ids": ["c2000000-0000-0000-0000-000000000003"],
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
@@ -215,7 +215,7 @@ select lives_ok(
     "schedule": "2026-12-06T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case new contact",
+    "hours": 2, "rate": 80, "notes": "case new contact",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"first_name": "Nia", "last_name": "Fox", "contact_no": "555-0199"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -228,7 +228,7 @@ select lives_ok(
     "schedule": "2026-12-07T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case new property",
+    "hours": 2, "rate": 80, "notes": "case new property",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 800,
@@ -244,7 +244,7 @@ select lives_ok(
     "schedule": "2026-12-07T17:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case new property no sqft",
+    "hours": 2, "rate": 80, "notes": "case new property no sqft",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": null,
@@ -260,7 +260,7 @@ select throws_ok(
     "schedule": "2026-12-08T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case blank contact",
+    "hours": 2, "rate": 80, "notes": "case blank contact",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"first_name": " ", "last_name": "Fox", "contact_no": "555-0199"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -277,7 +277,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case dup client",
+    "hours": 2, "rate": 80, "notes": "case dup client",
     "client": {"name": "  brand NEW client "},
     "contact": {"first_name": "Dan", "last_name": "Dup", "contact_no": "555-0300"},
     "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 900,
@@ -294,7 +294,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case dup contact",
+    "hours": 2, "rate": 80, "notes": "case dup contact",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"first_name": "pat", "last_name": "LEE", "contact_no": "555-0101"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -309,7 +309,7 @@ select lives_ok(
     "schedule": "2026-12-09T17:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case same name other number",
+    "hours": 2, "rate": 80, "notes": "case same name other number",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"first_name": "Pat", "last_name": "Lee", "contact_no": "555-0999"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -323,7 +323,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case contact id on new client",
+    "hours": 2, "rate": 80, "notes": "case contact id on new client",
     "client": {"name": "Contact Id Client"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -338,7 +338,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["99999999-9999-9999-9999-999999999998"],
-    "est_hours": 2, "rate": 80, "notes": "case unknown type",
+    "hours": 2, "rate": 80, "notes": "case unknown type",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -353,7 +353,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "not-a-uuid",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case bad id",
+    "hours": 2, "rate": 80, "notes": "case bad id",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -368,7 +368,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 25, "rate": 80, "notes": "case too many hours",
+    "hours": 25, "rate": 80, "notes": "case too many hours",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -383,7 +383,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2.5, "rate": 80, "notes": "case fractional hours",
+    "hours": 2.5, "rate": 80, "notes": "case fractional hours",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -398,7 +398,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 100000000, "notes": "case rate too big",
+    "hours": 2, "rate": 100000000, "notes": "case rate too big",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -413,7 +413,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case new property no address",
+    "hours": 2, "rate": 80, "notes": "case new property no address",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 900,
@@ -430,7 +430,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case negative sqft",
+    "hours": 2, "rate": 80, "notes": "case negative sqft",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": -5,
@@ -447,7 +447,7 @@ select throws_ok(
     "schedule": "2026-12-09T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case other clients property",
+    "hours": 2, "rate": 80, "notes": "case other clients property",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000002"}
@@ -463,7 +463,7 @@ select lives_ok(
     "schedule": "2026-12-09T18:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case duplicate cleaners",
+    "hours": 2, "rate": 80, "notes": "case duplicate cleaners",
     "cleaner_ids": ["c2000000-0000-0000-0000-000000000001", "c2000000-0000-0000-0000-000000000001"],
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
@@ -520,7 +520,7 @@ select is(
       and client_id = 'c1000000-0000-0000-0000-000000000001'
       and contact_id = 'c4000000-0000-0000-0000-000000000001'
       and property_id = 'c6000000-0000-0000-0000-000000000001'
-      and est_hours = 3 and rate = 150 and cleaners_needed = 2
+      and hours = 3 and rate = 150 and cleaners_needed = 2
       and schedule = '2026-12-01 16:00:00+00'),
   1::bigint,
   'the existing client job stores the client, contact, property, hours, rate and cleaner count'
@@ -607,7 +607,7 @@ select throws_ok(
     "schedule": "2026-12-06T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case user",
+    "hours": 2, "rate": 80, "notes": "case user",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}
@@ -623,7 +623,7 @@ select throws_ok(
     "schedule": "2026-12-06T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case user new client",
+    "hours": 2, "rate": 80, "notes": "case user new client",
     "client": {"name": "User New Client"},
     "contact": {"first_name": "Uma", "last_name": "New", "contact_no": "555-0400"},
     "property": {"property_type_id": "c5000000-0000-0000-0000-000000000001", "sqft": 900,
@@ -657,7 +657,7 @@ select lives_ok(
     "schedule": "2026-12-10T16:00:00.000Z",
     "company_id": "c0000000-0000-0000-0000-000000000001",
     "cleaning_type_ids": ["c7000000-0000-0000-0000-000000000001"],
-    "est_hours": 2, "rate": 80, "notes": "case super admin",
+    "hours": 2, "rate": 80, "notes": "case super admin",
     "client": {"id": "c1000000-0000-0000-0000-000000000001"},
     "contact": {"id": "c4000000-0000-0000-0000-000000000001"},
     "property": {"id": "c6000000-0000-0000-0000-000000000001"}

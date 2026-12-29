@@ -128,7 +128,7 @@ test('sign up, create a job, set preferred cleaners, edit and sort', async ({ pa
     )
 
     // Job details
-    await humanType(page, page.getByLabel('Estimated hours', { exact: true }), '4')
+    await humanType(page, page.getByLabel('Hours', { exact: true }), '4')
     await humanType(page, page.getByLabel('Rate (CAD)', { exact: true }), '400')
     await humanType(
       page,

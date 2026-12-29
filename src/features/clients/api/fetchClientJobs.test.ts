@@ -17,7 +17,7 @@ describe('fetchClientJobs', () => {
     await expect(fetchClientJobs(client, 'c1')).resolves.toEqual(rows)
     expect(from).toHaveBeenCalledWith('cleaning_jobs')
     expect(select).toHaveBeenCalledWith(
-      'id, schedule, rate, est_hours, description, property_id, ' +
+      'id, schedule, rate, hours, description, property_id, ' +
         'cleaning_statuses(name, color_motif), ' +
         'cleaning_job_cleaning_types(cleaning_types(name, color_motif)), ' +
         'cleaning_job_assignments(cleaners(id, first_name, middle_name, last_name))',

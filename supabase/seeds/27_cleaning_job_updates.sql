@@ -14,7 +14,7 @@ declare
   v_confirmed   timestamptz;
 begin
   for v_job in
-    select j.id, j.cleaning_status_id, j.created_at, j.schedule, j.est_hours
+    select j.id, j.cleaning_status_id, j.created_at, j.schedule, j.hours
       from public.cleaning_jobs j
      where j.id::text like 'e3000000-%'
        and (select count(*) from public.cleaning_job_updates u where u.cleaning_job_id = j.id) = 1
@@ -64,7 +64,7 @@ begin
       insert into public.cleaning_job_updates (
         cleaning_job_id, old_status_id, new_status_id, changed_by, created_at
       ) values (
-        v_job.id, c_in_progress, c_done, c_admin, v_job.schedule + make_interval(hours => v_job.est_hours)
+        v_job.id, c_in_progress, c_done, c_admin, v_job.schedule + make_interval(hours => v_job.hours)
       );
     end if;
   end loop;

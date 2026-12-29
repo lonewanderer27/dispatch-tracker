@@ -7,6 +7,7 @@ export type CleaningJobSortKey =
   | 'recurring_type'
   | 'payment_status'
   | 'rating'
+  | 'hours'
   | 'rate'
 type SortDirection = 'asc' | 'desc'
 export type PaymentStatusFilter = 'no_invoice' | 'draft' | 'awaiting_payment' | 'partial' | 'paid'

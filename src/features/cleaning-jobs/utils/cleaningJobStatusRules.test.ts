@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   canTransitionToCancelled,
+  isHoursEditableStatus,
   isJobCancelled,
+  isJobInProgress,
 } from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
 import {
   BOOKED_CLEANING_STATUS_ID,
@@ -33,5 +35,29 @@ describe('canTransitionToCancelled', () => {
     expect(canTransitionToCancelled(DONE_CLEANING_STATUS_ID, 'Done')).toBe(false)
     expect(canTransitionToCancelled(CANCELLED_CLEANING_STATUS_ID, 'Cancelled')).toBe(false)
     expect(canTransitionToCancelled(null, null)).toBe(false)
+  })
+})
+
+describe('isHoursEditableStatus', () => {
+  it('allows Booked and Confirmed only', () => {
+    expect(isHoursEditableStatus(BOOKED_CLEANING_STATUS_ID)).toBe(true)
+    expect(isHoursEditableStatus(CONFIRMED_CLEANING_STATUS_ID)).toBe(true)
+    expect(isHoursEditableStatus(undefined, 'Booked')).toBe(true)
+    expect(isHoursEditableStatus(undefined, 'Confirmed')).toBe(true)
+    expect(isHoursEditableStatus(IN_PROGRESS_CLEANING_STATUS_ID, 'In Progress')).toBe(false)
+    expect(isHoursEditableStatus(DONE_CLEANING_STATUS_ID, 'Done')).toBe(false)
+    expect(isHoursEditableStatus(CANCELLED_CLEANING_STATUS_ID, 'Cancelled')).toBe(false)
+    expect(isHoursEditableStatus(null, null)).toBe(false)
+  })
+})
+
+describe('isJobInProgress', () => {
+  it('detects In Progress only', () => {
+    expect(isJobInProgress({ cleaning_status_id: IN_PROGRESS_CLEANING_STATUS_ID })).toBe(true)
+    expect(isJobInProgress({ status_id: IN_PROGRESS_CLEANING_STATUS_ID })).toBe(true)
+    expect(isJobInProgress({ status_name: 'In Progress' })).toBe(true)
+    expect(isJobInProgress({ status_name: 'Booked' })).toBe(false)
+    expect(isJobInProgress({ status_name: 'Done' })).toBe(false)
+    expect(isJobInProgress(null)).toBe(false)
   })
 })

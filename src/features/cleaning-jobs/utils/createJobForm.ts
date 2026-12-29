@@ -43,7 +43,7 @@ export interface CleaningJobFormValues {
   new_client?: NewClientValues
   new_contact?: NewContactValues
   new_property?: NewPropertyValues
-  est_hours?: number
+  hours?: number
   rate?: number
   notes?: string
   pets?: string

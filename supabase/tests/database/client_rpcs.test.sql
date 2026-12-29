@@ -132,7 +132,7 @@ with p as (
       '1 Test St', 'Testville', 'AB', 'T0T 0T0', 'CA')
     returning id
 )
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, est_hours, cleaners_needed, rate)
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, rate)
 select 'f1000000-0000-0000-0000-000000000001', now(), 'd1000000-0000-0000-0000-00000000000e', p.id, 2, 1, 50
   from p;
 set local role authenticated;

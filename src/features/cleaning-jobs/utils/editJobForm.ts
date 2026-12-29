@@ -14,7 +14,7 @@ export interface EditJobFormValues {
   cleaning_type_ids?: string[]
   contact_id?: string
   property_id?: string
-  est_hours?: number
+  hours?: number
   rate?: number
   notes?: string
   pets?: string
@@ -77,7 +77,7 @@ export function jobToFormValues(job: EditJobRow, timeZone: string): EditJobFormV
     cleaning_type_ids: job.cleaning_job_cleaning_types.map((row) => row.cleaning_type_id),
     contact_id: job.contact_id ?? undefined,
     property_id: job.property_id,
-    est_hours: job.est_hours,
+    hours: job.hours,
     rate: job.rate,
     notes: job.description ?? undefined,
     pets: job.pets ?? undefined,
