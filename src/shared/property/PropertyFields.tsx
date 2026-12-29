@@ -16,8 +16,6 @@ interface Props {
    * because the fields watch this path.
    */
   namePath: (string | number)[]
-  /** Square feet is required by default. The Edit Client page turns it off. */
-  requireSqft?: boolean
   /** Four across from lg. The Edit Client page uses it. Default: two across from md. */
   fourAcross?: boolean
 }
@@ -26,7 +24,7 @@ interface Props {
  * The property fields (type, square feet, address, country, parking) with a "Preview in Google Maps"
  * button. Renders grid columns, so it goes inside a Row.
  */
-export function PropertyFields({ namePath, requireSqft = true, fourAcross = false }: Props) {
+export function PropertyFields({ namePath, fourAcross = false }: Props) {
   const fieldCol = fourAcross ? PROPERTY_FIELD_COL_FOUR : PROPERTY_FIELD_COL
   // preserve: the fields are set before they mount, so read the whole store.
   const property = Form.useWatch<PropertyValues | undefined>(namePath, { preserve: true })
@@ -57,7 +55,6 @@ export function PropertyFields({ namePath, requireSqft = true, fourAcross = fals
           name={name('sqft')}
           rules={[
             {
-              required: requireSqft,
               type: 'number',
               min: 1,
               max: 1000000,
@@ -65,7 +62,7 @@ export function PropertyFields({ namePath, requireSqft = true, fourAcross = fals
             },
           ]}
         >
-          <InputNumber min={1} max={1000000} style={{ width: '100%' }} />
+          <InputNumber min={1} max={1000000} placeholder="Optional" style={{ width: '100%' }} />
         </Form.Item>
       </Col>
       <Col {...fieldCol}>

@@ -205,7 +205,7 @@ export function ClientPropertiesSection({ clientId }: Props) {
             ) : (
               <>
                 <Row gutter={16}>
-                  <PropertyFields namePath={WHOLE_FORM} requireSqft={false} fourAcross />
+                  <PropertyFields namePath={WHOLE_FORM} fourAcross />
                 </Row>
                 <Flex gap={8}>
                   {selection.mode === 'add' ? (
