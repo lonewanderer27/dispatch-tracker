@@ -1,0 +1,18 @@
+/* The period selector is a segmented control from tablet width up, and a dropdown below it. */
+.ant-select.dashboard-dates-narrow {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-dates-wide {
+    display: none;
+  }
+
+  .ant-select.dashboard-dates-narrow {
+    display: inline-block;
+  }
+
+  .dashboard-range-popup .ant-picker-panels {
+    flex-direction: column;
+  }
+}
