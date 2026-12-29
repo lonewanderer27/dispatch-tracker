@@ -104,7 +104,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Code layout: [0008 Feature folders](docs/architecture/0008-Feature-Folders.md), [0013 Feature sub-folders](docs/architecture/0013-Feature-Hooks-Utils-Folders.md). Todos removal: [0009 Remove todos](docs/architecture/0009-Remove-Todos.md).
 - Look: [0010 The Tidy Team branding](docs/architecture/0010-Branding.md). Tests: [0012 E2E test scope](docs/architecture/0012-E2E-Test-Scope.md).
 - Lists: [0014 List state in the URL](docs/architecture/0014-List-State-In-URL.md).
-- Deployment: [0015 UAT deployment](docs/architecture/0015-UAT-Deployment.md). A merge to `main` deploys to UAT after `ci` passes.
+- Deployment: [0015 UAT deployment](docs/architecture/0015-UAT-Deployment.md), [0031 Prod deployment and backups](docs/architecture/0031-Prod-Deployment-And-Backups.md). Merges to `main` deploy to UAT; `promote-prod` promotes `main` to Prod and tags releases.
 - Sign-up confirmation: [0016 Email confirmation](docs/architecture/0016-Email-Confirmation.md). Password reset: [0017 Password reset](docs/architecture/0017-Password-Reset.md).
 - Invoices: [0018 Invoice templates](docs/architecture/0018-Invoice-Templates.md), [0020 Company billing details](docs/architecture/0020-Company-Billing-Details.md), [0022 Invoices](docs/architecture/0022-Invoices.md), [0026 Invoice payments](docs/architecture/0026-Invoice-Payments.md).
 - Cleaning job list edits: [0019 Compare-and-set updates](docs/architecture/0019-Compare-And-Set-Updates.md).

@@ -1,8 +1,7 @@
 name: keepalive
 
 # Free Supabase projects pause after about 7 days without activity. Send one
-# cheap database request a day so UAT never pauses. Add `prod` to the matrix
-# when the prod project exists.
+# cheap database request a day so UAT and Prod never pause.
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -18,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [uat]
+        environment: [uat, prod]
     environment: ${{ matrix.environment }}
     steps:
       - name: Query the ${{ matrix.environment }} database through the API

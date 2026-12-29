@@ -1,0 +1,167 @@
+name: promote-prod
+
+# One-click Prod release from main:
+# 1. Verifies the run was triggered from main and resolves/validates the target
+#    semver version (bump or optional manual override).
+# 2. Deploys the Prod app (deploy-prod) and Prod docs (deploy-docs-prod).
+# 3. Once both succeed, tags the deployed commit (vX.Y.Z+YYYYMMDDHHMM) and
+#    publishes a GitHub Release with auto-generated notes.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version increment for this Prod release (ignored when version override is set)'
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: 'Optional exact semver override (e.g. 1.0.0 or v1.0.0). Must be newer than the latest v* tag.'
+        type: string
+        required: false
+        default: ''
+
+concurrency:
+  group: promote-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  verify-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      previous_tag: ${{ steps.resolve.outputs.previous_tag }}
+    steps:
+      - name: Ensure release is promoted from main
+        run: |
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "promote-prod must be run from main (got ${{ github.ref }})." >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate target Prod version
+        id: resolve
+        env:
+          BUMP: ${{ inputs.bump }}
+          OVERRIDE: ${{ inputs.version }}
+        run: |
+          git fetch --tags origin
+          tags=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname)
+          latest=$(printf '%s\n' "$tags" | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\+.*)?$' | head -n 1 || true)
+
+          if [ -n "$latest" ]; then
+            latest_ver="${latest#v}"
+            latest_ver="${latest_ver%%+*}"
+            IFS='.' read -r latest_major latest_minor latest_patch <<< "$latest_ver"
+          fi
+
+          # Trim leading/trailing whitespace from optional manual override.
+          override="${OVERRIDE#"${OVERRIDE%%[![:space:]]*}"}"
+          override="${override%"${override##*[![:space:]]}"}"
+
+          if [ -n "$override" ]; then
+            override_ver="${override#v}"
+            if [[ ! "$override_ver" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "Invalid version override '$OVERRIDE'. Expected X.Y.Z or vX.Y.Z (e.g. 1.0.0)." >&2
+              exit 1
+            fi
+            IFS='.' read -r major minor patch <<< "$override_ver"
+            if [ -n "$latest" ]; then
+              is_newer=false
+              if [ "$major" -gt "$latest_major" ]; then
+                is_newer=true
+              elif [ "$major" -eq "$latest_major" ] && [ "$minor" -gt "$latest_minor" ]; then
+                is_newer=true
+              elif [ "$major" -eq "$latest_major" ] && [ "$minor" -eq "$latest_minor" ] && [ "$patch" -gt "$latest_patch" ]; then
+                is_newer=true
+              fi
+
+              if [ "$is_newer" != "true" ]; then
+                echo "Version override '$override_ver' must be newer than latest tag '$latest'." >&2
+                exit 1
+              fi
+            fi
+          else
+            if [ -z "$latest" ]; then
+              major=0
+              minor=0
+              patch=0
+            else
+              major="$latest_major"
+              minor="$latest_minor"
+              patch="$latest_patch"
+            fi
+
+            case "$BUMP" in
+              major)
+                major=$((major + 1))
+                minor=0
+                patch=0
+                ;;
+              minor)
+                minor=$((minor + 1))
+                patch=0
+                ;;
+              patch)
+                patch=$((patch + 1))
+                ;;
+              *)
+                echo "Invalid bump type: $BUMP" >&2
+                exit 1
+                ;;
+            esac
+          fi
+
+          next_version="${major}.${minor}.${patch}"
+          echo "version=$next_version" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=${latest:-none}" >> "$GITHUB_OUTPUT"
+          echo "Target Prod version: v${next_version} (previous: ${latest:-none})" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy-app:
+    needs: verify-main
+    uses: ./.github/workflows/deploy-prod.yml
+    secrets: inherit
+
+  deploy-docs:
+    needs: verify-main
+    uses: ./.github/workflows/deploy-docs-prod.yml
+    secrets: inherit
+
+  tag-release:
+    needs: [verify-main, deploy-app, deploy-docs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create semver tag and GitHub Release
+        env:
+          NEXT_VERSION: ${{ needs.verify-main.outputs.version }}
+          PREVIOUS_TAG: ${{ needs.verify-main.outputs.previous_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_stamp=$(date -u +%Y%m%d%H%M)
+          next_tag="v${NEXT_VERSION}+${release_stamp}"
+          gh release create "$next_tag" \
+            --target "$GITHUB_SHA" \
+            --title "$next_tag" \
+            --generate-notes
+
+          {
+            echo "### Promoted to Prod: \`$next_tag\`"
+            echo "- Previous tag: \`$PREVIOUS_TAG\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
