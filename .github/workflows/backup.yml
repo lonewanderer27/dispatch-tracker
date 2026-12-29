@@ -1,12 +1,9 @@
 name: backup
 
-# Free Supabase projects have no automated backups. Dump the database every
-# night, compress and encrypt it with age (public key only: the private key never
-# lives in GitHub) and keep it as a workflow artifact for 90 days.
-#
-# This repo is public, so anyone signed in to GitHub can download the artifact.
-# The encryption is what keeps the data private. Do not use this for prod data.
-# Add `prod` to the matrix only after moving to a private store.
+# Free Supabase projects have no automated backups. Dump the database and
+# invoice-assets Storage objects every night, compress and encrypt with age
+# (public key only: the private key never lives in GitHub) and keep as a
+# workflow artifact for 90 days.
 on:
   schedule:
     - cron: '43 17 * * *'
@@ -22,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [uat]
+        environment: [uat, prod]
     environment: ${{ matrix.environment }}
     concurrency:
       group: backup-${{ matrix.environment }}
@@ -53,51 +50,17 @@ jobs:
       - name: Link project
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
-      - name: Dump roles, schema and data
-        run: |
-          mkdir -p dump
-          supabase db dump --remote --role-only --file dump/roles.sql
-          supabase db dump --remote --file dump/schema.sql
-          # public holds the app data. From auth keep only users and identities. The other
-          # auth tables (sessions, tokens, MFA, OAuth, SSO, audit log) are rebuilt on sign-in,
-          # and their columns change between Supabase versions, which breaks a restore into a
-          # different version. A new auth table added by Supabase is included until listed here.
-          # Supabase Storage objects are not in a database dump: back them up separately if the
-          # app starts using Storage.
-          skip_auth=""
-          for t in audit_log_entries custom_oauth_providers flow_state instances oauth_clients \
-            sessions mfa_amr_claims mfa_factors mfa_challenges mfa_recovery_code_sets \
-            mfa_recovery_codes oauth_authorizations oauth_client_states oauth_consents \
-            one_time_tokens refresh_tokens sso_providers saml_providers saml_relay_states \
-            scim_tokens scim_users sso_domains webauthn_challenges webauthn_credentials; do
-            skip_auth="${skip_auth:+$skip_auth,}auth.$t"
-          done
-          supabase db dump --remote --data-only --use-copy --schema public,auth \
-            --exclude "$skip_auth" --file dump/data.sql
-          ls -l dump
-          # A near-empty dump means something went wrong. Fail instead of uploading it.
-          test "$(wc -c < dump/schema.sql)" -gt 5000
-          test "$(wc -c < dump/data.sql)" -gt 500
-
-      - name: Encrypt
+      - name: Dump database, Storage and encrypt
         env:
+          BACKUP_PREFIX: dispatch-tracker-${{ matrix.environment }}
           AGE_PUBLIC_KEY: ${{ vars.BACKUP_AGE_PUBLIC_KEY }}
-        run: |
-          test -n "$AGE_PUBLIC_KEY"
-          stamp=$(date -u +%Y-%m-%dT%H%MZ)
-          file="dispatch-tracker-${{ matrix.environment }}-${stamp}.tar.gz.age"
-          echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
-          echo "BACKUP_NAME=dispatch-tracker-${{ matrix.environment }}-${stamp}" >> "$GITHUB_ENV"
-          # Compress first: encrypted data cannot be compressed afterwards.
-          tar -C dump -czf - . | age --recipient "$AGE_PUBLIC_KEY" --output "$file"
-          rm -rf dump
+        run: bash .github/scripts/backup-supabase.sh
 
       - name: Upload as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.BACKUP_NAME }}
           path: ${{ env.BACKUP_FILE }}
-          # 90 days is the maximum GitHub allows on a public repository.
           retention-days: 90
           # Already compressed and encrypted: do not try to compress it again.
           compression-level: 0

@@ -1,0 +1,115 @@
+name: deploy-prod
+
+# Deploys a v* release tag (or manual run) to the Prod Supabase project and
+# Prod Cloudflare Pages project after taking a pre-deploy encrypted backup.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+  workflow_call:
+
+# One Prod deploy at a time. Never cancel a running one: a half-applied
+# migration run must finish.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: prod
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install age
+        # Ubuntu's apt age is too old for post-quantum keys (age1pq1...). Build the same
+        # release we use locally from the official module (checked by the Go checksum DB).
+        run: |
+          go install filippo.io/age/cmd/age@v1.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Link Prod project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Pre-deploy encrypted backup (DB and invoice-assets Storage)
+        env:
+          BACKUP_PREFIX: dispatch-tracker-prod-predeploy
+          AGE_PUBLIC_KEY: ${{ vars.BACKUP_AGE_PUBLIC_KEY }}
+          ALLOW_EMPTY_BOOTSTRAP: 'true'
+        run: bash .github/scripts/backup-supabase.sh
+
+      - name: Upload pre-deploy backup artifact
+        if: env.BACKUP_CREATED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 90
+          # Already compressed and encrypted: do not try to compress it again.
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Show pending migrations
+        run: |
+          {
+            echo '### Pending Prod migrations'
+            echo '```'
+            supabase db push --remote --dry-run
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply migrations
+        run: supabase db push --remote --yes
+
+      - name: Deploy edge functions
+        run: supabase functions deploy --yes
+
+      - name: Build web app with Prod env
+        env:
+          VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: pnpm build
+
+      - name: Deploy to Cloudflare Pages (Prod)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=main --commit-dirty=true
+
+      - name: Smoke check
+        env:
+          APP_SITE_URL: ${{ vars.APP_SITE_URL }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          target="${APP_SITE_URL:-https://${CLOUDFLARE_PAGES_PROJECT}.pages.dev}"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "$target" > /dev/null
