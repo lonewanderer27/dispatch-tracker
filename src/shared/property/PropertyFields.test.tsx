@@ -46,12 +46,28 @@ describe('PropertyFields', () => {
   it('reads the values at the root of the form with an empty path', async () => {
     render(
       <Form initialValues={complete}>
-        <PropertyFields namePath={WHOLE_FORM} requireSqft={false} />
+        <PropertyFields namePath={WHOLE_FORM} />
       </Form>,
     )
     expect(screen.getByLabelText('Address line 1')).toHaveValue('1 Main St')
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Preview in Google Maps/ })).toBeEnabled()
     })
+  })
+
+  it('keeps Square feet optional', async () => {
+    let capturedValidate: (() => Promise<unknown>) | undefined
+    function Wrapper() {
+      const [antdForm] = Form.useForm()
+      capturedValidate = () => antdForm.validateFields()
+      return (
+        <Form form={antdForm} initialValues={{ ...complete, property_type_id: 't1' }}>
+          <PropertyFields namePath={WHOLE_FORM} />
+        </Form>
+      )
+    }
+    render(<Wrapper />)
+    expect(screen.getByLabelText('Square feet')).toHaveAttribute('placeholder', 'Optional')
+    await expect(capturedValidate?.()).resolves.toMatchObject({ property_type_id: 't1' })
   })
 })

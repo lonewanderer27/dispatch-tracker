@@ -445,6 +445,39 @@ describe('CleaningJobCreate: save', () => {
     })
   })
 
+  it('saves a new property without square feet', async () => {
+    renderCreate()
+    await fillBasics()
+    await choose('Client', 'Xavier Ashby')
+    await vi.waitFor(() => {
+      expect(screen.getByLabelText('Contact')).toBeEnabled()
+    })
+    await choose('Contact', 'Pat Lee · 780-555-0100')
+    await user.click(screen.getByLabelText('Property'))
+    await user.click(await screen.findByRole('button', { name: /New property/ }))
+    await choose('Property type', 'House')
+    fireEvent.change(screen.getByLabelText('Address line 1'), { target: { value: '45 Side St' } })
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Edmonton' } })
+    fireEvent.change(screen.getByLabelText('Province / state'), { target: { value: 'AB' } })
+    fireEvent.change(screen.getByLabelText('Postal code'), { target: { value: 'T5J 0N3' } })
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'CA' } })
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => {
+      expect(createJob).toHaveBeenCalledTimes(1)
+    })
+    expect(createJob.mock.calls[0]?.[0]).toMatchObject({
+      property: {
+        property_type_id: 'pt1',
+        sqft: null,
+        address_line_1: '45 Side St',
+      },
+    })
+  })
+
   it('sends the pets typed in the Pets field', async () => {
     renderCreate()
     await fillRequiredFields()
