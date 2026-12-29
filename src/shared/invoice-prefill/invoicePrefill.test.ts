@@ -364,6 +364,28 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
     ).toBe(`/invoices/create?issuer=${ISSUER}&billTo=company&billToCompany=${MAIDS}`)
   })
 
+  it('falls back to cleaning types when job description is null', () => {
+    const url = buildCreateInvoiceUrlFromJobs(
+      [
+        {
+          id: JOB_1,
+          company_id: ISSUER,
+          client_id: CLIENT,
+          description: null,
+          rate: 180,
+          cleaning_types: [{ name: 'Move-out' }],
+        },
+      ],
+      { userCompanyId: ISSUER },
+    )
+    const params = new URLSearchParams(url.split('?')[1])
+    expect(parseInvoicePrefill(params)).toMatchObject({
+      description: 'Move-out',
+      amount: 180,
+      cleaningJobIds: [JOB_1],
+    })
+  })
+
   it('builds readable job labels', () => {
     const labels = buildInvoiceJobLabels(
       [{ id: JOB_1, schedule: '2026-12-01T09:00:00+00:00', rate: 120 }],
