@@ -98,7 +98,7 @@ e2e/                           Playwright specs, global.setup.ts (one sign-in pe
 
 One numbered file each in [docs/architecture](docs/architecture). Add the next free number when a plan makes a major architectural change.
 
-- Access control: [0001 Role-based access](docs/architecture/0001-Role-Based-Access.md). Users page: [0002 User management](docs/architecture/0002-User-Management.md).
+- Access control: [0001 Role-based access](docs/architecture/0001-Role-Based-Access.md), [0030 App permissions as source of truth](docs/architecture/0030-App-Permissions-Source-Of-Truth.md). Users page: [0002 User management](docs/architecture/0002-User-Management.md).
 - Cleaning jobs: [0003 Data model](docs/architecture/0003-Cleaning-Job-Data-Model.md), [0004 List function and hooks](docs/architecture/0004-Cleaning-Jobs-List-Function.md), [0005 Preferred time zone](docs/architecture/0005-Preferred-Time-Zone.md), [0011 Create cleaning job function](docs/architecture/0011-Create-Cleaning-Job-Function.md), [0027 Status updates and lifecycle stepper](docs/architecture/0027-Cleaning-Job-And-Invoice-Status-Updates.md), [0028 Cancelled status and reschedule](docs/architecture/0028-Cancelled-Cleaning-Job-And-Reschedule.md). Saving an edit: `update_cleaning_job` in `supabase/migrations/0050_update_cleaning_job.sql`.
 - Local data: [0006 Seed data](docs/architecture/0006-Local-Seed-Data.md). Pill colours: [0007 Color motifs](docs/architecture/0007-Color-Motifs.md).
 - Code layout: [0008 Feature folders](docs/architecture/0008-Feature-Folders.md), [0013 Feature sub-folders](docs/architecture/0013-Feature-Hooks-Utils-Folders.md). Todos removal: [0009 Remove todos](docs/architecture/0009-Remove-Todos.md).
@@ -113,6 +113,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Subcontractors & profile company: [0024 Subcontractor relationship and profile company](docs/architecture/0024-Subcontractor-Relationship-And-Profile-Company.md).
 - Recurring cleaning jobs: [0025 Recurring cleaning jobs](docs/architecture/0025-Recurring-Cleaning-Jobs.md).
 - Dashboard metrics: [0029 Dashboard metrics](docs/architecture/0029-Dashboard-Metrics.md).
+- Permissions source of truth: [0030 App permissions as source of truth](docs/architecture/0030-App-Permissions-Source-Of-Truth.md).
 
 ## Adding a table
 
