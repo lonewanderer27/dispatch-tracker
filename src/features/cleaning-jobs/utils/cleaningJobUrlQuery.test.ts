@@ -69,6 +69,11 @@ describe('parseQuery', () => {
     expect(paymentStatus.sortBy).toBe('payment_status')
     expect(paymentStatus.sortDir).toBe('asc')
     expect(serializeQuery(paymentStatus).toString()).toBe('sort=payment_status&dir=asc')
+
+    const hours = parse('sort=hours&dir=asc')
+    expect(hours.sortBy).toBe('hours')
+    expect(hours.sortDir).toBe('asc')
+    expect(serializeQuery(hours).toString()).toBe('sort=hours&dir=asc')
   })
 
   it('falls back to the default for a bad range, sort, direction, page and size', () => {

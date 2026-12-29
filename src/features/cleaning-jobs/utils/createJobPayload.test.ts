@@ -42,7 +42,7 @@ const base: CleaningJobFormValues = {
   schedule: dayjs('2026-12-01T09:00:00'),
   company_id: 'co1',
   cleaning_type_ids: ['ct1', 'ct2'],
-  est_hours: 3,
+  hours: 3,
   rate: 150,
 }
 
@@ -64,7 +64,7 @@ describe('buildCreateJobPayload: existing client', () => {
       schedule: '2026-12-01T16:00:00.000Z',
       company_id: 'co1',
       cleaning_type_ids: ['ct1', 'ct2'],
-      est_hours: 3,
+      hours: 3,
       rate: 150,
       notes: 'Bring ladder',
       pets: null,

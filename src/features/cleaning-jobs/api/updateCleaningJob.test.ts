@@ -8,7 +8,7 @@ const payload: UpdateCleaningJobPayload = {
   schedule: '2026-02-01T15:30:00.000Z',
   cleaning_status_id: 's1',
   cleaning_type_ids: ['t1'],
-  est_hours: 4,
+  hours: 4,
   rate: 75.5,
   notes: null,
   pets: null,

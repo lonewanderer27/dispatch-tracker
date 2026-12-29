@@ -153,6 +153,12 @@ vi.mock('@/features/cleaning-jobs/hooks/useSetCleaningJobStatus', () => ({
 vi.mock('@/features/cleaning-jobs/hooks/useRescheduleCleaningJob', () => ({
   useRescheduleCleaningJob: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('@/features/cleaning-jobs/hooks/useExtendCleaningJobHours', () => ({
+  useExtendCleaningJobHours: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobHourDurations', () => ({
+  useCleaningJobHourDurations: () => ({ data: [], isLoading: false, error: null }),
+}))
 vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobs', () => ({
   useCleaningJobs: (...args: unknown[]) => useCleaningJobs(...args) as unknown,
 }))
@@ -223,6 +229,9 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
     payment_paid_amount: null,
     cancellation_reason: null,
     rescheduled_to_job_id: null,
+    hours: 4,
+    effective_hours: 4,
+    extension_count: 0,
     total_count: 1,
     ...overrides,
   }
@@ -304,6 +313,7 @@ describe('CleaningJobList', () => {
       'Notes',
       'Feedback',
       'Rating',
+      'Hours',
       'Rate (CAD)',
       'Payment Status',
       'Actions',
@@ -1267,5 +1277,59 @@ describe('CleaningJobList invoice action', () => {
       },
       expect.any(Object),
     )
+  })
+})
+
+describe('CleaningJobList hours column', () => {
+  it('displays effective and original hours, and only lets authorized users click In Progress hours', async () => {
+    statusMock.canEdit = true
+    useCleaningJobs.mockReturnValue({
+      data: {
+        rows: [
+          job({
+            id: 'j-booked',
+            client_name: 'Booked Client',
+            status_id: '10000000-0000-0000-0000-000000000001',
+            status_name: 'Booked',
+            hours: 4,
+            effective_hours: 4,
+            extension_count: 0,
+          }),
+          job({
+            id: 'j-prog',
+            client_name: 'Progress Client',
+            status_id: '10000000-0000-0000-0000-000000000003',
+            status_name: 'In Progress',
+            hours: 4,
+            effective_hours: 5.5,
+            extension_count: 1,
+          }),
+        ],
+        total: 2,
+      },
+      isFetching: false,
+      error: null,
+    })
+    const { unmount } = renderList()
+
+    expect(screen.getByText('4 hrs')).toBeInTheDocument()
+    expect(screen.getByText('5.5 hrs')).toBeInTheDocument()
+    expect(screen.getByText('(orig. 4 hrs)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Extend hours for Booked Client' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Extend hours for Progress Client' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Extend hours for Progress Client')).toBeInTheDocument()
+    unmount()
+
+    statusMock.canEdit = false
+    renderList()
+    expect(screen.queryByRole('button', { name: 'Extend hours for Progress Client' })).toBeNull()
+  })
+
+  it('sorts by Hours when clicking the Hours header', async () => {
+    renderList()
+    await user.click(screen.getByRole('columnheader', { name: 'Hours' }))
+    expect(lastQuery()).toMatchObject({ sortBy: 'hours', sortDir: 'asc', page: 1 })
   })
 })

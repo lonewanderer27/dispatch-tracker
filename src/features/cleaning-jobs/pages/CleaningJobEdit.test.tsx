@@ -6,7 +6,12 @@ import { updateCleaningJob } from '@/features/cleaning-jobs/api/updateCleaningJo
 import { CleaningJobEdit } from '@/features/cleaning-jobs/pages/CleaningJobEdit'
 import { JobSaveError } from '@/features/cleaning-jobs/utils/jobSaveError'
 import { DONE_CLEANING_STATUS_ID } from '@/shared/recurring-job/recurringTypes'
-import { CANCELLED_CLEANING_STATUS_ID } from '@/shared/status-stepper/lifecycleStatus'
+import {
+  BOOKED_CLEANING_STATUS_ID,
+  CANCELLED_CLEANING_STATUS_ID,
+  CONFIRMED_CLEANING_STATUS_ID,
+  IN_PROGRESS_CLEANING_STATUS_ID,
+} from '@/shared/status-stepper/lifecycleStatus'
 
 const useOne = vi.fn()
 const useList = vi.fn()
@@ -26,8 +31,14 @@ vi.mock('@/features/cleaning-jobs/components/PreferredStar', () => ({
     preferred ? <span aria-label="Preferred cleaner" /> : null,
 }))
 
+const useCleaningJobHourDurationsMock = vi.fn()
+
 vi.mock('@/features/cleaning-jobs/hooks/useCleanersHours', () => ({
   useCleanersHours: () => ({ data: undefined, isLoading: false }),
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobHourDurations', () => ({
+  useCleaningJobHourDurations: (...args: unknown[]) =>
+    useCleaningJobHourDurationsMock(...args) as unknown,
 }))
 
 vi.mock('@/shared/supabase', () => ({ supabase: {} }))
@@ -120,8 +131,8 @@ const job = {
   client_id: 'd1',
   property_id: 'p1',
   contact_id: 'c1',
-  cleaning_status_id: 's1',
-  est_hours: 4,
+  cleaning_status_id: BOOKED_CLEANING_STATUS_ID,
+  hours: 4,
   cleaners_needed: 1,
   rate: 75.5,
   pets: 'Two cats',
@@ -139,7 +150,9 @@ const job = {
 
 const OPTIONS: Record<string, { label: string; value: string }[]> = {
   cleaning_statuses: [
-    { label: 'Booked', value: 's1' },
+    { label: 'Booked', value: BOOKED_CLEANING_STATUS_ID },
+    { label: 'Confirmed', value: CONFIRMED_CLEANING_STATUS_ID },
+    { label: 'In Progress', value: IN_PROGRESS_CLEANING_STATUS_ID },
     { label: 'Done', value: DONE_CLEANING_STATUS_ID },
   ],
   contacts: [{ label: 'Pat Lee · 780-555-0100', value: 'c1' }],
@@ -161,6 +174,9 @@ beforeEach(() => {
   invalidateQueries.mockReset()
   invalidateQueries.mockResolvedValue(undefined)
   zone.loaded = true
+  useCleaningJobHourDurationsMock
+    .mockReset()
+    .mockReturnValue({ data: [], isLoading: false, error: null })
   useOne.mockReturnValue({ result: job, query: { isLoading: false } })
   // Amy works for the company, so she is in the list; her name shows once.
   useList.mockReturnValue({
@@ -246,9 +262,9 @@ describe('CleaningJobEdit', () => {
     })
     expect(updateCleaningJob).toHaveBeenCalledWith({}, 'j1', {
       schedule: '2026-02-01T15:30:00.000Z',
-      cleaning_status_id: 's1',
+      cleaning_status_id: BOOKED_CLEANING_STATUS_ID,
       cleaning_type_ids: ['t1'],
-      est_hours: 4,
+      hours: 4,
       rate: 75.5,
       notes: 'Back door',
       pets: 'Two cats',
@@ -459,5 +475,67 @@ describe('CleaningJobEdit', () => {
     await user.click(screen.getByLabelText('Status'))
     const cancelledOption = await screen.findByTitle('Cancelled')
     expect(cancelledOption).toHaveClass('ant-select-item-option-disabled')
+  })
+
+  it('allows editing Hours for Booked and Confirmed, and locks Hours for In Progress and Done', async () => {
+    useOne.mockReturnValue({
+      result: { ...job, cleaning_status_id: CONFIRMED_CLEANING_STATUS_ID },
+      query: { isLoading: false },
+    })
+    const { unmount } = render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    expect(screen.getByLabelText('Hours')).toBeEnabled()
+    unmount()
+
+    useOne.mockReturnValue({
+      result: { ...job, cleaning_status_id: IN_PROGRESS_CLEANING_STATUS_ID },
+      query: { isLoading: false },
+    })
+    const second = render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    expect(screen.getByLabelText('Hours')).toBeDisabled()
+    second.unmount()
+
+    useOne.mockReturnValue({
+      result: { ...job, cleaning_status_id: DONE_CLEANING_STATUS_ID },
+      query: { isLoading: false },
+    })
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    expect(screen.getByLabelText('Hours')).toBeDisabled()
+  })
+
+  it('displays the latest extended hours when locked and still sends original hours on save', async () => {
+    useOne.mockReturnValue({
+      result: { ...job, cleaning_status_id: IN_PROGRESS_CLEANING_STATUS_ID },
+      query: { isLoading: false },
+    })
+    useCleaningJobHourDurationsMock.mockReturnValue({
+      data: [
+        {
+          id: 'ext-1',
+          cleaning_job_id: 'j1',
+          new_hours: 5.5,
+          reason: 'Heavy buildup',
+          changed_by: null,
+          created_at: '2026-12-26T15:00:00Z',
+        },
+      ],
+      isLoading: false,
+      error: null,
+    })
+    render(<CleaningJobEdit />)
+    await waitForSaveEnabled()
+    expect(screen.getByLabelText('Hours')).toBeDisabled()
+    expect(screen.getByLabelText('Hours')).toHaveValue('5.5')
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => {
+      expect(updateCleaningJob).toHaveBeenCalledWith(
+        {},
+        'j1',
+        expect.objectContaining({ hours: 4 }),
+      )
+    })
   })
 })

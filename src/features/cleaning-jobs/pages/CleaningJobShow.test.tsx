@@ -12,6 +12,7 @@ const canMock = vi.hoisted(() => ({
   canCreateInvoice: false,
   canCreateJob: false,
   canEditJob: false,
+  canExtendHours: false,
 }))
 const fetchInvoicesForCleaningJobs = vi.fn()
 
@@ -43,9 +44,11 @@ vi.mock('@refinedev/core', () => ({
       can:
         resource === 'invoices'
           ? canMock.canCreateInvoice
-          : action === 'edit'
-            ? canMock.canEditJob
-            : canMock.canCreateJob,
+          : resource === 'cleaning_jobs_hour_durations'
+            ? canMock.canExtendHours
+            : action === 'edit'
+              ? canMock.canEditJob
+              : canMock.canCreateJob,
     },
   }),
 }))
@@ -86,6 +89,15 @@ vi.mock('@/features/cleaning-jobs/hooks/useClientFeedbacks', () => ({
 }))
 const useCleaningJobUpdatesMock = vi.fn()
 const useInvoicesUpdatesMock = vi.fn()
+const useCleaningJobHourDurationsMock = vi.fn()
+
+vi.mock('@/features/cleaning-jobs/hooks/useCleaningJobHourDurations', () => ({
+  useCleaningJobHourDurations: (...args: unknown[]) =>
+    useCleaningJobHourDurationsMock(...args) as unknown,
+}))
+vi.mock('@/features/cleaning-jobs/hooks/useExtendCleaningJobHours', () => ({
+  useExtendCleaningJobHours: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}))
 
 vi.mock('@/shared/status-stepper/useCleaningJobUpdates', () => ({
   useCleaningJobUpdates: (...args: unknown[]) => useCleaningJobUpdatesMock(...args) as unknown,
@@ -109,7 +121,7 @@ function showJob() {
     client_id: CLIENT_ID,
     schedule: '2026-12-01T09:00:00+00:00',
     rate: 75.5,
-    est_hours: 3,
+    hours: 3,
     pets: 'Two dogs in the garden',
     description: LONG_NOTES,
     property_id: 'p1',
@@ -162,6 +174,10 @@ beforeEach(() => {
   canMock.canCreateInvoice = false
   canMock.canCreateJob = false
   canMock.canEditJob = false
+  canMock.canExtendHours = false
+  useCleaningJobHourDurationsMock
+    .mockReset()
+    .mockReturnValue({ data: [], isLoading: false, error: null })
   fetchInvoicesForCleaningJobs.mockReset()
   fetchInvoicesForCleaningJobs.mockResolvedValue([])
   useCleaningJobUpdatesMock.mockReset().mockReturnValue({
@@ -507,5 +523,44 @@ describe('CleaningJobShow', () => {
       '/cleaning-jobs/show/e3000000-0000-0000-0000-000000000099',
     )
     expect(screen.queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+  })
+
+  it('shows hour extension history and Extend action on In Progress jobs when authorized', async () => {
+    canMock.canExtendHours = true
+    useOneMock.mockReturnValue({
+      result: {
+        ...showJob(),
+        cleaning_status_id: '10000000-0000-0000-0000-000000000003',
+        cleaning_statuses: { name: 'In Progress', color_motif: 'gold' },
+      },
+      query: { isLoading: false },
+    })
+    useCleaningJobHourDurationsMock.mockReturnValue({
+      data: [
+        {
+          id: 'ext-1',
+          cleaning_job_id: JOB_ID,
+          new_hours: 4.5,
+          reason: 'Heavy buildup',
+          changed_by: null,
+          created_at: '2026-12-01T11:00:00+00:00',
+        },
+      ],
+      isLoading: false,
+      error: null,
+    })
+
+    renderShow()
+
+    expect(screen.getByText('4.5 hrs')).toBeInTheDocument()
+    expect(screen.getByText('(orig. 3 hrs)')).toBeInTheDocument()
+    expect(screen.getByText('Hour extensions')).toBeInTheDocument()
+    expect(screen.getByText('3 hrs → 4.5 hrs')).toBeInTheDocument()
+    expect(screen.getByText('+1.5 hrs')).toBeInTheDocument()
+    expect(screen.getByText('Heavy buildup')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Extend' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Extend hours for Xavier Ashby')).toBeInTheDocument()
   })
 })
