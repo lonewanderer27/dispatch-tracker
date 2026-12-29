@@ -1,11 +1,11 @@
 # Deployment, backups and restore
 
-How a change gets to UAT, what runs when, and what to do when something breaks. The reasons behind these choices are in [0015 UAT deployment](architecture/0015-UAT-Deployment.md). Prod is not built yet (see "Not built yet").
+How a change gets to UAT and Prod, what runs when, and what to do when something breaks. The reasons behind these choices are in [0015 UAT deployment](architecture/0015-UAT-Deployment.md) and [0031 Prod deployment and backups](architecture/0031-Prod-Deployment-And-Backups.md).
 
 ## Shipping a change
 
 ```
-feature branch -> pull request -> ci passes -> merge commit -> main -> ci -> deploy-uat
+feature branch -> pull request -> ci passes -> merge commit -> main -> ci -> deploy-uat -> promote-prod -> Prod
 ```
 
 1. Branch from `main`, work locally, run `pnpm test:all`.
@@ -13,38 +13,64 @@ feature branch -> pull request -> ci passes -> merge commit -> main -> ci -> dep
 3. Merge with a **merge commit** (squash and rebase are off). Nobody pushes straight to `main`, and there is no bypass.
 4. The merge runs `ci` on `main`. When it passes, `deploy-uat` deploys that same commit.
 5. Open https://dispatch-tracker-uat.pages.dev and check the change.
+6. When ready to release to Prod, run `promote-prod` in GitHub Actions (see [Deploying to Prod (developer guide)](#deploying-to-prod-developer-guide) below).
 
-A merge that only changes docs does not run `ci`, so it does not deploy.
+A merge that only changes docs does not run `ci`, so it does not deploy the app (changes to `docs-site/**` deploy the UAT user guide via `deploy-docs-uat`).
+
+## Deploying to Prod (developer guide)
+
+Prod releases are automated by `.github/workflows/promote-prod.yml` so you do not have to calculate or push version tags manually.
+
+1. **Verify UAT first:** confirm the target commit on `main` passed `ci`, ran `deploy-uat`, and works as expected on https://dispatch-tracker-uat.pages.dev.
+2. **Run `promote-prod` in GitHub Actions:**
+   - Open **GitHub → Actions → `promote-prod` → Run workflow**.
+   - Keep **Use workflow from** set to `Branch: main` (the workflow rejects non-`main` branches).
+   - Choose **Version increment for this Prod release** (or enter **Optional exact semver override** such as `1.0.0` or `v1.0.0`):
+     - `patch` (`vX.Y.Z` → `vX.Y.(Z+1)+YYYYMMDDHHMM`) for bug fixes and small tweaks
+     - `minor` (`vX.Y.Z` → `vX.(Y+1).0+YYYYMMDDHHMM`) for new features
+     - `major` (`vX.Y.Z` → `v(X+1).0.0+YYYYMMDDHHMM`) for breaking or milestone releases
+     - **Manual override (`version`):** overrides `bump` when non-empty and fails fast before deploying if malformed or not newer than the latest `v*` tag
+   - Click **Run workflow**.
+3. **Monitor the run:**
+   - `promote-prod` deploys both the app (`deploy-prod`) and docs site (`deploy-docs-prod`) in parallel.
+   - Once both succeed, `tag-release` automatically computes the next `vX.Y.Z+YYYYMMDDHHMM` UTC tag (`v0.0.1+...` / `v0.1.0+...` / `v1.0.0+...` on the first release), tags the deployed `main` commit, and publishes a GitHub Release with auto-generated notes.
+   - Check **Pending Prod migrations** and **Promoted to Prod** in the job summary, confirm **Pre-deploy encrypted backup** uploaded a `dispatch-tracker-prod-predeploy-*` artifact (skipped only on initial empty-DB bootstrap), and open your Prod URL (`APP_SITE_URL` or `https://<CLOUDFLARE_PAGES_PROJECT>.pages.dev`) to verify.
+4. **Hotfixes & standalone re-deploys:**
+   - **Hotfix:** branch from `main`, merge a PR so `ci` and `deploy-uat` validate the fix first, then run `promote-prod` with `patch`.
+   - **Standalone / emergency re-deploy:** you can still run `deploy-prod` or `deploy-docs-prod` individually via **Run workflow**, or push a `v*` tag manually.
 
 ## What runs, and when
 
-| Workflow           | Trigger                                                | What it does                                                                                                                                                                                           |
-| ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ci`               | pull request, push to `main` (not docs-only)           | `changes` decides if code changed. `lint-and-unit` runs lint, typecheck, vitest and Deno tests. `db-and-e2e` starts local Supabase, checks the generated types, runs pgTAP and Playwright.             |
-| `deploy-uat`       | `ci` succeeds on a push to `main`, or run by hand      | Links the UAT project, prints pending migrations in the job summary, runs `db push`, deploys the edge function, builds with the UAT environment, deploys to Cloudflare Pages, checks the site answers. |
-| `deploy-docs-uat`  | push to `main` touching `docs-site/**`, or run by hand | Checks and builds `docs-site/` (`astro check` + `pnpm docs:build`) and deploys `docs-site/dist` to the UAT Cloudflare Pages docs project (`CLOUDFLARE_DOCS_PAGES_PROJECT`).                            |
-| `deploy-docs-prod` | push of a `v*` tag, or run by hand                     | Checks and builds `docs-site/` and deploys `docs-site/dist` to the Prod Cloudflare Pages docs project (`CLOUDFLARE_DOCS_PAGES_PROJECT` in the `prod` environment).                                     |
-| `keepalive`        | daily 03:17 UTC, or by hand                            | One database request through the API so the free UAT project does not pause after about 7 days idle. Fails (and GitHub emails) if the project is down or paused.                                       |
-| `backup`           | daily 17:43 UTC, or by hand                            | Dumps roles, schema and data, compresses, encrypts with `age`, keeps it as an artifact for 90 days.                                                                                                    |
+| Workflow           | Trigger                                                | What it does                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci`               | pull request, push to `main` (not docs-only)           | `changes` decides if code changed. `lint-and-unit` runs lint, typecheck, vitest and Deno tests. `db-and-e2e` starts local Supabase, checks the generated types, runs pgTAP and Playwright.          |
+| `deploy-uat`       | `ci` succeeds on a push to `main`, or run by hand      | Links the UAT project, prints pending migrations in the job summary, runs `db push`, deploys edge functions, builds with the UAT environment, deploys to Cloudflare Pages, checks the site answers. |
+| `deploy-prod`      | called by `promote-prod`, `v*` tag, or by hand         | Runs in `prod`. Takes a pre-deploy DB + Storage backup (skipped on initial empty bootstrap), pushes migrations, deploys edge functions, builds and deploys to Cloudflare Pages.                     |
+| `deploy-docs-uat`  | push to `main` touching `docs-site/**`, or run by hand | Checks and builds `docs-site/` (`astro check` + `pnpm docs:build`) and deploys `docs-site/dist` to the UAT Cloudflare Pages docs project (`CLOUDFLARE_DOCS_PAGES_PROJECT`).                         |
+| `deploy-docs-prod` | called by `promote-prod`, `v*` tag, or by hand         | Checks and builds `docs-site/` and deploys `docs-site/dist` to the Prod Cloudflare Pages docs project (`CLOUDFLARE_DOCS_PAGES_PROJECT` in the `prod` environment).                                  |
+| `promote-prod`     | run by hand on `main` (`bump` or `version` override)   | Verifies `main` and target version, runs `deploy-prod` and `deploy-docs-prod`, then creates the `v*` semver tag and GitHub Release with auto-generated notes.                                       |
+| `keepalive`        | daily 03:17 UTC, or by hand                            | One database request a day against `uat` and `prod` so free Supabase projects do not pause after about 7 days idle. Fails (and GitHub emails) if a project is down or paused.                       |
+| `backup`           | daily 17:43 UTC, or by hand                            | Dumps roles, schema, data and `invoice-assets` Storage for `uat` and `prod`, compresses, encrypts with `age`, keeps as an artifact for 90 days.                                                     |
 
-`deploy-uat` only deploys pushes from this repository. A pull request from a fork never gets the UAT secrets.
+`deploy-uat` only deploys pushes from this repository. A pull request from a fork never gets environment secrets.
 
 ## Setting up an environment (one time)
 
-The GitHub **environment** `uat` holds everything. Add each item under Settings, Environments, `uat`, never at repository level, or `prod` would share the values later.
+Each environment has its own GitHub **Environment** under Settings, Environments (`uat` and `prod`) — never add these at repository level, or `uat` and `prod` would share values. Leave `prod` without Required Reviewers and allow `main` + `v*` tags (or all branches/tags) so scheduled `keepalive` and `backup` runs execute unattended on `main`; gate prod releases with `v*` tag protection rules if desired.
 
-| Kind     | Name                            | Where the value comes from                                                                             |
-| -------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Secret   | `SUPABASE_ACCESS_TOKEN`         | Supabase account, Access Tokens (name it `uat-deploy-github-actions`)                                  |
-| Secret   | `SUPABASE_DB_PASSWORD`          | the database password set when creating the project                                                    |
-| Secret   | `SUPABASE_ANON_KEY`             | Supabase project, Settings, API Keys                                                                   |
-| Secret   | `CLOUDFLARE_API_TOKEN`          | Cloudflare token with only Account, Developer Platform, Pages, Edit                                    |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID`         | Cloudflare dashboard                                                                                   |
-| Variable | `SUPABASE_PROJECT_REF`          | Supabase project, Settings, General, Reference ID (20 letters)                                         |
-| Variable | `CLOUDFLARE_PAGES_PROJECT`      | the Pages project name (`dispatch-tracker-uat`)                                                        |
-| Variable | `CLOUDFLARE_DOCS_PAGES_PROJECT` | the Pages project name for the user-guide docs (`dispatch-tracker-docs-uat` / `dispatch-tracker-docs`) |
-| Variable | `DOCS_SITE_URL`                 | _(optional)_ full canonical URL of the docs site if using a custom domain                              |
-| Variable | `BACKUP_AGE_PUBLIC_KEY`         | the **public** age key (see below)                                                                     |
+| Kind     | Name                            | Environments               | Where the value comes from                                                                                           |
+| -------- | ------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Secret   | `SUPABASE_ACCESS_TOKEN`         | `uat`, `prod`              | Supabase account, Access Tokens (project-scoped; include API gateway key read scopes for `supabase storage` backups) |
+| Secret   | `SUPABASE_DB_PASSWORD`          | `uat`, `prod`              | the database password set when creating the project                                                                  |
+| Secret   | `SUPABASE_ANON_KEY`             | `uat`, `prod`              | Supabase project, Settings, API Keys                                                                                 |
+| Secret   | `CLOUDFLARE_API_TOKEN`          | `uat`, `prod`              | Cloudflare token with only Account, Developer Platform, Pages, Edit                                                  |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID`         | `uat`, `prod`              | Cloudflare dashboard                                                                                                 |
+| Variable | `SUPABASE_PROJECT_REF`          | `uat`, `prod`              | Supabase project, Settings, General, Reference ID (20 letters)                                                       |
+| Variable | `CLOUDFLARE_PAGES_PROJECT`      | `uat`, `prod`              | the Pages project name (`dispatch-tracker-uat` / `dispatch-tracker-prod`)                                            |
+| Variable | `APP_SITE_URL`                  | `prod` _(optional)_        | full canonical URL of the prod web app if using a custom domain                                                      |
+| Variable | `CLOUDFLARE_DOCS_PAGES_PROJECT` | `uat`, `prod`              | the Pages project name for the user-guide docs (`dispatch-tracker-docs-uat` / `dispatch-tracker-docs`)               |
+| Variable | `DOCS_SITE_URL`                 | `uat`, `prod` _(optional)_ | full canonical URL of the docs site if using a custom domain                                                         |
+| Variable | `BACKUP_AGE_PUBLIC_KEY`         | `uat`, `prod`              | the **public** age key (separate key pair per environment; see below)                                                |
 
 Also, once per project:
 
@@ -108,9 +134,9 @@ Sign-up and forgot-password each send an email. Locally it lands in Mailpit (htt
 
 ## Backups
 
-- Run it from Actions, `backup`, Run workflow, or wait for the nightly run. The result is an artifact at the bottom of the run page, kept 90 days (the most GitHub allows on a public repository).
-- The repository is public, so any signed-in GitHub user can download an artifact. The encryption is what protects it. This is acceptable for UAT test data. It is **not** acceptable for prod.
-- Supabase Storage files are not in a database dump. Back them up separately if the app starts using Storage.
+- Run it from Actions, `backup`, Run workflow, or wait for the nightly run. `deploy-prod` also writes a pre-deploy backup before pushing migrations (once the database has been bootstrapped).
+- Each archive contains `roles.sql`, `schema.sql`, `data.sql`, `storage-manifest.json`, and `storage/invoice-assets/` (when `invoice-assets` has objects).
+- The archive is kept as a workflow artifact for 90 days, encrypted with `age` (`BACKUP_AGE_PUBLIC_KEY`). While the repository is public, any signed-in GitHub user can download the encrypted artifact; keep the private key offline in a password manager and plan to make the repository private before storing sensitive production data.
 
 ## Restoring a backup
 
@@ -119,9 +145,9 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
 1. Download the artifact from the run page and unzip it. It holds one `.tar.gz.age` file.
 2. Put the private key from the password manager in a temporary file, then:
    ```bash
-   age -d -i key.txt dispatch-tracker-uat-*.tar.gz.age | tar -xz
+   age -d -i key.txt dispatch-tracker-*.tar.gz.age | tar -xz
    ```
-   This gives `roles.sql`, `schema.sql` and `data.sql`.
+   This gives `roles.sql`, `schema.sql`, `data.sql`, `storage-manifest.json`, and `storage/` (with `invoice-assets/` if present).
 3. Make an empty target with the migrations applied and no seeds: locally `supabase db reset --no-seed`, on a hosted project `supabase db push --remote`.
 4. Empty the two tables the migrations fill, then load the data:
    ```bash
@@ -129,9 +155,10 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
      -c "truncate table public.app_permissions, public.roles cascade;"
    docker exec -i supabase_db_dispatch-tracker psql -U postgres -d postgres -v ON_ERROR_STOP=1 < data.sql
    ```
-5. Compare the row counts with what you expect.
-6. Delete `key.txt` and the decrypted `.sql` files.
-7. Locally, `pnpm db:reset` puts your normal seeded data back.
+5. If `storage/invoice-assets/` has files, restore them to the `invoice-assets` bucket (`supabase storage cp --remote -r storage/invoice-assets ss:///` for a linked hosted project, or without `--remote` locally).
+6. Compare the row counts and `storage-manifest.json` with what you expect.
+7. Delete `key.txt`, `storage/`, `storage-manifest.json`, and the decrypted `.sql` files.
+8. Locally, `pnpm db:reset` puts your normal seeded data back.
 
 `schema.sql` is for reference only. The sign-up trigger lives on `auth.users` (outside the schema dump), and the migrations create it. A backup made before 2026-12-03 also holds every empty `auth` table, which fails to load into a different Supabase version: delete those `COPY` blocks first.
 
@@ -163,4 +190,4 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
 
 ## Not built yet
 
-Prod deploy (from a `v*` tag, with required reviewers), a private store for prod backups, an automated restore check, a restore onto a new hosted project, notifications. The list is in `.agents/plans/T3C-NNN-CICD-Environments-Draft.md`.
+A private off-GitHub store for prod backups (if keeping the repository public), an automated restore check, a restore test onto a new hosted project, notifications.
