@@ -44,7 +44,7 @@ insert into public.clients (id, company_id, name) values ('c1000000-0000-0000-00
 insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-000000000001', 'Test Property Type');
 insert into public.properties (id, client_id, property_type_id, address_line_1, city, province_state, postal_code, country_code)
 values ('c6000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '1 Test St', 'Testville', 'NSW', '2000', 'AU');
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate) values
   ('c3000000-0000-0000-0000-000000000001', now(),                     'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 1, 10),
   ('c3000000-0000-0000-0000-000000000002', now() - interval '1 day',  'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 1, 10),
   ('c3000000-0000-0000-0000-000000000003', now() - interval '2 days', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 1, 1, 10),

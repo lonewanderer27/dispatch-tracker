@@ -97,7 +97,7 @@ begin
   insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
     (v_cleaner, 10, daterange('2032-05-01', '2032-05-31', '[]'));
 
-  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, est_hours, cleaners_needed, rate) values
+  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, rate) values
     (v_job_done,  v_cl_new, v_prop_new, v_booked, '2032-05-10T16:00:00Z', 30, 1, 200.00),
     (v_job_multi, v_cl_ret, v_prop_ret, v_booked, '2032-05-12T16:00:00Z', 20, 1, 300.00),
     (v_job_resch, v_cl_ret, v_prop_ret, v_booked, '2032-05-20T16:00:00Z', 5,  1, 150.00),
