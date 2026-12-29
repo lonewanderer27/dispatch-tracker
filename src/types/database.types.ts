@@ -835,6 +835,12 @@ isOneToOne: false
 "create_client_property":
 { Args: { "p_address_line_1": string,"p_address_line_2"?: string,"p_city": string,"p_client_id": string,"p_country_code": string,"p_parking_instructions"?: string,"p_postal_code": string,"p_property_type_id": string,"p_province_state": string,"p_sqft"?: number }; Returns: string
                            },
+"dashboard_validate_range":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: string
+                           },
+"dashboard_validate_tz":
+{ Args: { "p_time_zone"?: string }; Returns: string
+                           },
 "delete_client":
 { Args: { "p_client_id": string }; Returns: undefined
                            },
@@ -876,6 +882,76 @@ isOneToOne: false
                            },
 "get_complete_address_for_property_id":
 { Args: { "p_property_id": string }; Returns: string
+                           },
+"get_dashboard_booked_hours_vs_capacity":
+{ Args: { "p_time_zone"?: string }; Returns: {
+              "booked_hours": number,"capacity_hours": number,"day": string
+            }[]
+                           },
+"get_dashboard_cancellations_by_month":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "cancellation_rate": number,"month_start": string,"not_rescheduled_count": number,"rescheduled_count": number
+            }[]
+                           },
+"get_dashboard_cleaner_utilization":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "booked_hours": number,"capacity_hours": number,"cleaner_id": string,"cleaner_name": string,"utilization_percent": number
+            }[]
+                           },
+"get_dashboard_days_to_pay_and_invoice":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "avg_days_to_invoice": number,"avg_days_to_pay": number,"month_start": string
+            }[]
+                           },
+"get_dashboard_invoiced_vs_collected":
+{ Args: { "p_date_from": string,"p_date_to": string }; Returns: {
+              "collected_amount": number,"invoiced_amount": number,"month_start": string
+            }[]
+                           },
+"get_dashboard_jobs_by_cleaning_type":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "cleaning_type_id": string,"color_motif": string,"job_count": number,"type_name": string
+            }[]
+                           },
+"get_dashboard_jobs_week_by_status":
+{ Args: { "p_time_zone"?: string }; Returns: {
+              "color_motif": string,"day": string,"job_count": number,"sort_order": number,"status_id": string,"status_name": string
+            }[]
+                           },
+"get_dashboard_kpis":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "cash_collected": number,"invoiced_revenue": number,"new_clients": number,"outstanding_receivables": number,"overdue_receivables": number,"prev_cash_collected": number,"prev_from": string,"prev_invoiced_revenue": number,"prev_new_clients": number,"prev_to": string,"unbilled_job_count": number,"unbilled_revenue": number
+            }[]
+                           },
+"get_dashboard_lost_vs_saved_revenue":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "lost_revenue": number,"month_start": string,"saved_revenue": number
+            }[]
+                           },
+"get_dashboard_payment_method_mix":
+{ Args: { "p_date_from": string,"p_date_to": string }; Returns: {
+              "amount": number,"payment_count": number,"payment_method": string
+            }[]
+                           },
+"get_dashboard_receivables_aging":
+{ Args: { "p_time_zone"?: string }; Returns: {
+              "amount": number,"bucket": string,"invoice_count": number,"sort_order": number
+            }[]
+                           },
+"get_dashboard_recurring_vs_one_off":
+{ Args: { "p_date_from": string,"p_date_to": string,"p_time_zone"?: string }; Returns: {
+              "category": string,"color_motif": string,"job_count": number,"sort_order": number
+            }[]
+                           },
+"get_dashboard_revenue_by_company":
+{ Args: { "p_date_from": string,"p_date_to": string }; Returns: {
+              "color_motif": string,"company_id": string,"company_name": string,"revenue": number
+            }[]
+                           },
+"get_dashboard_worklists":
+{ Args: { "p_limit"?: number,"p_time_zone"?: string }; Returns: {
+              "cancelled_not_rescheduled_count": number,"cancelled_not_rescheduled_items": Json,"done_not_invoiced_count": number,"done_not_invoiced_items": Json,"done_not_invoiced_total": number,"past_not_done_count": number,"past_not_done_items": Json,"understaffed_count": number,"understaffed_items": Json
+            }[]
                            },
 "get_invoice_payments":
 { Args: { "p_invoice_id": string }; Returns: {

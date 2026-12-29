@@ -43,7 +43,7 @@ test.describe('Admin screens and modals', () => {
 
   test('dashboard and profile preferences', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText(/welcome/i)).toBeVisible()
+    await expect(page.getByText('Invoiced revenue')).toBeVisible({ timeout: 15_000 })
     await snap(page, '01-dashboard-overview.png')
 
     await page.goto('/profile')

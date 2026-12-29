@@ -23,7 +23,7 @@ The left navigation menu in the app follows the order below:
 
 | Menu item             | What it is used for                               | Guide                                                              |
 | --------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
-| **Dashboard**         | Welcome home screen                               | [Roles & Permissions](/getting-started/roles-and-permissions/)     |
+| **Dashboard**         | Operations worklists, KPIs, and revenue charts    | [Roles & Permissions](/getting-started/roles-and-permissions/)     |
 | **Users**             | Assign roles and companies _(Super Admin only)_   | [User Management](/administration/user-management/)                |
 | **Companies**         | Default company, billing details, subcontractors  | [Companies](/clients-cleaners-companies/companies/)                |
 | **Clients**           | Clients, contacts, properties, preferred cleaners | [Clients](/clients-cleaners-companies/clients/)                    |

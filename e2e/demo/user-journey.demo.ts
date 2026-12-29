@@ -35,7 +35,7 @@ async function grantAdminRole(browser: Browser) {
   await admin.getByLabel('Email', { exact: true }).fill('superadmin@example.com')
   await admin.getByLabel('Password', { exact: true }).fill('superadmin-password-123')
   await admin.getByRole('button', { name: /sign in/i }).click()
-  await expect(admin.getByText(/welcome/i)).toBeVisible()
+  await expect(admin.getByText('Invoiced revenue')).toBeVisible({ timeout: 15_000 })
   await admin.goto('/users')
   const row = admin.locator('tbody tr.ant-table-row').filter({ hasText: 'No role' }).last()
   await row.getByRole('link').click()
@@ -75,7 +75,7 @@ test('sign up, create a job, set preferred cleaners, edit and sort', async ({ pa
     await humanClick(page, page.getByRole('button', { name: 'Sign out' }))
     await expect(page).toHaveURL(/\/login$/)
     await signIn(page, EMAIL, PASSWORD)
-    await expect(page.getByText(/welcome/i)).toBeVisible()
+    await expect(page.getByText('Invoiced revenue')).toBeVisible({ timeout: 15_000 })
     await pause(page, 1500)
   })
 
