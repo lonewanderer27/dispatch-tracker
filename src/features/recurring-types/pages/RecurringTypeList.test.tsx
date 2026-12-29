@@ -7,6 +7,7 @@ import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 
 const updateRow = vi.fn()
 const invalidate = vi.fn()
+const canState = vi.hoisted(() => ({ edit: true }))
 const dnd = vi.hoisted(() => ({
   onDragEnd: null as
     null | ((event: { active: { id: string }; over: { id: string } | null }) => void),
@@ -39,6 +40,7 @@ vi.mock('@refinedev/antd', () => ({
   useTable: () => ({ tableProps: { dataSource: rows, pagination: false } }),
 }))
 vi.mock('@refinedev/core', () => ({
+  useCan: () => ({ data: { can: canState.edit } }),
   useUpdate: () => ({ mutateAsync: updateRow }),
   useInvalidate: () => invalidate,
 }))
@@ -82,11 +84,18 @@ function drop(activeId: string, overId: string | null) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  canState.edit = true
   updateRow.mockResolvedValue({})
   invalidate.mockResolvedValue(undefined)
 })
 
 describe('RecurringTypeList reordering', () => {
+  it('disables the Reorder button when the user cannot edit recurring_types', () => {
+    canState.edit = false
+    render(<RecurringTypeList />)
+    expect(screen.getByRole('button', { name: /reorder/i })).toBeDisabled()
+  })
+
   it('starts out read-only with a Reorder button', () => {
     render(<RecurringTypeList />)
     expect(screen.getByRole('button', { name: /reorder/i })).toBeEnabled()

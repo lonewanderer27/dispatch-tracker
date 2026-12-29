@@ -3,9 +3,12 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useOwnProfile } from '@/features/profile/hooks/useOwnProfile'
-import { ADMIN_ROLE_ID, SUPER_ADMIN_ROLE_ID } from '@/shared/auth/roles'
+
+const ADMIN_ROLE_ID = '30000000-0000-0000-0000-000000000001'
+const SUPER_ADMIN_ROLE_ID = '30000000-0000-0000-0000-000000000003'
 
 const mocks = vi.hoisted(() => ({
+  useCan: vi.fn(),
   useGetIdentity: vi.fn(),
   useOne: vi.fn(),
   invalidate: vi.fn(),
@@ -18,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@refinedev/core', () => ({
+  useCan: (options: unknown) => mocks.useCan(options) as unknown,
   useGetIdentity: () => mocks.useGetIdentity() as unknown,
   useOne: (options: unknown) => mocks.useOne(options) as unknown,
   useInvalidate: () => mocks.invalidate,
@@ -65,6 +69,7 @@ const baseProfile = {
 describe('useOwnProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.useCan.mockReturnValue({ data: { can: false } })
     mocks.useGetIdentity.mockReturnValue({
       data: { id: 'u1', email: 'admin@example.com', roleId: ADMIN_ROLE_ID },
     })
@@ -128,7 +133,8 @@ describe('useOwnProfile', () => {
     })
   })
 
-  it('uses updateUserProfile for Super Admin when changing company or nickname', async () => {
+  it('uses updateUserProfile when profiles edit permission is granted', async () => {
+    mocks.useCan.mockReturnValue({ data: { can: true } })
     mocks.useGetIdentity.mockReturnValue({
       data: { id: 'u1', email: 'super@example.com', roleId: SUPER_ADMIN_ROLE_ID },
     })
