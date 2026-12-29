@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { ClockCircleOutlined } from '@ant-design/icons'
-import { Route } from 'react-router'
+import { CanAccess } from '@refinedev/core'
+import { Navigate, Route } from 'react-router'
 import type { FeatureModule } from '@/shared/featureModule'
 
 const CleaningStatusList = lazy(() =>
@@ -30,8 +31,30 @@ export const cleaningStatusesFeature: FeatureModule = {
   routes: (
     <Route path="/cleaning-statuses">
       <Route index element={<CleaningStatusList />} />
-      <Route path="create" element={<CleaningStatusCreate />} />
-      <Route path="edit/:id" element={<CleaningStatusEdit />} />
+      <Route
+        path="create"
+        element={
+          <CanAccess
+            resource="cleaning_statuses"
+            action="create"
+            fallback={<Navigate to="/cleaning-statuses" replace />}
+          >
+            <CleaningStatusCreate />
+          </CanAccess>
+        }
+      />
+      <Route
+        path="edit/:id"
+        element={
+          <CanAccess
+            resource="cleaning_statuses"
+            action="edit"
+            fallback={<Navigate to="/cleaning-statuses" replace />}
+          >
+            <CleaningStatusEdit />
+          </CanAccess>
+        }
+      />
     </Route>
   ),
 }

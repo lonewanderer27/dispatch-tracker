@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ProfileOverviewCard } from '@/features/profile/components/ProfileOverviewCard'
-import { ADMIN_ROLE_ID, SUPER_ADMIN_ROLE_ID } from '@/shared/auth/roles'
 import type { UserRow } from '@/types/db'
+
+const ADMIN_ROLE_ID = '30000000-0000-0000-0000-000000000001'
+const SUPER_ADMIN_ROLE_ID = '30000000-0000-0000-0000-000000000003'
 
 const baseProfile: UserRow = {
   id: 'u1',

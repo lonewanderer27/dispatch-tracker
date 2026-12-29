@@ -36,11 +36,11 @@ describe('updateUserProfile', () => {
     const client = {
       rpc: vi.fn().mockResolvedValue({
         data: null,
-        error: { message: 'only a Super Admin can update a user' },
+        error: { message: 'you do not have permission to update a user' },
       }),
     }
     await expect(updateUserProfile(client as unknown as AppSupabaseClient, input)).rejects.toThrow(
-      'only a Super Admin can update a user',
+      'you do not have permission to update a user',
     )
   })
 })

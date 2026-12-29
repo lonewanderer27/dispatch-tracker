@@ -968,17 +968,16 @@ isOneToOne: false
               "bill_to_kind": string,"bill_to_name": string,"cleaning_job_ids": (string)[],"due_date": string,"id": string,"invoice_date": string,"invoice_number": string,"issued_by_name": string,"paid_amount": number,"status_id": string,"status_name": string,"total": number,"total_job_count": number
             }[]
                            },
+"get_my_permissions":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "create": boolean,"delete": boolean,"read": boolean,"resource": string,"update": boolean
+            }[]
+                           },
 "has_permission":
 { Args: { "p_action": string,"p_resource": string }; Returns: boolean
                            },
 "invoice_number_prefix":
 { Args: { "p_company_id": string }; Returns: string
-                           },
-"is_admin":
-{ Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"is_super_admin":
-{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_valid_time_zone":
 { Args: { "tz": string }; Returns: boolean

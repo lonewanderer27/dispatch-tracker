@@ -1,6 +1,5 @@
 import { EditButton, List, useTable } from '@refinedev/antd'
 import { Space, Table, Tag, Typography } from 'antd'
-import { SUPER_ADMIN_ROLE_ID } from '@/shared/auth/roles'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import type { UserRow } from '@/types/db'
 
@@ -23,7 +22,7 @@ export function UserList() {
         <Table.Column<UserRow>
           title="Role"
           render={(_, record) => (
-            <Tag color={record.role_id === SUPER_ADMIN_ROLE_ID ? 'red' : 'default'}>
+            <Tag color={record.roles?.name === 'Super Admin' ? 'red' : 'default'}>
               {record.role_id === null ? 'No role' : (record.roles?.name ?? 'Unknown')}
             </Tag>
           )}

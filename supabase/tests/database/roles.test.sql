@@ -1,4 +1,4 @@
--- pgTAP: roles table, profiles.role_id, is_admin().
+-- pgTAP: roles table, profiles.role_id, has_permission().
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -105,7 +105,7 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
 
 -- 13-14: a Super Admin is recognised and can write.
-select is(public.is_admin(), true, 'is_admin() is true for a profile with the Super Admin role');
+select is(public.has_permission('roles', 'create'), true, 'has_permission(roles, create) is true for Super Admin');
 select lives_ok(
   $$insert into public.roles (name) values ('Test Role')$$,
   'a Super Admin can insert a role'
@@ -118,7 +118,7 @@ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
 
 -- 15-19: a User can read but not write.
-select is(public.is_admin(), false, 'is_admin() is false for a profile with the User role');
+select is(public.has_permission('roles', 'create'), false, 'has_permission(roles, create) is false for User');
 select ok(
   (select count(*) from public.roles) >= 2,
   'a User can read roles'

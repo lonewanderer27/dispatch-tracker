@@ -1,9 +1,22 @@
 import { render, screen } from '@testing-library/react'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { MemoryRouter, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clientsFeature } from '@/features/clients/routes'
 
+const access = vi.hoisted(() => ({ allowed: true, calls: [] as unknown[] }))
+
+vi.mock('@refinedev/core', () => ({
+  CanAccess: (props: {
+    resource?: string
+    action?: string
+    children: ReactNode
+    fallback: ReactNode
+  }) => {
+    access.calls.push({ resource: props.resource, action: props.action })
+    return access.allowed ? props.children : props.fallback
+  },
+}))
 // The pages reach the Supabase client; this suite only checks routing.
 vi.mock('@/features/clients/pages/ClientList', () => ({
   ClientList: () => <h1>Clients list</h1>,
@@ -29,6 +42,11 @@ function renderAt(path: string) {
 }
 
 describe('clients routes', () => {
+  beforeEach(() => {
+    access.allowed = true
+    access.calls = []
+  })
+
   it('declares the resource and its list, create, edit and show paths', () => {
     expect(clientsFeature.resource).toMatchObject({
       name: 'clients',
@@ -40,7 +58,7 @@ describe('clients routes', () => {
     })
   })
 
-  it('opens the list, create, edit and show routes', async () => {
+  it('opens the list, create, edit and show routes when permitted', async () => {
     const cases: [string, string][] = [
       ['/clients', 'Clients list'],
       ['/clients/create', 'Create client form'],
@@ -50,6 +68,17 @@ describe('clients routes', () => {
     for (const [path, heading] of cases) {
       const { unmount } = renderAt(path)
       expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+      unmount()
+    }
+    expect(access.calls).toContainEqual({ resource: 'clients', action: 'create' })
+    expect(access.calls).toContainEqual({ resource: 'clients', action: 'edit' })
+  })
+
+  it('redirects unauthorized visitors from create and edit back to the list', async () => {
+    access.allowed = false
+    for (const path of ['/clients/create', '/clients/edit/c1']) {
+      const { unmount } = renderAt(path)
+      expect(await screen.findByRole('heading', { name: 'Clients list' })).toBeInTheDocument()
       unmount()
     }
   })

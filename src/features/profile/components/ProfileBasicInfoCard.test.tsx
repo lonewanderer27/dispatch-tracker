@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProfileBasicInfoCard } from '@/features/profile/components/ProfileBasicInfoCard'
-import { ADMIN_ROLE_ID, SUPER_ADMIN_ROLE_ID } from '@/shared/auth/roles'
 import type { UserRow } from '@/types/db'
+
+const ADMIN_ROLE_ID = '30000000-0000-0000-0000-000000000001'
+const SUPER_ADMIN_ROLE_ID = '30000000-0000-0000-0000-000000000003'
 
 const mocks = vi.hoisted(() => ({
   onSave: vi.fn(),

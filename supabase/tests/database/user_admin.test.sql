@@ -1,8 +1,8 @@
--- pgTAP: is_super_admin() and admin_update_profile().
+-- pgTAP: profiles permissions in app_permissions and admin_update_profile().
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 -- Alice is a User, Carol is an Admin, Sam is a Super Admin.
@@ -47,7 +47,7 @@ select throws_ok(
   null,
   'a User cannot call admin_update_profile'
 );
-select is(public.is_super_admin(), false, 'is_super_admin() is false for a User');
+select is(public.has_permission('profiles', 'update'), false, 'has_permission(profiles, update) is false for a User');
 reset role;
 
 -- Act as Carol (Admin).
@@ -68,7 +68,14 @@ select throws_ok(
   null,
   'an Admin still cannot write role_id directly'
 );
-select is(public.is_super_admin(), false, 'is_super_admin() is false for an Admin');
+select is(public.has_permission('profiles', 'update'), false, 'has_permission(profiles, update) is false for an Admin');
+select is(
+  (select count(*) from public.profiles
+     where id in ('aaaaaaaa-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-00000000000c',
+                  'dddddddd-0000-0000-0000-00000000000d')),
+  1::bigint,
+  'an Admin sees only their own profile'
+);
 reset role;
 
 -- Act as Sam (Super Admin).
@@ -77,7 +84,7 @@ select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'dddddddd-0000-0000-0000-00000000000d', true);
 
 -- 7-11: a Super Admin reads and updates other users.
-select is(public.is_super_admin(), true, 'is_super_admin() is true for a Super Admin');
+select is(public.has_permission('profiles', 'update'), true, 'has_permission(profiles, update) is true for a Super Admin');
 select ok(
   (select count(*) from public.profiles
      where id in ('aaaaaaaa-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-00000000000c',
@@ -185,6 +192,26 @@ select throws_ok(
   'an Admin cannot write company_id directly'
 );
 reset role;
+
+-- 25-26: granting profiles update in app_permissions allows admin_update_profile without changing roles.
+update public.app_permissions
+set "update" = true
+where role_id = '30000000-0000-0000-0000-000000000001'
+  and resource = 'profiles';
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
+select lives_ok(
+  $$select public.admin_update_profile('aaaaaaaa-0000-0000-0000-00000000000a', 'Granted Via Matrix', '30000000-0000-0000-0000-000000000002')$$,
+  'granting profiles.update in app_permissions allows admin_update_profile'
+);
+reset role;
+select is(
+  (select display_name from public.profiles where id = 'aaaaaaaa-0000-0000-0000-00000000000a'),
+  'Granted Via Matrix',
+  'admin_update_profile persisted the update'
+);
 
 select * from finish();
 rollback;

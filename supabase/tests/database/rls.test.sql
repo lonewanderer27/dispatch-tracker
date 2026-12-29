@@ -47,8 +47,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
 
--- 6b: is_admin() is false for a normal user.
-select is(public.is_admin(), false, 'normal users are not admins (is_admin is false)');
+-- 6b: normal user has no permission to read all profiles.
+select is(public.has_permission('profiles', 'read'), false, 'normal users cannot read all profiles');
 
 -- 9: Alice cannot promote herself to admin.
 select throws_ok(
@@ -62,13 +62,13 @@ reset role;
 
 reset role;
 
--- 12: is_admin() is not callable by anon.
+-- 12: has_permission() is not callable by anon.
 set local role anon;
 select throws_ok(
-  'select public.is_admin()',
+  $$select public.has_permission('profiles', 'read')$$,
   '42501',
   null,
-  'anon cannot call is_admin()'
+  'anon cannot call has_permission()'
 );
 reset role;
 
