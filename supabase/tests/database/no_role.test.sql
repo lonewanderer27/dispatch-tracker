@@ -29,11 +29,11 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"e5500000-0000-0000-0000-00000000000e","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'e5500000-0000-0000-0000-00000000000e', true);
 
--- 2-5: no permission, no admin rights.
+-- 2-5: no permission, no profile admin rights.
 select is(public.has_permission('clients', 'read'), false, 'no role: cannot read clients');
 select is(public.has_permission('cleaning_jobs', 'read'), false, 'no role: cannot read cleaning jobs');
-select is(public.is_admin(), false, 'no role: not an admin');
-select is(public.is_super_admin(), false, 'no role: not a Super Admin');
+select is(public.has_permission('profiles', 'read'), false, 'no role: cannot read all profiles');
+select is(public.has_permission('profiles', 'update'), false, 'no role: cannot update users');
 
 -- 6-7: only her own profile; no role list.
 select is(

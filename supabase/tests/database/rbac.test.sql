@@ -1,4 +1,4 @@
--- pgTAP: Super Admin role, app_permissions, has_permission(), is_admin() with Super Admin.
+-- pgTAP: Super Admin role, app_permissions, has_permission().
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -121,8 +121,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
 
--- 16-23: an Admin writes the dispatch tables but not roles or app_permissions.
-select is(public.is_admin(), true, 'is_admin() is true for an Admin');
+-- 16-23: an Admin writes the dispatch tables but not profiles, roles or app_permissions.
+select is(public.has_permission('profiles', 'read'), false, 'Admin cannot read all profiles');
 select is(public.has_permission('roles', 'create'), false, 'Admin cannot create roles');
 select is(public.has_permission('app_permissions', 'update'), false, 'Admin cannot update app_permissions');
 select throws_ok(
@@ -158,8 +158,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'dddddddd-0000-0000-0000-00000000000d', true);
 
--- 24-32: a Super Admin is an Admin and can write roles and app_permissions.
-select is(public.is_admin(), true, 'is_admin() is true for a Super Admin');
+-- 24-32: a Super Admin can read profiles and write roles and app_permissions.
+select is(public.has_permission('profiles', 'read'), true, 'Super Admin can read all profiles');
 select is(public.has_permission('roles', 'create'), true, 'Super Admin can create roles');
 select is(public.has_permission('app_permissions', 'update'), true, 'Super Admin can update app_permissions');
 select is(public.has_permission('roles', 'bogus'), false, 'an unknown action is denied');
