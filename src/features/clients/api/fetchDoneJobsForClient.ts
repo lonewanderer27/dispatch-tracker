@@ -14,7 +14,7 @@ interface RawDoneJob {
   id: string
   schedule: string
   rate: number
-  description: string
+  description: string | null
   client_id: string
   clients?: { name: string } | null
   properties?: AddressParts | null

@@ -166,7 +166,7 @@ export function InvoiceShow() {
                         .map((link) => {
                           const job = link.cleaning_jobs
                           const detail = invoice.client_id
-                            ? job?.description.trim()
+                            ? job?.description?.trim()
                             : job?.clients?.name
                           const label = job
                             ? `${formatSchedule(job.schedule, timeZone)}${detail ? ` — ${detail}` : ''} (${formatCad(job.rate)})`

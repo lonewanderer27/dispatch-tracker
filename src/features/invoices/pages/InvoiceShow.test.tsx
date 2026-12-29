@@ -321,6 +321,38 @@ describe('InvoiceShow', () => {
     expect(jobLink).toHaveAttribute('href', '/cleaning-jobs/show/j1')
   })
 
+  it('renders a client-billed invoice linked to a cleaning job with null description', () => {
+    useInvoice.mockReturnValue({
+      data: {
+        ...SENT,
+        client_id: 'c1',
+        bill_to_company_id: null,
+        bill_to_company: null,
+        clients: { name: 'Xavier Ashby' },
+        invoice_cleaning_jobs: [
+          {
+            cleaning_job_id: 'j1',
+            cleaning_jobs: {
+              id: 'j1',
+              cleaning_status_id: '10000000-0000-0000-0000-000000000004',
+              created_at: '2026-11-24T09:00:00+00:00',
+              schedule: '2026-12-01T09:00:00+00:00',
+              description: null,
+              rate: 150,
+              clients: { name: 'Xavier Ashby' },
+            },
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    const jobLink = screen.getByRole('link', { name: /Tue 1 Dec 2026.*\(\$150\.00\)/ })
+    expect(jobLink).toHaveAttribute('href', '/cleaning-jobs/show/j1')
+    expect(jobLink.textContent).not.toContain('—')
+  })
+
   it('shows Total manpower hours and Tip when tip > 0', () => {
     useInvoice.mockReturnValue({
       data: { ...SENT, tip: 25, total: 235, total_hours: 6 },
