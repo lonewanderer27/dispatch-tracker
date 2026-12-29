@@ -108,7 +108,8 @@
         "./seeds/26_recurring_cleaning_jobs.sql",
         "./seeds/27_cleaning_job_updates.sql",
         "./seeds/28_invoices_updates.sql",
-        "./seeds/29_cancelled_cleaning_jobs.sql"
+        "./seeds/29_cancelled_cleaning_jobs.sql",
+        "./seeds/30_cleaning_jobs_hour_durations.sql"
       ]
     },
 

@@ -9,9 +9,9 @@
 -- are In Progress, Confirmed or Booked.
 
 -- Cleaning jobs (44). Schedules are Edmonton wall clock times.
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, est_hours, cleaners_needed, rate, pets, description, created_at)
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate, pets, description, created_at)
 select v.id::uuid, v.schedule::timestamp at time zone 'America/Edmonton', v.client_id::uuid, v.property_id::uuid, cs.id,
-       v.est_hours::integer, v.cleaners_needed::integer, v.rate::numeric, nullif(v.pets, ''), v.description,
+       v.hours::integer, v.cleaners_needed::integer, v.rate::numeric, nullif(v.pets, ''), v.description,
        (v.schedule::timestamp - interval '7 days') at time zone 'America/Edmonton'
 from (values
   ('e3000000-0000-0000-0000-000000000001', '2027-01-10 09:00', 'e1000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000001', 'Confirmed', '4', '1', '140.00', 'One friendly dog, keep the side gate shut', '4 hr regular clean'),
@@ -58,7 +58,7 @@ from (values
   ('e3000000-0000-0000-0000-000000000411', '2026-09-10 09:00', 'e1000000-0000-0000-0000-000000000124', 'e2000000-0000-0000-0000-000000000279', 'Done', '6', '2', '210.00', '', '6 hr regular clean'),
   ('e3000000-0000-0000-0000-000000000412', '2026-09-10 12:30', 'e1000000-0000-0000-0000-000000000124', 'e2000000-0000-0000-0000-000000000313', 'Done', '5', '2', '175.00', '', '5 hr regular clean'),
   ('e3000000-0000-0000-0000-000000000418', '2026-09-11 09:00', 'e1000000-0000-0000-0000-000000000018', 'e2000000-0000-0000-0000-000000000142', 'Done', '5', '2', '175.00', '', '5 hr regular clean')
-) as v(id, schedule, client_id, property_id, status, est_hours, cleaners_needed, rate, pets, description)
+) as v(id, schedule, client_id, property_id, status, hours, cleaners_needed, rate, pets, description)
 join public.cleaning_statuses cs on cs.name = v.status
 on conflict (id) do nothing;
 
