@@ -7,11 +7,17 @@ sidebar:
 
 ## Status progress stepper
 
-Open any job's **Show** page (`/cleaning-jobs/show/<id>`) to see the **Status progress** bar at the top. A normal job progresses through:
+Open any job's **Show** page (`/cleaning-jobs/show/<id>`) to see the **Status progress** bar at the top, the **Hours** metric (showing `(orig. ...)` if extended, plus an **Extend** link for Admins/Super Admins when the job is **In Progress**), and the **Hour extensions** history card on the right. A normal job progresses through:
 
 `Booked` → `Confirmed` → `In Progress` → `Done` → `Awaiting Payment` → _(optional `Partially Paid`)_ → `Fully Paid`
 
 ![Cleaning job Show page with lifecycle stepper](../../../assets/screenshots/11-cleaning-job-show-stepper.png)
+
+### Hour extensions on In Progress jobs
+
+When an **In Progress** job takes longer than planned, Admins and Super Admins can click **Extend** next to **Hours** (or click the job's hours on the [Cleaning Jobs list](/cleaning-jobs/jobs-list-and-filters/)) to add hours with a preset or custom reason. Every extension is logged newest-first in the **Hour extensions** card, alongside the original designated hours (`(orig. ...)`).
+
+![Cleaning job Show page with hour extensions](../../../assets/screenshots/32-cleaning-job-show-extensions.png)
 
 ## Changing status
 

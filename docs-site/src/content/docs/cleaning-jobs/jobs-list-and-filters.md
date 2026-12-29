@@ -24,8 +24,9 @@ All filters, search text, sorting, current page, and page size (`10`, `25`, or `
 ## Inline editing & shortcuts on the table
 
 - **Reorder columns:** Drag any column header (except **Actions**, which stays pinned on the right) to reorder the table. Your column order is saved in your browser.
-- **Sort columns:** Click **Status**, **Scheduled Date**, **Client Name**, **Cleaning Type**, **Recurring**, **Rating**, **Rate (CAD)**, or **Payment Status** headers to sort.
+- **Sort columns:** Click **Status**, **Scheduled Date**, **Client Name**, **Cleaning Type**, **Recurring**, **Rating**, **Hours**, **Rate (CAD)**, or **Payment Status** headers to sort.
 - **Inline edits (Admin / Super Admin):** On non-cancelled jobs, click the **Assignee** cell to assign or unassign cleaners, the **Status** pill to change status, or the **Cleaning Type** pills to update service types.
+- **Hours & extending In Progress jobs:** The **Hours** column shows each job's effective hours (with `(orig. ...)` underneath if extended). For **In Progress** jobs, Admins and Super Admins can click the hours value to open the **Extend hours** modal, pick a quick suggestion (`+0.5 hrs` to `+4 hrs`) or enter custom hours (`0.25` to `24`), choose a preset or **Custom** reason, and view the job's extension history.
 - **Client name:** Opens the client's read-only [View page](/clients-cleaners-companies/clients/) (`/clients/show/<id>`).
 - **Address:** Clicking a property address opens it in Google Maps in a new tab.
 - **Contact icons:** Phone, Messenger, or WhatsApp icons open or dial directly.
