@@ -17,7 +17,7 @@ Prod releases are promoted from `main` via `.github/workflows/promote-prod.yml` 
 
 ## Storage in backups
 
-`0055_invoice_templates.sql` stores company logos and fonts in the `invoice-assets` Storage bucket, which `supabase db dump` does not capture. `.github/scripts/backup-supabase.sh` runs `supabase storage ls --remote -r --output-format json ss:///invoice-assets` and copies objects with `supabase storage cp --remote -r` into the encrypted archive before running `age`.
+`0055_invoice_templates.sql` stores company logos and fonts in the `invoice-assets` Storage bucket, which `supabase db dump` does not capture. `.github/scripts/backup-supabase.sh` runs `supabase --experimental storage ls --remote -r --output-format json ss:///invoice-assets` and copies objects with `supabase --experimental storage cp --remote -r` into the encrypted archive before running `age`.
 
 ## Bootstrap guard in `deploy-prod.yml`
 

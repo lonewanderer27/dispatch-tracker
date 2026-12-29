@@ -155,7 +155,7 @@ Tested 2026-12-03 on a local stack. Do not restore into a public environment a b
      -c "truncate table public.app_permissions, public.roles cascade;"
    docker exec -i supabase_db_dispatch-tracker psql -U postgres -d postgres -v ON_ERROR_STOP=1 < data.sql
    ```
-5. If `storage/invoice-assets/` has files, restore them to the `invoice-assets` bucket (`supabase storage cp --remote -r storage/invoice-assets ss:///` for a linked hosted project, or without `--remote` locally).
+5. If `storage/invoice-assets/` has files, restore them to the `invoice-assets` bucket (`supabase --experimental storage cp --remote -r storage/invoice-assets ss:///` for a linked hosted project, or without `--remote` locally).
 6. Compare the row counts and `storage-manifest.json` with what you expect.
 7. Delete `key.txt`, `storage/`, `storage-manifest.json`, and the decrypted `.sql` files.
 8. Locally, `pnpm db:reset` puts your normal seeded data back.

@@ -40,9 +40,12 @@ test "$(wc -c < dump/schema.sql)" -gt 5000
 test "$(wc -c < dump/data.sql)" -gt 500
 
 # Back up invoice-assets Storage objects alongside the DB dump.
-supabase storage ls --remote -r --output-format json ss:///invoice-assets > dump/storage-manifest.json
-if jq -e 'if type == "array" then length > 0 else false end' dump/storage-manifest.json > /dev/null; then
-  supabase storage cp --remote -r ss:///invoice-assets dump/storage
+if ! supabase --experimental storage ls --remote -r --output-format json ss:///invoice-assets > dump/storage-manifest.json; then
+  cat dump/storage-manifest.json >&2
+  exit 1
+fi
+if jq -e '(if type == "object" then .paths // [] elif type == "array" then . else [] end) | any(type == "string" and (endswith("/") | not))' dump/storage-manifest.json > /dev/null; then
+  supabase --experimental storage cp --remote -r ss:///invoice-assets dump/storage
 fi
 
 : "${AGE_PUBLIC_KEY:?AGE_PUBLIC_KEY is required}"
