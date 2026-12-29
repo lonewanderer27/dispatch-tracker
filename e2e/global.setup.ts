@@ -20,7 +20,7 @@ for (const { file, email, password } of ACCOUNTS) {
     await page.waitForLoadState('networkidle')
     // Wait a moment for the app to render after auth
     await page.waitForTimeout(1000)
-    await expect(page.getByText(/welcome/i)).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText('Invoiced revenue')).toBeVisible({ timeout: 15_000 })
     await page.context().storageState({ path: file })
   })
 }
