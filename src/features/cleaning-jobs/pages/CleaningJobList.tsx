@@ -64,8 +64,13 @@ import { CleaningJobStatusSelect } from '@/features/cleaning-jobs/components/Cle
 import { CleaningJobFilterBar } from '@/features/cleaning-jobs/components/CleaningJobFilterBar'
 import { FeedbackModal } from '@/features/cleaning-jobs/components/FeedbackModal'
 import { NotesModal } from '@/features/cleaning-jobs/components/NotesModal'
+import { ExtendHoursModal } from '@/features/cleaning-jobs/components/ExtendHoursModal'
 import { RescheduleJobModal } from '@/features/cleaning-jobs/components/RescheduleJobModal'
-import { isJobCancelled } from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
+import {
+  isJobCancelled,
+  isJobInProgress,
+} from '@/features/cleaning-jobs/utils/cleaningJobStatusRules'
+import { formatHours } from '@/features/cleaning-jobs/utils/hoursFormat'
 import { ContactMethods } from '@/shared/contact/ContactMethods'
 import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { formatJobPaymentStatus } from '@/features/cleaning-jobs/utils/paymentStatus'
@@ -104,6 +109,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'recurring_type',
   'payment_status',
   'rating',
+  'hours',
   'rate',
 ]
 
@@ -129,6 +135,7 @@ export function CleaningJobList() {
   const [feedbackJob, setFeedbackJob] = useState<CleaningJobListRow | null>(null)
   const [notesJob, setNotesJob] = useState<CleaningJobListRow | null>(null)
   const [rescheduleJob, setRescheduleJob] = useState<CleaningJobListRow | null>(null)
+  const [extendHoursJob, setExtendHoursJob] = useState<CleaningJobListRow | null>(null)
   const [selectedJobsMap, setSelectedJobsMap] = useState<Record<string, CleaningJobListRow>>({})
   const [invoicesState, setInvoicesState] = useState<{
     key: string
@@ -141,6 +148,11 @@ export function CleaningJobList() {
   const { data: canCreateFeedback } = useCan({ resource: 'cleaning_feedbacks', action: 'create' })
   // Only a user who may create invoices gets the Invoice action on a Done job.
   const { data: canCreateInvoice } = useCan({ resource: 'invoices', action: 'create' })
+  // Only a user who may create hour extensions can click In Progress hours to extend.
+  const { data: canExtendHours } = useCan({
+    resource: 'cleaning_jobs_hour_durations',
+    action: 'create',
+  })
   const { result: cleanerRows } = useList<Cleaner>({
     resource: 'cleaners',
     pagination: { mode: 'off' },
@@ -714,6 +726,47 @@ export function CleaningJobList() {
           }
         />
       ),
+      hours: (
+        <Table.Column<CleaningJobListRow>
+          key="hours"
+          title="Hours"
+          sorter
+          sortOrder={sortOrderFor('hours')}
+          {...headerCell('hours')}
+          render={(_, record) => {
+            const hasExtension =
+              record.extension_count > 0 && record.effective_hours !== record.hours
+            const label = (
+              <Flex vertical gap={0}>
+                <span>{formatHours(record.effective_hours)}</span>
+                {hasExtension ? (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {`(orig. ${formatHours(record.hours)})`}
+                  </Typography.Text>
+                ) : null}
+              </Flex>
+            )
+            if (canExtendHours?.can === true && isJobInProgress(record)) {
+              return (
+                <Tooltip title="Click to extend hours">
+                  <Button
+                    type="link"
+                    size="small"
+                    aria-label={`Extend hours for ${record.client_name}`}
+                    style={{ padding: 0, height: 'auto', textAlign: 'left' }}
+                    onClick={() => {
+                      setExtendHoursJob(record)
+                    }}
+                  >
+                    {label}
+                  </Button>
+                </Tooltip>
+              )
+            }
+            return label
+          }}
+        />
+      ),
       rate: (
         <Table.Column<CleaningJobListRow>
           key="rate"
@@ -837,6 +890,7 @@ export function CleaningJobList() {
     canCreateInvoice?.can,
     canCreateJob?.can,
     canEdit?.can,
+    canExtendHours?.can,
     cleanerChoices,
     cleaningTypes,
     invoiceCheck.checkAndProceed,
@@ -988,6 +1042,23 @@ export function CleaningJobList() {
         timeZone={timeZone}
         onClose={() => {
           setRescheduleJob(null)
+        }}
+      />
+      <ExtendHoursModal
+        job={
+          extendHoursJob
+            ? {
+                id: extendHoursJob.id,
+                clientName: extendHoursJob.client_name,
+                schedule: extendHoursJob.schedule,
+                originalHours: extendHoursJob.hours,
+                currentHours: extendHoursJob.effective_hours,
+              }
+            : null
+        }
+        timeZone={timeZone}
+        onClose={() => {
+          setExtendHoursJob(null)
         }}
       />
       <ExistingInvoicesModal {...invoiceCheck.modalProps} />

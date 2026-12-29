@@ -17,7 +17,7 @@ export type CreateCleaningJobPayload = {
   schedule: string
   company_id: string
   cleaning_type_ids: string[]
-  est_hours: number
+  hours: number
   rate: number
   notes: string | null
   pets: string | null
@@ -114,7 +114,7 @@ export function buildCreateJobPayload(
     schedule: scheduleToIso(need(values.schedule, 'date and time'), timeZone),
     company_id: need(values.company_id, 'company'),
     cleaning_type_ids: need(values.cleaning_type_ids, 'cleaning type'),
-    est_hours: need(values.est_hours, 'estimated hours'),
+    hours: need(values.hours, 'hours'),
     rate: need(values.rate, 'rate'),
     notes: blankToNull(values.notes),
     pets: blankToNull(values.pets),

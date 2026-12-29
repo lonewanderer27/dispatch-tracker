@@ -28,4 +28,6 @@ export const cleaningJobKeys = {
     ] as const,
   feedbacks: (cleaningJobId: string | undefined) =>
     [...cleaningJobKeys.all, 'feedbacks', cleaningJobId] as const,
+  hourDurations: (cleaningJobId: string | undefined) =>
+    [...cleaningJobKeys.all, 'hour-durations', cleaningJobId] as const,
 }

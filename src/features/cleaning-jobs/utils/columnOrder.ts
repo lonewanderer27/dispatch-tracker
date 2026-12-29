@@ -13,6 +13,7 @@ export const DEFAULT_COLUMN_ORDER = [
   'notes',
   'feedback',
   'rating',
+  'hours',
   'rate',
   'payment_status',
 ] as const

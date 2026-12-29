@@ -45,6 +45,7 @@ export type CleanerCompanyLink = CompanyCleaner & {
 }
 export type CleaningType = Tables<'cleaning_types'>
 export type CleaningJob = Tables<'cleaning_jobs'>
+export type CleaningJobHourDuration = Tables<'cleaning_jobs_hour_durations'>
 export type CleaningStatus = Tables<'cleaning_statuses'>
 export type RecurringType = Tables<'recurring_types'>
 // The generated type says daterange is unknown; the REST API returns its text form (e.g. "[2026-01-01,)").
