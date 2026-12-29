@@ -112,6 +112,7 @@ One numbered file each in [docs/architecture](docs/architecture). Add the next f
 - Build: [0023 Route code splitting](docs/architecture/0023-Route-Code-Splitting.md) (feature pages load on demand).
 - Subcontractors & profile company: [0024 Subcontractor relationship and profile company](docs/architecture/0024-Subcontractor-Relationship-And-Profile-Company.md).
 - Recurring cleaning jobs: [0025 Recurring cleaning jobs](docs/architecture/0025-Recurring-Cleaning-Jobs.md).
+- Dashboard metrics: [0029 Dashboard metrics](docs/architecture/0029-Dashboard-Metrics.md).
 
 ## Adding a table
 
