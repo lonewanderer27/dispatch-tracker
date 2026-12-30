@@ -44,7 +44,8 @@ export interface CleaningJobFormValues {
   new_contact?: NewContactValues
   new_property?: NewPropertyValues
   hours?: number
-  rate?: number
+  /** Flat total rate for the whole job in CAD (not an hourly rate). */
+  total_rate?: number
   notes?: string
   pets?: string
   /** Optional. The ids of the cleaners assigned to the job. */
@@ -56,8 +57,8 @@ export interface CleaningJobFormValues {
 
 /** The most hours one job can be estimated at (the form and the database both enforce it). */
 export const MAX_HOURS = 24
-/** The largest rate the database column (numeric(10,2)) can hold. */
-export const MAX_RATE = 99999999.99
+/** The largest total rate the database column (numeric(10,2)) can hold. */
+export const MAX_TOTAL_RATE = 99999999.99
 /** The most characters the pets text can hold (the form and the database both enforce it). */
 export const MAX_PETS = 500
 

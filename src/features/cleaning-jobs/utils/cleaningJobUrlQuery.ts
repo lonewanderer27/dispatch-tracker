@@ -25,7 +25,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'payment_status',
   'rating',
   'hours',
-  'rate',
+  'total_rate',
 ]
 const DATE_RANGE_KEYS = Object.keys(DATE_RANGE_LABELS) as DateRangeKey[]
 const DAY = /^\d{4}-\d{2}-\d{2}$/

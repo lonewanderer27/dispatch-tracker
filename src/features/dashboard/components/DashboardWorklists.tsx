@@ -146,7 +146,7 @@ export function DashboardWorklists({ timeZone }: Props) {
                       {formatSchedule(item.schedule, timeZone)}
                     </Typography.Text>
                   </div>
-                  <Typography.Text strong>{formatCad(item.rate)}</Typography.Text>
+                  <Typography.Text strong>{formatCad(item.total_rate)}</Typography.Text>
                 </Flex>
               ))}
             </Flex>
@@ -190,7 +190,7 @@ export function DashboardWorklists({ timeZone }: Props) {
                       </Typography.Text>
                     )}
                   </div>
-                  <Typography.Text type="secondary">{formatCad(item.rate)}</Typography.Text>
+                  <Typography.Text type="secondary">{formatCad(item.total_rate)}</Typography.Text>
                 </Flex>
               ))}
             </Flex>

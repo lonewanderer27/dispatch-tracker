@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Col, Form, InputNumber } from 'antd'
-import { FIELD_COL, MAX_HOURS, MAX_RATE } from '@/features/cleaning-jobs/utils/createJobForm'
+import { FIELD_COL, MAX_HOURS, MAX_TOTAL_RATE } from '@/features/cleaning-jobs/utils/createJobForm'
 import { formatHours } from '@/features/cleaning-jobs/utils/hoursFormat'
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
   originalHours?: number
 }
 
-/** "Job details" hours and rate: two columns, meant to sit inside the page's `Row`. */
+/** "Job details" hours and total rate: two columns, meant to sit inside the page's `Row`. */
 export function JobDetailFields({ hoursLocked = false, extendedHours, originalHours }: Props) {
   const extendedInputId = useId()
   const showExtended =
@@ -73,19 +73,26 @@ export function JobDetailFields({ hoursLocked = false, extendedHours, originalHo
       </Col>
       <Col {...FIELD_COL}>
         <Form.Item
-          label="Rate (CAD)"
-          name="rate"
+          label="Total rate (CAD)"
+          name="total_rate"
+          extra="Total flat rate for the whole job (not hourly)."
           rules={[
             {
               required: true,
               type: 'number',
               min: 0,
-              max: MAX_RATE,
-              message: 'Enter a rate from 0 to 99,999,999.99',
+              max: MAX_TOTAL_RATE,
+              message: 'Enter a total rate from 0 to 99,999,999.99',
             },
           ]}
         >
-          <InputNumber min={0} max={MAX_RATE} precision={2} prefix="$" style={{ width: '100%' }} />
+          <InputNumber
+            min={0}
+            max={MAX_TOTAL_RATE}
+            precision={2}
+            prefix="$"
+            style={{ width: '100%' }}
+          />
         </Form.Item>
       </Col>
     </>

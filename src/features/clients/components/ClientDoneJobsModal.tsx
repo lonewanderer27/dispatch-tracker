@@ -65,7 +65,7 @@ export function ClientDoneJobsModal({
   const selectedIds = selectionOverride?.jobs === jobs ? selectionOverride.ids : defaultSelectedIds
 
   const selectedJobs = jobs.filter((job) => selectedIds.includes(job.id))
-  const selectedTotal = selectedJobs.reduce((sum, job) => sum + job.rate, 0)
+  const selectedTotal = selectedJobs.reduce((sum, job) => sum + job.total_rate, 0)
   const allLocked = jobs.length > 0 && jobs.every((job) => isLocked(job.id))
 
   const columns: TableColumnsType<InvoiceJobPrefillSource> = [
@@ -80,10 +80,10 @@ export function ClientDoneJobsModal({
       render: (_, job) => jobInvoiceLineDescription(job) || '-',
     },
     {
-      key: 'rate',
-      title: 'Rate',
+      key: 'total_rate',
+      title: 'Total rate',
       align: 'right',
-      render: (_, job) => formatCad(job.rate),
+      render: (_, job) => formatCad(job.total_rate),
     },
     {
       key: 'invoice',

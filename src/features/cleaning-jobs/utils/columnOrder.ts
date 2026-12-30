@@ -14,7 +14,7 @@ export const DEFAULT_COLUMN_ORDER = [
   'feedback',
   'rating',
   'hours',
-  'rate',
+  'total_rate',
   'payment_status',
 ] as const
 

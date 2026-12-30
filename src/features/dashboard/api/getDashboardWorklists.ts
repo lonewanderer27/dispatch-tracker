@@ -20,7 +20,7 @@ export interface DoneNotInvoicedJobItem {
   id: string
   schedule: string
   client_name: string
-  rate: number
+  total_rate: number
 }
 
 export interface CancelledNotRescheduledItem {
@@ -28,7 +28,7 @@ export interface CancelledNotRescheduledItem {
   schedule: string
   client_name: string
   cancellation_reason: string | null
-  rate: number
+  total_rate: number
 }
 
 export interface DashboardWorklistsData {

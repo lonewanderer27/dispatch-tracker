@@ -18,7 +18,8 @@ export type CreateCleaningJobPayload = {
   company_id: string
   cleaning_type_ids: string[]
   hours: number
-  rate: number
+  /** Flat total rate for the whole job in CAD (not hourly). */
+  total_rate: number
   notes: string | null
   pets: string | null
   cleaner_ids: string[]
@@ -115,7 +116,7 @@ export function buildCreateJobPayload(
     company_id: need(values.company_id, 'company'),
     cleaning_type_ids: need(values.cleaning_type_ids, 'cleaning type'),
     hours: need(values.hours, 'hours'),
-    rate: need(values.rate, 'rate'),
+    total_rate: need(values.total_rate, 'total rate'),
     notes: blankToNull(values.notes),
     pets: blankToNull(values.pets),
     cleaner_ids: values.cleaner_ids ?? [],

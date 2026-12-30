@@ -2,7 +2,7 @@ import type { AppSupabaseClient } from '@/shared/supabase'
 import type { Cleaner } from '@/types/db'
 
 const CLIENT_JOBS_SELECT =
-  'id, schedule, rate, hours, description, property_id, ' +
+  'id, schedule, total_rate, hours, description, property_id, ' +
   'cleaning_statuses(name, color_motif), ' +
   'cleaning_job_cleaning_types(cleaning_types(name, color_motif)), ' +
   'cleaning_job_assignments(cleaners(id, first_name, middle_name, last_name))'
@@ -10,7 +10,7 @@ const CLIENT_JOBS_SELECT =
 export interface ClientJobRow {
   id: string
   schedule: string
-  rate: number
+  total_rate: number
   hours: number
   description: string | null
   property_id: string
