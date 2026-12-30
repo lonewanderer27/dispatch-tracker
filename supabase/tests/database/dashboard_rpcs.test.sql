@@ -2,7 +2,7 @@
 -- Verifies anon denial, authenticated access (User + Admin), validation errors, and exact math.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(39);
 
 -- Test identities: Alice (User), Carol (Admin)
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -258,6 +258,62 @@ select is(
   )),
   8::bigint,
   'all 8 dashboard performance indexes exist'
+);
+
+-- 47-48: Multi-cleaner split in get_dashboard_cleaner_utilization and no cleaners_needed multiplier in booked_hours_vs_capacity
+reset role;
+do $$
+declare
+  v_cleaner_2 constant uuid := 'c9000000-0000-0000-0000-000000000002';
+  v_cleaner_3 constant uuid := 'c9000000-0000-0000-0000-000000000003';
+  v_job_split constant uuid := 'e9100000-0000-0000-0000-000000000005';
+  v_job_cap   constant uuid := 'e9100000-0000-0000-0000-000000000006';
+  v_today     date := (now() at time zone 'America/Edmonton')::date;
+  v_target    date := v_today + 2;
+  v_before    numeric;
+  v_after     numeric;
+begin
+  insert into public.cleaners (id, first_name, last_name) values
+    (v_cleaner_2, 'Amy', 'SplitTest'),
+    (v_cleaner_3, 'Bob', 'SplitTest');
+  insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
+    (v_cleaner_2, 35, daterange('2033-05-01', '2033-05-31', '[]'));
+
+  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, rate) values
+    (v_job_split, 'd9000000-0000-0000-0000-000000000001', 'e9000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2033-05-10T16:00:00Z', 7, 3, 245.00);
+  insert into public.cleaning_job_assignments (cleaner_id, cleaning_job_id) values
+    (v_cleaner_2, v_job_split),
+    (v_cleaner_3, v_job_split);
+
+  -- Measure booked_hours delta for a job with hours=6, cleaners_needed=3 in the next 14 days
+  select booked_hours into v_before
+    from public.get_dashboard_booked_hours_vs_capacity('America/Edmonton')
+   where day = v_target;
+
+  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, rate) values
+    (v_job_cap, 'd9000000-0000-0000-0000-000000000001', 'e9000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', (v_target::timestamp + time '10:00') at time zone 'America/Edmonton', 6, 3, 210.00);
+
+  select booked_hours into v_after
+    from public.get_dashboard_booked_hours_vs_capacity('America/Edmonton')
+   where day = v_target;
+
+  perform set_config('app.test_cap_delta', (v_after - v_before)::text, true);
+end $$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-0000000000cc', true);
+
+select is(
+  (select booked_hours
+     from public.get_dashboard_cleaner_utilization('2033-05-01', '2033-05-31', 'America/Edmonton')
+    where cleaner_id = 'c9000000-0000-0000-0000-000000000002'),
+  3.5::numeric,
+  'get_dashboard_cleaner_utilization splits 7h job across 2 assigned cleaners (3.5h)'
+);
+select is(
+  current_setting('app.test_cap_delta')::numeric,
+  6::numeric,
+  'get_dashboard_booked_hours_vs_capacity adds 6h (not 6 * cleaners_needed = 18h)'
 );
 
 select * from finish();

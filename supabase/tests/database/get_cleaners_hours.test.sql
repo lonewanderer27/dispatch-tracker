@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 -- Alice has User role; Eve has no role.
@@ -144,9 +144,9 @@ select results_eq(
      )
      order by cleaner_id$$,
   $$values
-    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 6, "Confirmed": 4, "In Progress": 0, "Done": 0}'::jsonb, 25.00::numeric),
+    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 3, "Confirmed": 2, "In Progress": 0, "Done": 0}'::jsonb, 12.50::numeric),
     ('c2000000-0000-0000-0000-000000000092'::uuid, '{"Booked": 0, "Confirmed": 0, "In Progress": 15, "Done": 15}'::jsonb, 100::numeric),
-    ('c2000000-0000-0000-0000-000000000093'::uuid, '{"Booked": 5, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 100::numeric),
+    ('c2000000-0000-0000-0000-000000000093'::uuid, '{"Booked": 2.5, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 100::numeric),
     ('c2000000-0000-0000-0000-000000000094'::uuid, '{"Booked": 4, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, null::numeric),
     ('c2000000-0000-0000-0000-000000000095'::uuid, '{"Booked": 0, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 0.00::numeric)$$,
   'computes per-status hours and utilization for normal, overbooked, zero, missing, and idle cleaners'
@@ -161,8 +161,8 @@ select results_eq(
      )
      order by cleaner_id$$,
   $$values
-    ('c2000000-0000-0000-0000-000000000096'::uuid, '{"Booked": 6, "Confirmed": 4, "In Progress": 0, "Done": 0}'::jsonb, 25.00::numeric),
-    ('c2000000-0000-0000-0000-000000000097'::uuid, '{"Booked": 5, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 25.00::numeric)$$,
+    ('c2000000-0000-0000-0000-000000000096'::uuid, '{"Booked": 3, "Confirmed": 2, "In Progress": 0, "Done": 0}'::jsonb, 12.50::numeric),
+    ('c2000000-0000-0000-0000-000000000097'::uuid, '{"Booked": 2.5, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 12.50::numeric)$$,
   'uses the period active on p_date_from when split mid-week and falls back when starting mid-week'
 );
 
@@ -194,7 +194,7 @@ select results_eq(
       )
      where cleaner_id = 'c2000000-0000-0000-0000-000000000091'$$,
   $$values
-    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 6, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 15.00::numeric)$$,
+    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 3, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 7.50::numeric)$$,
   'p_cleaning_status_ids filters hours_by_status and utilization to the matching statuses'
 );
 
@@ -203,7 +203,7 @@ select results_eq(
       from public.get_cleaners_hours('2099-01-05', '2099-01-11', 'UTC', '{}'::uuid[])
      where cleaner_id = 'c2000000-0000-0000-0000-000000000091'$$,
   $$values
-    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 6, "Confirmed": 4, "In Progress": 0, "Done": 0}'::jsonb, 25.00::numeric)$$,
+    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 3, "Confirmed": 2, "In Progress": 0, "Done": 0}'::jsonb, 12.50::numeric)$$,
   'empty p_cleaning_status_ids includes all statuses'
 );
 
@@ -226,8 +226,35 @@ select results_eq(
       from public.get_cleaners_hours('2099-01-05', '2099-01-11', 'UTC')
      where cleaner_id = 'c2000000-0000-0000-0000-000000000091'$$,
   $$values
-    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 6, "Confirmed": 4, "In Progress": 0, "Done": 0}'::jsonb, 25.00::numeric)$$,
+    ('c2000000-0000-0000-0000-000000000091'::uuid, '{"Booked": 3, "Confirmed": 2, "In Progress": 0, "Done": 0}'::jsonb, 12.50::numeric)$$,
   'cancelled jobs are excluded from cleaner hours and utilization'
+);
+reset role;
+
+-- 14: Uneven 3-cleaner split divides by assigned_count (not cleaners_needed) and avoids rounding drift.
+insert into public.cleaners (id, first_name, last_name) values
+  ('c2000000-0000-0000-0000-000000000098', 'Rpc', 'SplitA'),
+  ('c2000000-0000-0000-0000-000000000099', 'Rpc', 'SplitB'),
+  ('c2000000-0000-0000-0000-00000000009a', 'Rpc', 'SplitC');
+insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
+  ('c2000000-0000-0000-0000-000000000098', 40, daterange('2099-01-01', null, '[)'));
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, cleaning_status_id, hours, cleaners_needed, rate) values
+  ('c3000000-0000-0000-0000-000000000099', '2099-01-08 15:00:00+00', 'c1000000-0000-0000-0000-000000000097', 'c6000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', 5, 4, 175);
+insert into public.cleaning_job_assignments (cleaner_id, cleaning_job_id) values
+  ('c2000000-0000-0000-0000-000000000098', 'c3000000-0000-0000-0000-000000000099'),
+  ('c2000000-0000-0000-0000-000000000099', 'c3000000-0000-0000-0000-000000000099'),
+  ('c2000000-0000-0000-0000-00000000009a', 'c3000000-0000-0000-0000-000000000099');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+select results_eq(
+  $$select cleaner_id, hours_by_status, utilization
+      from public.get_cleaners_hours('2099-01-05', '2099-01-11', 'UTC')
+     where cleaner_id = 'c2000000-0000-0000-0000-000000000098'$$,
+  $$values
+    ('c2000000-0000-0000-0000-000000000098'::uuid, '{"Booked": 1.67, "Confirmed": 0, "In Progress": 0, "Done": 0}'::jsonb, 4.17::numeric)$$,
+  'divides 5h job across 3 assigned cleaners even when cleaners_needed is 4'
 );
 reset role;
 
