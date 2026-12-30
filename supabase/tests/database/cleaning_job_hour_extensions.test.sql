@@ -34,7 +34,7 @@ insert into public.cleaners (id, first_name, last_name) values ('e1000000-0000-0
 insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
   ('e1000000-0000-0000-0000-000000000088', 20, daterange('2098-05-01', null, '[)'));
 
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, total_rate) values
   ('f0000000-0000-0000-0000-000000000081', '2098-05-06 15:00:00+00', 'd1000000-0000-0000-0000-000000000088', 'c6000000-0000-0000-0000-000000000088', 'd2000000-0000-0000-0000-000000000088', '10000000-0000-0000-0000-000000000001', 4, 1, 140),
   ('f0000000-0000-0000-0000-000000000082', '2098-05-07 15:00:00+00', 'd1000000-0000-0000-0000-000000000088', 'c6000000-0000-0000-0000-000000000088', 'd2000000-0000-0000-0000-000000000088', '10000000-0000-0000-0000-000000000002', 4, 1, 140),
   ('f0000000-0000-0000-0000-000000000083', '2098-05-08 15:00:00+00', 'd1000000-0000-0000-0000-000000000088', 'c6000000-0000-0000-0000-000000000088', 'd2000000-0000-0000-0000-000000000088', '10000000-0000-0000-0000-000000000003', 4, 1, 140),
@@ -98,7 +98,7 @@ select throws_ok(
       'schedule', '2098-05-08T15:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000003',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000088'),
-      'hours', 6, 'rate', 140,
+      'hours', 6, 'total_rate', 140,
       'contact_id', 'd2000000-0000-0000-0000-000000000088',
       'property_id', 'c6000000-0000-0000-0000-000000000088'))$$,
   '22023', 'Hours can only be modified while the cleaning job is Booked or Confirmed',
@@ -109,7 +109,7 @@ select throws_ok(
       'schedule', '2098-05-09T15:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000004',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000088'),
-      'hours', 6, 'rate', 140,
+      'hours', 6, 'total_rate', 140,
       'contact_id', 'd2000000-0000-0000-0000-000000000088',
       'property_id', 'c6000000-0000-0000-0000-000000000088'))$$,
   '22023', 'Hours can only be modified while the cleaning job is Booked or Confirmed',
@@ -121,7 +121,7 @@ select lives_ok(
       'cleaning_status_id', '10000000-0000-0000-0000-000000000003',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000088'),
       'cleaner_ids', jsonb_build_array('e1000000-0000-0000-0000-000000000088'),
-      'hours', 4, 'rate', 140, 'notes', 'Updated note',
+      'hours', 4, 'total_rate', 140, 'notes', 'Updated note',
       'contact_id', 'd2000000-0000-0000-0000-000000000088',
       'property_id', 'c6000000-0000-0000-0000-000000000088'))$$,
   'update_cleaning_job allows saving other fields on In Progress job when hours stay unchanged'

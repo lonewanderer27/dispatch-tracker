@@ -34,7 +34,7 @@ insert into made
 select public.create_cleaning_job(jsonb_build_object(
   'schedule', '2026-04-01T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
   'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-  'hours', 2, 'rate', 10, 'notes', null, 'pets', null, 'cleaner_ids', '[]'::jsonb,
+  'hours', 2, 'total_rate', 10, 'notes', null, 'pets', null, 'cleaner_ids', '[]'::jsonb,
   'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
   'contact', jsonb_build_object('first_name', 'Lee', 'last_name', 'Chen', 'contact_no', '780-555-0200',
     'messenger_link', ' https://m.me/lee ', 'whatsapp', ' +61 400 000 001 '),
@@ -55,7 +55,7 @@ select lives_ok(
   $$select public.create_cleaning_job(jsonb_build_object(
       'schedule', '2026-04-02T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('first_name', 'Jo', 'last_name', 'Ash', 'contact_no', '780-555-0201',
         'messenger_link', '  ', 'whatsapp', ''),
@@ -72,7 +72,7 @@ select lives_ok(
   $$select public.create_cleaning_job(jsonb_build_object(
       'schedule', '2026-04-05T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('first_name', 'Ivy', 'last_name', 'Park', 'contact_no', '  ',
         'whatsapp', '+61 400 000 003'),
@@ -88,7 +88,7 @@ select throws_ok(
   $$select public.create_cleaning_job(jsonb_build_object(
       'schedule', '2026-04-03T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('first_name', 'Kay', 'last_name', 'Ng', 'contact_no', '780-555-0202',
         'messenger_link', repeat('x', 501)),
@@ -99,7 +99,7 @@ select throws_ok(
   $$select public.create_cleaning_job(jsonb_build_object(
       'schedule', '2026-04-04T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('first_name', 'Kim', 'last_name', 'Lo', 'contact_no', '780-555-0203',
         'whatsapp', repeat('9', 51)),

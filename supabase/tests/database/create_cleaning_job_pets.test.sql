@@ -34,7 +34,7 @@ insert into made
 select public.create_cleaning_job(jsonb_build_object(
   'schedule', '2026-03-01T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
   'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-  'hours', 2, 'rate', 10, 'notes', null, 'pets', ' Two dogs ', 'cleaner_ids', '[]'::jsonb,
+  'hours', 2, 'total_rate', 10, 'notes', null, 'pets', ' Two dogs ', 'cleaner_ids', '[]'::jsonb,
   'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
   'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
   'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001')));
@@ -47,7 +47,7 @@ select lives_ok(
   $$select public.create_cleaning_job(jsonb_build_object(
       'schedule', '2026-03-02T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'pets', '  ', 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'pets', '  ', 'cleaner_ids', '[]'::jsonb,
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
       'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001')))$$,
@@ -61,7 +61,7 @@ select throws_ok(
   $$select public.create_cleaning_job(jsonb_build_object(
       'schedule', '2026-03-03T10:00:00Z', 'company_id', 'c0000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'pets', repeat('x', 501), 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'pets', repeat('x', 501), 'cleaner_ids', '[]'::jsonb,
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
       'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001')))$$,

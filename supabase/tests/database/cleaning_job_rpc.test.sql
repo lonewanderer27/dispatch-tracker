@@ -23,7 +23,7 @@ insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-00
 insert into public.properties (id, client_id, property_type_id, address_line_1, address_line_2, city, province_state, postal_code, country_code) values
   ('c6000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '1 Test St', 'Unit 2', 'Edmonton', 'AB', 'T5J 0N3', 'CA'),
   ('c6000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '9 Other Rd', null, 'Sydney', 'NSW', '2000', 'AU');
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, total_rate) values
   ('c3000000-0000-0000-0000-000000000001', '2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 2, 50.00),
   ('c3000000-0000-0000-0000-000000000002', '2026-12-02 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 1, 50.00);
 insert into public.cleaners (id, first_name, middle_name, last_name) values

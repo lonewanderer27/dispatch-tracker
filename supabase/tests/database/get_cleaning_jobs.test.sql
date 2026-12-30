@@ -41,7 +41,7 @@ insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-00
 insert into public.properties (id, client_id, property_type_id, address_line_1, city, province_state, postal_code, country_code) values
   ('c6000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '1 Test St', 'Edmonton', 'AB', 'T5J 0N3', 'CA'),
   ('c6000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002', 'c5000000-0000-0000-0000-000000000001', '9 Other Rd', 'Calgary', 'AB', 'T2P 1J9', 'CA');
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, rate) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, total_rate) values
   ('c3000000-0000-0000-0000-000000000001', '2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 2, 50.00),
   ('c3000000-0000-0000-0000-000000000002', '2026-12-02 09:00:00+00', 'c1000000-0000-0000-0000-000000000002', 'c6000000-0000-0000-0000-000000000002', 2, 1, 60.00),
   ('c3000000-0000-0000-0000-000000000003', '2026-12-03 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 1, 70.00);
@@ -166,7 +166,7 @@ select results_eq(
 );
 
 select throws_ok(
-  $$select * from public.get_cleaning_jobs(p_sort_by => 'rate; drop table x')$$,
+  $$select * from public.get_cleaning_jobs(p_sort_by => 'total_rate; drop table x')$$,
   '22023', null, 'an unknown sort column is rejected'
 );
 
@@ -176,7 +176,7 @@ select throws_ok(
 );
 
 select results_eq(
-  $$select client_name, company_name, status_name, address, cleaners, cleaning_types, (select jsonb_agg(e - 'created_at') from jsonb_array_elements(feedbacks) e), avg_rating, rate from public.get_cleaning_jobs(p_client_ids => array['c1000000-0000-0000-0000-000000000001']::uuid[], p_ratings => array[3])$$,
+  $$select client_name, company_name, status_name, address, cleaners, cleaning_types, (select jsonb_agg(e - 'created_at') from jsonb_array_elements(feedbacks) e), avg_rating, total_rate from public.get_cleaning_jobs(p_client_ids => array['c1000000-0000-0000-0000-000000000001']::uuid[], p_ratings => array[3])$$,
   $$values ('Xavier', 'Alpha Co', 'Booked', '1 Test St, Edmonton, AB, T5J 0N3, CA',
     '[{"cleaner_id": "c2000000-0000-0000-0000-000000000002", "full_name": "Amy Brown"}, {"cleaner_id": "c2000000-0000-0000-0000-000000000001", "full_name": "Zed Adams"}]'::jsonb,
     '[{"id": "c4000000-0000-0000-0000-000000000001", "name": "Test Deep", "color": "gold"}, {"id": "c4000000-0000-0000-0000-000000000002", "name": "Test Move-Out", "color": "default"}]'::jsonb,

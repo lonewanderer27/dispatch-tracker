@@ -34,7 +34,7 @@ insert into public.company_cleaners (cleaner_id, company_id) values
 
 -- 1. Creating a job directly as Cancelled is refused.
 select throws_ok(
-  $$insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, rate)
+  $$insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, total_rate)
     values ('f0000000-0000-0000-0000-000000000099', now() + interval '5 days', 'd1000000-0000-0000-0000-000000000001',
             'c6000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001',
             '10000000-0000-0000-0000-000000000005', 2, 1, 100)$$,
@@ -46,7 +46,7 @@ select throws_ok(
 -- f...02: Confirmed
 -- f...03: In Progress
 -- f...04: Done
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, rate, pets, description) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, total_rate, pets, description) values
   ('f0000000-0000-0000-0000-000000000001', now() + interval '7 days', 'd1000000-0000-0000-0000-000000000001',
    'c6000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000001', 3, 1, 150, 'One dog', 'Side gate'),
@@ -135,7 +135,7 @@ select throws_ok(
       'schedule', now() + interval '10 days',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000005',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 3, 'rate', 150, 'notes', 'changed', 'pets', null,
+      'hours', 3, 'total_rate', 150, 'notes', 'changed', 'pets', null,
       'cleaner_ids', jsonb_build_array(),
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
@@ -199,7 +199,7 @@ select is(
   'rescheduled job starts in Booked status'
 );
 select results_eq(
-  $$select client_id, property_id, contact_id, hours, cleaners_needed, rate, pets, description
+  $$select client_id, property_id, contact_id, hours, cleaners_needed, total_rate, pets, description
       from public.cleaning_jobs where id = current_setting('test.rescheduled_id')::uuid$$,
   $$values ('d1000000-0000-0000-0000-000000000001'::uuid, 'c6000000-0000-0000-0000-000000000001'::uuid,
             'd2000000-0000-0000-0000-000000000001'::uuid, 3, 1, 150.00::numeric, 'One dog'::text, 'Side gate'::text)$$,
@@ -229,7 +229,7 @@ select throws_ok(
 
 -- 25-27. cancellation_reason rules: rejected on non-cancelled INSERT, trimmed when cancelling, null on rescheduled job.
 select throws_ok(
-  $$insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, rate, cancellation_reason)
+  $$insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, cleaning_status_id, hours, cleaners_needed, total_rate, cancellation_reason)
     values ('f0000000-0000-0000-0000-000000000098', now() + interval '6 days', 'd1000000-0000-0000-0000-000000000001',
             'c6000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001',
             '10000000-0000-0000-0000-000000000001', 2, 1, 100, 'Should fail')$$,

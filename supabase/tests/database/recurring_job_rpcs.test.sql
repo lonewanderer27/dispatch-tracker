@@ -67,7 +67,7 @@ select throws_ok(
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
       'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'effective_from', '2026-01-01'
     ))$$,
   '22023', null, 'effective period without recurring_type_id is rejected'
@@ -81,7 +81,7 @@ select throws_ok(
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
       'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'recurring_type_id', '40000000-0000-0000-0000-000000000002',
       'effective_from', '2026-02-31'
     ))$$,
@@ -97,7 +97,7 @@ select throws_ok(
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
       'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'recurring_type_id', '40000000-0000-0000-0000-000000000002',
       'effective_to', 'not-a-date'
     ))$$,
@@ -113,7 +113,7 @@ select throws_ok(
       'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
       'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
       'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'recurring_type_id', '40000000-0000-0000-0000-000000000002',
       'effective_from', '2026-04-01', 'effective_to', '2026-03-31'
     ))$$,
@@ -131,7 +131,7 @@ select set_config(
     'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
     'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
     'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-    'hours', 3, 'rate', 120, 'notes', 'Use side door', 'pets', 'Dog',
+    'hours', 3, 'total_rate', 120, 'notes', 'Use side door', 'pets', 'Dog',
     'recurring_type_id', '40000000-0000-0000-0000-000000000002',
     'effective_from', '2026-01-01', 'effective_to', '2026-03-31'
   ))::text,
@@ -222,7 +222,7 @@ select throws_ok(
       'schedule', now() + interval '10 days',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000001',
       'recurring_type_id', '40000000-0000-0000-0000-000000000003',
@@ -237,7 +237,7 @@ select throws_ok(
       'schedule', now() + interval '10 days',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000001',
       'recurring_type_id', '40000000-0000-0000-0000-000000000003',
@@ -252,7 +252,7 @@ select lives_ok(
       'schedule', now() + interval '10 days',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000001',
       'recurring_type_id', '40000000-0000-0000-0000-000000000003'
@@ -326,7 +326,7 @@ select lives_ok(
       'schedule', now() + interval '17 days',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', array['e1000000-0000-0000-0000-000000000001'],
-      'hours', 3, 'rate', 120,
+      'hours', 3, 'total_rate', 120,
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000001'
     ))$$,
@@ -371,7 +371,7 @@ select set_config(
     'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
     'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
     'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-    'hours', 3, 'rate', 120,
+    'hours', 3, 'total_rate', 120,
     'recurring_type_id', '40000000-0000-0000-0000-000000000003',
     'effective_from', '2028-01-01', 'effective_to', '2028-03-31'
   ))::text,
@@ -426,7 +426,7 @@ select set_config(
     'client', jsonb_build_object('id', 'd1000000-0000-0000-0000-000000000001'),
     'contact', jsonb_build_object('id', 'd2000000-0000-0000-0000-000000000001'),
     'property', jsonb_build_object('id', 'c6000000-0000-0000-0000-000000000001'),
-    'hours', 3, 'rate', 120,
+    'hours', 3, 'total_rate', 120,
     'recurring_type_id', '40000000-0000-0000-0000-000000000002',
     'effective_to', '2028-05-01'
   ))::text,

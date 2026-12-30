@@ -38,7 +38,7 @@ insert into public.company_cleaners (cleaner_id, company_id) values
   ('e1000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-000000000001'),
   ('e1000000-0000-0000-0000-00000000000b', 'c0000000-0000-0000-0000-000000000001');
 -- The job starts with Amy assigned.
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, rate, description) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, total_rate, description) values
   ('f0000000-0000-0000-0000-000000000001', '2026-01-10 09:00+00', 'd1000000-0000-0000-0000-000000000001',
    'c6000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001', 2, 1, 50, 'cleaner test');
 insert into public.cleaning_job_assignments (cleaning_job_id, cleaner_id) values

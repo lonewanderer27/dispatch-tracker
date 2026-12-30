@@ -24,7 +24,7 @@ select is(
 
 select is(
   (select count(*) from public.invoices i where i.id::text like 'f1000000-%'
-     and i.subtotal <> (select sum(round(l.quantity * l.unit_price, 2)) from public.invoice_lines l where l.invoice_id = i.id)),
+     and i.subtotal <> (select sum(round(coalesce(case when i.show_qty then l.quantity else l.hours end, 0) * l.unit_price, 2)) from public.invoice_lines l where l.invoice_id = i.id)),
   0::bigint,
   'every seeded subtotal is the sum of its lines'
 );
@@ -38,9 +38,9 @@ select is(
 
 select is(
   (select count(*) from public.invoices i where i.id::text like 'f1000000-%'
-     and i.total_hours <> (select coalesce(sum(l.quantity), 0) from public.invoice_lines l where l.invoice_id = i.id)),
+     and i.total_hours <> (case when i.show_hours then (select coalesce(sum(l.hours), 0) from public.invoice_lines l where l.invoice_id = i.id) else 0 end)),
   0::bigint,
-  'every seeded total_hours is the sum of its line quantities'
+  'every seeded total_hours is the sum of its line hours when show_hours is enabled'
 );
 
 select is(
