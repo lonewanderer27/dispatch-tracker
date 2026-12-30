@@ -221,7 +221,9 @@
       }
 
       .lines th.qty,
-      .lines td.qty {
+      .lines td.qty,
+      .lines th.hours,
+      .lines td.hours {
         width: 10%;
       }
 
@@ -420,7 +422,8 @@
           <tr>
             <th class="idx" scope="col">#</th>
             <th class="desc" scope="col">Item Description</th>
-            <th class="num qty" scope="col">Qty</th>
+            {{#show_qty}}<th class="num qty" scope="col">Qty</th>{{/show_qty}}
+            {{#show_hours}}<th class="num hours" scope="col">Hours</th>{{/show_hours}}
             <th class="num" scope="col">Rate</th>
             <th class="num" scope="col">Amount</th>
           </tr>
@@ -430,7 +433,8 @@
           <tr>
             <td class="idx">{{position}}</td>
             <td class="desc">{{description}}</td>
-            <td class="num qty">{{quantity}}</td>
+            {{#show_qty}}<td class="num qty">{{quantity}}</td>{{/show_qty}}
+            {{#show_hours}}<td class="num hours">{{hours}}</td>{{/show_hours}}
             <td class="num">{{unit_price}}</td>
             <td class="num">{{amount}}</td>
           </tr>
@@ -442,6 +446,12 @@
         <div>
           <table class="totals">
             <tbody>
+              {{#show_hours}}
+              <tr>
+                <th scope="row">Total Manpower Hours</th>
+                <td>{{total_hours}}</td>
+              </tr>
+              {{/show_hours}}
               <tr>
                 <th scope="row">Sub Total</th>
                 <td>{{subtotal}}</td>

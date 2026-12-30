@@ -215,6 +215,11 @@
         font-variant-numeric: tabular-nums;
       }
 
+      .lines th.qty,
+      .lines td.qty {
+        width: 10%;
+      }
+
       .lines th.hours,
       .lines td.hours {
         width: 11%;
@@ -411,7 +416,8 @@
           <tr>
             <th class="date-customer" scope="col">Date / Customer</th>
             <th class="address" scope="col">Service Address</th>
-            <th class="num hours" scope="col">Hours</th>
+            {{#show_qty}}<th class="num qty" scope="col">Qty</th>{{/show_qty}}
+            {{#show_hours}}<th class="num hours" scope="col">Hours</th>{{/show_hours}}
             <th class="num" scope="col">Rate</th>
             <th class="num" scope="col">Amount</th>
           </tr>
@@ -423,7 +429,8 @@
               {{#service_date}}<div class="line-date">{{service_date}}</div>{{/service_date}}{{#customer_name}}<div class="line-customer">{{customer_name}}</div>{{/customer_name}}{{^service_date}}{{^customer_name}}{{description}}{{/customer_name}}{{/service_date}}
             </td>
             <td class="address">{{service_address}}</td>
-            <td class="num hours">{{hours}}</td>
+            {{#show_qty}}<td class="num qty">{{quantity}}</td>{{/show_qty}}
+            {{#show_hours}}<td class="num hours">{{hours}}</td>{{/show_hours}}
             <td class="num">{{unit_price}}</td>
             <td class="num">{{amount}}</td>
           </tr>
@@ -435,10 +442,12 @@
         <div>
           <table class="totals">
             <tbody>
+              {{#show_hours}}
               <tr>
                 <th scope="row">Total Manpower Hours</th>
                 <td>{{total_hours}}</td>
               </tr>
+              {{/show_hours}}
               <tr>
                 <th scope="row">Subtotal</th>
                 <td>{{subtotal}}</td>
