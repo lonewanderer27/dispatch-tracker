@@ -167,7 +167,7 @@ async function fillRequiredFields() {
   await choose('Contact', 'Pat Lee · 780-555-0100')
   await choose('Property', '12 Maple Ridge Crescent, Edmonton, AB')
   await user.type(screen.getByLabelText('Hours'), '3')
-  await user.type(screen.getByLabelText('Rate (CAD)'), '150')
+  await user.type(screen.getByLabelText('Total rate (CAD)'), '150')
 }
 
 /** The date, company, cleaning type, hours and rate, but no client. */
@@ -178,7 +178,7 @@ async function fillBasics() {
   await choose('Company', 'The Tidy Team')
   await choose('Cleaning type', 'Deep')
   await user.type(screen.getByLabelText('Hours'), '3')
-  await user.type(screen.getByLabelText('Rate (CAD)'), '150')
+  await user.type(screen.getByLabelText('Total rate (CAD)'), '150')
 }
 
 const EXPECTED_PAYLOAD = {
@@ -186,7 +186,7 @@ const EXPECTED_PAYLOAD = {
   company_id: 'co1',
   cleaning_type_ids: ['ct1'],
   hours: 3,
-  rate: 150,
+  total_rate: 150,
   notes: null,
   pets: null,
   cleaner_ids: [],
@@ -363,7 +363,7 @@ describe('CleaningJobCreate: save', () => {
       company_id: 'co1',
       cleaning_type_ids: ['ct1'],
       hours: 3,
-      rate: 150,
+      total_rate: 150,
       notes: null,
       pets: null,
       cleaner_ids: [],
@@ -419,7 +419,7 @@ describe('CleaningJobCreate: save', () => {
       company_id: 'co1',
       cleaning_type_ids: ['ct1'],
       hours: 3,
-      rate: 150,
+      total_rate: 150,
       notes: null,
       pets: null,
       cleaner_ids: [],

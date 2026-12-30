@@ -134,7 +134,7 @@ const job = {
   cleaning_status_id: BOOKED_CLEANING_STATUS_ID,
   hours: 4,
   cleaners_needed: 1,
-  rate: 75.5,
+  total_rate: 75.5,
   pets: 'Two cats',
   description: 'Back door',
   created_at: '2026-01-01T00:00:00+00:00',
@@ -217,8 +217,8 @@ describe('CleaningJobEdit', () => {
     })
     render(<CleaningJobEdit />)
     await vi.waitFor(() => {
-      // The rate field has two decimals, so 75.5 shows as 75.50.
-      expect(screen.getByLabelText('Rate (CAD)')).toHaveValue('75.50')
+      // The total rate field has two decimals, so 75.5 shows as 75.50.
+      expect(screen.getByLabelText('Total rate (CAD)')).toHaveValue('75.50')
     })
     expect(screen.getByDisplayValue('The Tidy Team')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Client One')).toBeInTheDocument()
@@ -234,7 +234,9 @@ describe('CleaningJobEdit', () => {
     expect(follows(screen.getByLabelText('Contact'), details)).toBe(true)
     expect(follows(details, screen.getByLabelText('Property'))).toBe(true)
     expect(follows(screen.getByLabelText('Property'), screen.getByLabelText('Pets'))).toBe(true)
-    expect(follows(screen.getByLabelText('Rate (CAD)'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Total rate (CAD)'), screen.getByLabelText('Pets'))).toBe(
+      true,
+    )
     expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Notes'))).toBe(true)
     expect(screen.queryByRole('button', { name: /Preview in Google Maps/ })).not.toBeInTheDocument()
   })
@@ -265,7 +267,7 @@ describe('CleaningJobEdit', () => {
       cleaning_status_id: BOOKED_CLEANING_STATUS_ID,
       cleaning_type_ids: ['t1'],
       hours: 4,
-      rate: 75.5,
+      total_rate: 75.5,
       notes: 'Back door',
       pets: 'Two cats',
       cleaner_ids: ['k1'],

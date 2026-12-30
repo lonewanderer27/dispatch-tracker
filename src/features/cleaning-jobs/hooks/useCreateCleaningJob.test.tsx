@@ -16,7 +16,7 @@ const payload: CreateCleaningJobPayload = {
   company_id: 'co1',
   cleaning_type_ids: ['ct1'],
   hours: 3,
-  rate: 150,
+  total_rate: 150,
   notes: null,
   pets: null,
   cleaner_ids: [],

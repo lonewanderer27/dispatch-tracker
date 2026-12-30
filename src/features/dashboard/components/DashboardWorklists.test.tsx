@@ -29,7 +29,12 @@ describe('DashboardWorklists', () => {
         done_not_invoiced_count: 1,
         done_not_invoiced_total: 240,
         done_not_invoiced_items: [
-          { id: 'j2', schedule: '2026-12-20T16:00:00Z', client_name: 'Patel Home', rate: 240 },
+          {
+            id: 'j2',
+            schedule: '2026-12-20T16:00:00Z',
+            client_name: 'Patel Home',
+            total_rate: 240,
+          },
         ],
         cancelled_not_rescheduled_count: 1,
         cancelled_not_rescheduled_items: [
@@ -38,7 +43,7 @@ describe('DashboardWorklists', () => {
             schedule: '2026-12-21T16:00:00Z',
             client_name: 'Granville Suites',
             cancellation_reason: 'Client out of town',
-            rate: 180,
+            total_rate: 180,
           },
         ],
       },

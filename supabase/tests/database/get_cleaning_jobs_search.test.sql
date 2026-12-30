@@ -1,4 +1,4 @@
--- pgTAP: get_cleaning_jobs p_search matches pets, notes, address and feedback; rate sorts.
+-- pgTAP: get_cleaning_jobs p_search matches pets, notes, address and feedback; total_rate sorts.
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -35,26 +35,26 @@ select ok(
   'a search with no match runs without error'
 );
 
--- Rate ascending: each row's rate is at least the one before.
+-- Total rate ascending: each row's total_rate is at least the one before.
 select ok(
   not exists (
     select 1 from (
-      select rate, lag(rate) over () as prev
-        from public.get_cleaning_jobs(p_sort_by => 'rate', p_sort_dir => 'asc', p_page_size => 100)
+      select total_rate, lag(total_rate) over () as prev
+        from public.get_cleaning_jobs(p_sort_by => 'total_rate', p_sort_dir => 'asc', p_page_size => 100)
     ) s
-    where s.prev is not null and s.rate < s.prev),
-  'rate sorts ascending'
+    where s.prev is not null and s.total_rate < s.prev),
+  'total_rate sorts ascending'
 );
 
--- Rate descending: each row's rate is at most the one before.
+-- Total rate descending: each row's total_rate is at most the one before.
 select ok(
   not exists (
     select 1 from (
-      select rate, lag(rate) over () as prev
-        from public.get_cleaning_jobs(p_sort_by => 'rate', p_sort_dir => 'desc', p_page_size => 100)
+      select total_rate, lag(total_rate) over () as prev
+        from public.get_cleaning_jobs(p_sort_by => 'total_rate', p_sort_dir => 'desc', p_page_size => 100)
     ) s
-    where s.prev is not null and s.rate > s.prev),
-  'rate sorts descending'
+    where s.prev is not null and s.total_rate > s.prev),
+  'total_rate sorts descending'
 );
 
 select * from finish();

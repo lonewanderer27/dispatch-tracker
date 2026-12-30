@@ -87,7 +87,7 @@ function PostDoneChecksBody({
             {job.client_name ?? 'Cleaning job'}
           </Typography.Text>
           <Space size={8} align="center">
-            <Typography.Text strong>{formatCad(job.rate)}</Typography.Text>
+            <Typography.Text strong>{formatCad(job.total_rate)}</Typography.Text>
             {job.recurring ? (
               <ColorMotifTag motif={job.recurring.recurring_types.color_motif}>
                 {job.recurring.recurring_types.name}

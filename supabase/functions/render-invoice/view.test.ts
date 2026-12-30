@@ -74,7 +74,9 @@ Deno.test('buildView formats the values and shows sections only when set', () =>
   assertEquals(view.total_due, '$263.03')
   assertEquals(view.gst_percent, '5')
   assertEquals(view.tip, false)
-  assertEquals(view.total_hours, '3.5')
+  assertEquals(view.show_qty, true)
+  assertEquals(view.show_hours, false)
+  assertEquals(view.total_hours, '')
   assertEquals(view.notes, false)
   assertEquals(view.terms_and_conditions, false)
   assertEquals('paid' in view, false)
@@ -98,6 +100,8 @@ Deno.test('buildView formats tip when positive and maps line service details and
     input({
       tip: 20,
       total: 283.03,
+      showQty: false,
+      showHours: true,
       totalHours: 3.5,
       lines: [
         {
@@ -105,7 +109,8 @@ Deno.test('buildView formats tip when positive and maps line service details and
           service_date: '2026-12-01',
           customer_name: 'Ellen Park',
           service_address: '9 Elm St, Calgary, AB',
-          quantity: 3.5,
+          quantity: null,
+          hours: 3.5,
           unit_price: 30,
           amount: 105,
         },
@@ -114,6 +119,8 @@ Deno.test('buildView formats tip when positive and maps line service details and
   )
   assertEquals(view.tip, '$20.00')
   assertEquals(view.total_due, '$283.03')
+  assertEquals(view.show_qty, false)
+  assertEquals(view.show_hours, true)
   assertEquals(view.total_hours, '3.5')
   assertEquals((view.lines as Array<Record<string, string>>)[0], {
     position: '1',
@@ -121,10 +128,42 @@ Deno.test('buildView formats tip when positive and maps line service details and
     service_date: 'December 1, 2026',
     customer_name: 'Ellen Park',
     service_address: '9 Elm St, Calgary, AB',
-    quantity: '3.5',
+    quantity: '',
     hours: '3.5',
     unit_price: '$30.00',
     amount: '$105.00',
+  })
+})
+
+Deno.test('buildView supports separate quantity and hours when both are enabled', () => {
+  const view = buildView(
+    input({
+      showQty: true,
+      showHours: true,
+      lines: [
+        {
+          description: 'Deep clean',
+          quantity: 2,
+          hours: 5.5,
+          unit_price: 100,
+          amount: 200,
+        },
+      ],
+    }),
+  )
+  assertEquals(view.show_qty, true)
+  assertEquals(view.show_hours, true)
+  assertEquals(view.total_hours, '5.5')
+  assertEquals((view.lines as Array<Record<string, string>>)[0], {
+    position: '1',
+    description: 'Deep clean',
+    service_date: '',
+    customer_name: '',
+    service_address: '',
+    quantity: '2',
+    hours: '5.5',
+    unit_price: '$100.00',
+    amount: '$200.00',
   })
 })
 

@@ -15,7 +15,8 @@ export interface EditJobFormValues {
   contact_id?: string
   property_id?: string
   hours?: number
-  rate?: number
+  /** Flat total rate for the whole job in CAD (not hourly). */
+  total_rate?: number
   notes?: string
   pets?: string
   /** The ids of the cleaners assigned to the job. */
@@ -78,7 +79,7 @@ export function jobToFormValues(job: EditJobRow, timeZone: string): EditJobFormV
     contact_id: job.contact_id ?? undefined,
     property_id: job.property_id,
     hours: job.hours,
-    rate: job.rate,
+    total_rate: job.total_rate,
     notes: job.description ?? undefined,
     pets: job.pets ?? undefined,
     cleaner_ids: job.cleaning_job_assignments.map((row) => row.cleaner_id),

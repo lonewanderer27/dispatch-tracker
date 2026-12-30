@@ -550,6 +550,8 @@ Deno.test(
     const db = fakeDb(
       {
         invoice_templates: {
+          default_show_qty: false,
+          default_show_hours: true,
           template:
             '{{#lines}}[{{service_date}}|{{customer_name}}|{{service_address}}|{{hours}}|{{amount}}]{{/lines}}|H:{{total_hours}}|T:{{#tip}}{{tip}}{{/tip}}|D:{{total_due}}',
         },
@@ -570,7 +572,8 @@ Deno.test(
             service_date: '2026-11-10',
             customer_name: 'Wren Whitcombe',
             service_address: '12 Pine Rd',
-            quantity: 4,
+            quantity: null,
+            hours: 4,
             unit_price: 30,
             amount: 120,
           },
@@ -586,12 +589,14 @@ Deno.test(
           variant: 'classic',
           invoice_date: '2026-11-15',
           tip: 15,
+          show_qty: false,
+          show_hours: true,
           lines: [
             {
               service_date: '2026-11-10',
               customer_name: 'Wren Whitcombe',
               service_address: '12 Pine Rd',
-              quantity: 4,
+              hours: 4,
               unit_price: 30,
             },
           ],

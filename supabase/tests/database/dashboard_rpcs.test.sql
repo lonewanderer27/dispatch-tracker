@@ -97,7 +97,7 @@ begin
   insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
     (v_cleaner, 10, daterange('2032-05-01', '2032-05-31', '[]'));
 
-  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, rate) values
+  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, total_rate) values
     (v_job_done,  v_cl_new, v_prop_new, v_booked, '2032-05-10T16:00:00Z', 30, 1, 200.00),
     (v_job_multi, v_cl_ret, v_prop_ret, v_booked, '2032-05-12T16:00:00Z', 20, 1, 300.00),
     (v_job_resch, v_cl_ret, v_prop_ret, v_booked, '2032-05-20T16:00:00Z', 5,  1, 150.00),
@@ -220,7 +220,7 @@ select is(
 select is(
   (select saved_revenue from public.get_dashboard_lost_vs_saved_revenue('2032-05-01', '2032-05-31', 'America/Edmonton')),
   150.00,
-  'lost_vs_saved_revenue counts rescheduled job rate as saved'
+  'lost_vs_saved_revenue counts rescheduled job total_rate as saved'
 );
 select is(
   (select invoiced_amount || ',' || collected_amount from public.get_dashboard_invoiced_vs_collected('2032-05-01', '2032-05-31')),
@@ -279,7 +279,7 @@ begin
   insert into public.cleaners_hours (cleaner_id, hours, effective_period) values
     (v_cleaner_2, 35, daterange('2033-05-01', '2033-05-31', '[]'));
 
-  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, rate) values
+  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, total_rate) values
     (v_job_split, 'd9000000-0000-0000-0000-000000000001', 'e9000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2033-05-10T16:00:00Z', 7, 3, 245.00);
   insert into public.cleaning_job_assignments (cleaner_id, cleaning_job_id) values
     (v_cleaner_2, v_job_split),
@@ -290,7 +290,7 @@ begin
     from public.get_dashboard_booked_hours_vs_capacity('America/Edmonton')
    where day = v_target;
 
-  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, rate) values
+  insert into public.cleaning_jobs (id, client_id, property_id, cleaning_status_id, schedule, hours, cleaners_needed, total_rate) values
     (v_job_cap, 'd9000000-0000-0000-0000-000000000001', 'e9000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', (v_target::timestamp + time '10:00') at time zone 'America/Edmonton', 6, 3, 210.00);
 
   select booked_hours into v_after

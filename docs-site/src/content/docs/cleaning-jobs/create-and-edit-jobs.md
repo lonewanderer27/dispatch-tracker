@@ -28,7 +28,7 @@ Click **Create** on the Cleaning Jobs list (or go to `/cleaning-jobs/create`). T
 
 ### 3. Job details & Cleaners
 
-- **Hours** _(required, whole hours `1` to `24`)_ and **Rate (CAD)** _(required)_. **Hours** represents the job's total cleaning hours, which are split evenly across the cleaners assigned to the job when computing cleaner utilization (or credited in full if only one cleaner is assigned).
+- **Hours** _(required, whole hours `1` to `24`)_ and **Total rate (CAD)** _(required)_. **Hours** represents the job's total cleaning hours, which are split evenly across the cleaners assigned to the job when computing cleaner utilization (or credited in full if only one cleaner is assigned). **Total rate (CAD)** is the flat total rate for the entire job (not an hourly rate).
 - **Pets** _(optional)_ and **Notes** _(optional)_.
 - **Assign cleaners** _(optional)_: Lists cleaners who work for the chosen company. Client-preferred cleaners are marked with a star (`★`). Each cleaner's utilization bar reflects their split share of booked cleaning hours for that week.
 
@@ -39,7 +39,7 @@ Click the **Edit** (pencil) button on an active job to open `/cleaning-jobs/edit
 ![Edit cleaning job form](../../../assets/screenshots/10-cleaning-job-edit.png)
 
 - **Company** and **Client** are locked on an existing job (a job stays with its original client and company).
-- You can update the schedule, **Status**, cleaning types, recurring cadence/dates, contact, property, **Hours** (editable only while **Booked** or **Confirmed**; locked once **In Progress**, **Done**, or **Cancelled**, displaying any extended total while keeping the original designated hours), rate, pets, notes, and cleaners.
+- You can update the schedule, **Status**, cleaning types, recurring cadence/dates, contact, property, **Hours** (editable only while **Booked** or **Confirmed**; locked once **In Progress**, **Done**, or **Cancelled**, displaying any extended total while keeping the original designated hours), total rate (flat job rate), pets, notes, and cleaners.
 - **Extending hours while In Progress:** On the [Cleaning Jobs list](/cleaning-jobs/jobs-list-and-filters/) or View Cleaning Job page, Admins and Super Admins can click **Extend** / the hours of an **In Progress** job to record an hour extension with a preset or custom reason. Once extended, cleaner utilization and dashboard capacity views use the latest extended hours, while duplicating or rescheduling a job copies its original designated hours.
 - **Cleaners who left the company:** Any cleaner previously assigned to the job who no longer works for the company stays on the job as a locked tag and cannot be removed in the picker.
 - **Cancelled jobs:** Cancelled jobs show a warning banner and disable all form fields and **Save**.

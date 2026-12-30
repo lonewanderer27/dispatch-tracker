@@ -28,7 +28,7 @@ begin
   -- Insert jobs initially in Booked status so child records and status history build cleanly.
   insert into public.cleaning_jobs (
     id, schedule, client_id, property_id, contact_id, cleaning_status_id,
-    hours, cleaners_needed, rate, pets, description, created_at
+    hours, cleaners_needed, total_rate, pets, description, created_at
   )
   values
     (

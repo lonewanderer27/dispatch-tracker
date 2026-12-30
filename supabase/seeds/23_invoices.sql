@@ -12,19 +12,20 @@
 -- (invoice 02, billed to Maids in Pink), else the general classic template.
 insert into public.invoices (
   id, issued_by_company_id, client_id, bill_to_company_id, invoice_template_id, invoice_number,
-  invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total, total_hours
+  invoice_date, due_date, notes, gst_percent, subtotal, gst_amount, total, total_hours, show_qty, show_hours
 )
 select v.id::uuid, 'b0000000-0000-0000-0000-000000000001', v.client_id::uuid, v.bill_to_company_id::uuid, t.id, v.invoice_number,
-       v.invoice_date::date, v.due_date::date, v.notes, 10, v.subtotal, v.gst_amount, v.subtotal + v.gst_amount, v.total_hours
+       v.invoice_date::date, v.due_date::date, v.notes, 10, v.subtotal, v.gst_amount, v.subtotal + v.gst_amount, v.total_hours,
+       t.default_show_qty, t.default_show_hours
 from (values
   ('f1000000-0000-0000-0000-000000000001', 'TT-20261226-01', '2026-12-26', '2027-01-09', null,
-   'd0000000-0000-0000-0000-000000000001', null, 240.00, 24.00, 2.00),
+   'd0000000-0000-0000-0000-000000000001', null, 240.00, 24.00, 0.00),
   ('f1000000-0000-0000-0000-000000000002', 'TT-20261213-01', '2026-12-13', '2026-12-27', 'Weekly cleans for December.',
    null, 'b0000000-0000-0000-0000-000000000003', 170.00, 17.00, 2.00),
   ('f1000000-0000-0000-0000-000000000003', 'TT-20261129-01', '2026-11-29', '2026-12-13', 'Thank you for your business.',
-   'd0000000-0000-0000-0000-000000000002', null, 650.00, 65.00, 2.00),
+   'd0000000-0000-0000-0000-000000000002', null, 650.00, 65.00, 0.00),
   ('f1000000-0000-0000-0000-000000000004', 'TT-20261117-01', '2026-11-17', null, null,
-   'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00, 1.00)
+   'e1000000-0000-0000-0000-000000000002', null, 180.00, 18.00, 0.00)
 ) as v(id, invoice_number, invoice_date, due_date, notes, client_id, bill_to_company_id, subtotal, gst_amount, total_hours)
 join public.invoice_templates t
   on t.company_id = 'b0000000-0000-0000-0000-000000000001'
@@ -33,15 +34,15 @@ join public.invoice_templates t
 on conflict (id) do nothing;
 
 -- 2. Their lines. Only a draft takes lines, so a re-run adds none to an invoice that has moved on.
-insert into public.invoice_lines (invoice_id, position, description, quantity, unit_price)
-select v.invoice_id::uuid, v.position, v.description, v.quantity, v.unit_price
+insert into public.invoice_lines (invoice_id, position, description, quantity, hours, unit_price)
+select v.invoice_id::uuid, v.position, v.description, v.quantity, v.hours, v.unit_price
 from (values
-  ('f1000000-0000-0000-0000-000000000001', 1, 'Regular clean, 2 BR', 2.00, 120.00),
-  ('f1000000-0000-0000-0000-000000000002', 1, 'Weekly clean, subcontracted', 2.00, 85.00),
-  ('f1000000-0000-0000-0000-000000000003', 1, 'Move-out clean, 4 BR', 1.00, 500.00),
-  ('f1000000-0000-0000-0000-000000000003', 2, 'Oven and fridge', 1.00, 150.00),
-  ('f1000000-0000-0000-0000-000000000004', 1, 'Regular clean, 1 BR', 1.00, 180.00)
-) as v(invoice_id, position, description, quantity, unit_price)
+  ('f1000000-0000-0000-0000-000000000001', 1, 'Regular clean, 2 BR', 2.00, null::numeric, 120.00),
+  ('f1000000-0000-0000-0000-000000000002', 1, 'Weekly clean, subcontracted', null::numeric, 2.00, 85.00),
+  ('f1000000-0000-0000-0000-000000000003', 1, 'Move-out clean, 4 BR', 1.00, null::numeric, 500.00),
+  ('f1000000-0000-0000-0000-000000000003', 2, 'Oven and fridge', 1.00, null::numeric, 150.00),
+  ('f1000000-0000-0000-0000-000000000004', 1, 'Regular clean, 1 BR', 1.00, null::numeric, 180.00)
+) as v(invoice_id, position, description, quantity, hours, unit_price)
 where exists (
   select 1 from public.invoices i
   where i.id = v.invoice_id::uuid and i.invoice_status_id = '20000000-0000-0000-0000-000000000001'  -- Draft

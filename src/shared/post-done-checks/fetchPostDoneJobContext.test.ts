@@ -23,7 +23,8 @@ describe('fetchPostDoneJobContext', () => {
       data: {
         id: 'j1',
         schedule: '2026-01-10T09:00:00Z',
-        rate: 150,
+        total_rate: 150,
+        hours: 3,
         description: 'Deep clean',
         client_id: 'c1',
         property_id: 'p1',
@@ -31,6 +32,9 @@ describe('fetchPostDoneJobContext', () => {
         cleaning_job_cleaning_types: [
           { cleaning_types: { name: 'Deep' } },
           { cleaning_types: null },
+        ],
+        cleaning_jobs_hour_durations: [
+          { id: 'd1', new_hours: 4.5, created_at: '2026-01-10T11:00:00Z' },
         ],
         recurring_cleaning_jobs: [
           {
@@ -60,7 +64,8 @@ describe('fetchPostDoneJobContext', () => {
       client_name: 'Ada Lovelace',
       address: '12 Maple Ridge',
       description: 'Deep clean',
-      rate: 150,
+      total_rate: 150,
+      effective_hours: 4.5,
       schedule: '2026-01-10T09:00:00Z',
       cleaning_types: [{ name: 'Deep' }],
       recurring: {
@@ -93,7 +98,7 @@ describe('fetchPostDoneJobContext', () => {
         data: {
           id: 'j1',
           schedule: '2026-01-10T09:00:00Z',
-          rate: 100,
+          total_rate: 100,
           description: null,
           client_id: 'c1',
           property_id: 'p1',

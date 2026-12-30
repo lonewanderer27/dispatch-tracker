@@ -33,7 +33,7 @@ insert into public.cleaning_types (id, name) values
   ('c7000000-0000-0000-0000-000000000001', 'Test Type A'),
   ('c7000000-0000-0000-0000-000000000002', 'Test Type B');
 -- The job starts with Type A.
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, rate, description) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, total_rate, description) values
   ('f0000000-0000-0000-0000-000000000001', '2026-01-10 09:00+00', 'd1000000-0000-0000-0000-000000000001',
    'c6000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001', 2, 1, 50, 'type test');
 insert into public.cleaning_job_cleaning_types (cleaning_job_id, cleaning_type_id) values

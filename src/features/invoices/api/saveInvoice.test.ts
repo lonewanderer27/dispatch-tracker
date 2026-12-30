@@ -15,6 +15,8 @@ const input = {
   notes: null,
   termsAndConditions: null,
   tip: 0,
+  showQty: true,
+  showHours: false,
   lines: [
     {
       description: 'Deep clean',
@@ -22,6 +24,7 @@ const input = {
       customer_name: null,
       service_address: null,
       quantity: 2,
+      hours: null,
       unit_price: 100,
     },
   ],
@@ -48,6 +51,7 @@ describe('saveInvoice', () => {
           customer_name: null,
           service_address: null,
           quantity: 2,
+          hours: null,
           unit_price: 100,
         },
       ],
@@ -55,6 +59,8 @@ describe('saveInvoice', () => {
       p_cleaning_job_ids: null,
       p_replace_draft_invoice_ids: null,
       p_tip: 0,
+      p_show_qty: true,
+      p_show_hours: false,
     })
   })
 

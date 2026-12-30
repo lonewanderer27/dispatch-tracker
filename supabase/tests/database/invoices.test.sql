@@ -2,7 +2,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(95);
+select plan(101);
 
 -- Fixed test identities. The whole file runs in one transaction and rolls back.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
@@ -32,7 +32,7 @@ insert into public.clients (id, company_id, name) values
 insert into public.property_types (id, name) values ('c5000000-0000-0000-0000-000000000001', 'Test Property Type');
 insert into public.properties (id, client_id, property_type_id, address_line_1, city, province_state, postal_code, country_code)
 values ('c6000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', '1 Test St', 'Testville', 'NSW', '2000', 'AU');
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, rate)
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, total_rate)
 values ('c3000000-0000-0000-0000-000000000001', '2026-12-01 09:00:00+00', 'c1000000-0000-0000-0000-000000000001', 'c6000000-0000-0000-0000-000000000001', 2, 1, 50.00);
 -- Templates: 01 is the one the tests use (approved, company 01); 02 belongs to company 02; 03 is a draft;
 -- 04 is a second style (variant) of company 01.
@@ -138,13 +138,30 @@ select throws_ok(
 );
 select is(
   public.price_invoice_lines('[{"description": "Clean", "quantity": 2, "unit_price": 100}, {"description": "Extra", "quantity": 1, "unit_price": 50.5}]'::jsonb, 'c0000000-0000-0000-0000-000000000001') - 'lines',
-  '{"gst_percent": 5.00, "subtotal": 250.50, "gst_amount": 12.53, "tip": 0.00, "total": 263.03, "total_hours": 3.00}'::jsonb,
-  'pricing returns the subtotal, GST, tip, total and total_hours rounded to cents'
+  '{"gst_percent": 5.00, "subtotal": 250.50, "gst_amount": 12.53, "tip": 0.00, "total": 263.03, "total_hours": 0, "show_qty": true, "show_hours": false}'::jsonb,
+  'pricing returns the subtotal, GST, tip, total, and show flags rounded to cents'
 );
 select is(
-  public.price_invoice_lines('[{"service_date": "2026-12-01", "customer_name": "Alex", "service_address": "1 Main St", "quantity": 2.5, "unit_price": 30}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', 15.00) - 'lines',
-  '{"gst_percent": 5.00, "subtotal": 75.00, "gst_amount": 3.75, "tip": 15.00, "total": 93.75, "total_hours": 2.50}'::jsonb,
-  'pricing adds non-taxable tip after GST and sums hours even without description'
+  public.price_invoice_lines('[{"service_date": "2026-12-01", "customer_name": "Alex", "service_address": "1 Main St", "hours": 2.5, "unit_price": 30}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', 15.00, false, true) - 'lines',
+  '{"gst_percent": 5.00, "subtotal": 75.00, "gst_amount": 3.75, "tip": 15.00, "total": 93.75, "total_hours": 2.50, "show_qty": false, "show_hours": true}'::jsonb,
+  'pricing adds non-taxable tip after GST and sums hours in Hours-only mode'
+);
+select is(
+  public.price_invoice_lines('[{"description": "Clean", "quantity": 2, "hours": 4.5, "unit_price": 100}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', 0, true, true) - 'lines',
+  '{"gst_percent": 5.00, "subtotal": 200.00, "gst_amount": 10.00, "tip": 0.00, "total": 210.00, "total_hours": 4.50, "show_qty": true, "show_hours": true}'::jsonb,
+  'pricing uses quantity for subtotal and sums hours when both Qty and Hours are enabled'
+);
+select throws_ok(
+  $$select public.price_invoice_lines('[{"description": "Clean", "quantity": 1, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', 0, false, false)$$,
+  '22023',
+  null,
+  'pricing requires at least one of Qty or Hours'
+);
+select throws_ok(
+  $$select public.price_invoice_lines('[{"description": "Clean", "quantity": 1, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', 0, false, true)$$,
+  '22023',
+  null,
+  'pricing requires positive hours when Hours is enabled'
 );
 select throws_ok(
   $$select public.price_invoice_lines('[{"description": "Clean", "quantity": 1, "unit_price": 10}]'::jsonb, 'c0000000-0000-0000-0000-000000000001', -1)$$,
@@ -175,9 +192,9 @@ select is(
   'a saved invoice is a draft'
 );
 select is(
-  (select (subtotal, gst_percent, gst_amount, tip, total, total_hours)::text from public.invoices where invoice_number = 'TC-20261201-01'),
-  '(250.50,5.00,12.53,0.00,263.03,3.00)',
-  'the invoice stores the computed totals, tip and total_hours'
+  (select (subtotal, gst_percent, gst_amount, tip, total, total_hours, show_qty, show_hours)::text from public.invoices where invoice_number = 'TC-20261201-01'),
+  '(250.50,5.00,12.53,0.00,263.03,0.00,t,f)',
+  'the invoice stores the computed totals, tip, total_hours and column flags'
 );
 select is(
   (select count(*) from public.invoice_lines where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-01')),
@@ -186,9 +203,9 @@ select is(
 );
 select lives_ok(
   $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', null, 'c0000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
-      '[{"service_date": "2026-11-30", "customer_name": "Alex Client", "service_address": "10 Main St", "quantity": 4.5, "unit_price": 30}]'::jsonb,
-      null, null, null, 25.00)$$,
-  'an invoice can bill a company with line details and an optional tip'
+      '[{"service_date": "2026-11-30", "customer_name": "Alex Client", "service_address": "10 Main St", "hours": 4.5, "unit_price": 30}]'::jsonb,
+      null, null, null, 25.00, false, true)$$,
+  'an invoice can bill a company with line details, hours-only mode, and an optional tip'
 );
 select is(
   (select invoice_number from public.invoices where bill_to_company_id = 'c0000000-0000-0000-0000-000000000002'),
@@ -196,16 +213,16 @@ select is(
   'the second invoice of the day is number 02'
 );
 select is(
-  (select (subtotal, gst_amount, tip, total, total_hours)::text from public.invoices where invoice_number = 'TC-20261201-02'),
-  '(135.00,6.75,25.00,166.75,4.50)',
-  'save_invoice stores tip, total with tip, and total_hours'
+  (select (subtotal, gst_amount, tip, total, total_hours, show_qty, show_hours)::text from public.invoices where invoice_number = 'TC-20261201-02'),
+  '(135.00,6.75,25.00,166.75,4.50,f,t)',
+  'save_invoice stores tip, total with tip, total_hours and column flags'
 );
 select is(
-  (select (description, service_date, customer_name, service_address, quantity)::text
+  (select (description, service_date, customer_name, service_address, quantity, hours)::text
      from public.invoice_lines
     where invoice_id = (select id from public.invoices where invoice_number = 'TC-20261201-02')),
-  '(,2026-11-30,"Alex Client","10 Main St",4.50)',
-  'save_invoice stores per-line service_date, customer_name, service_address and hours'
+  '(,2026-11-30,"Alex Client","10 Main St",,4.50)',
+  'save_invoice stores per-line service_date, customer_name, service_address and separate hours'
 );
 select throws_ok(
   $$select public.save_invoice(null, null, 'c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000001', '2026-12-01', null, null,
@@ -506,6 +523,24 @@ select throws_ok(
   '23514',
   null,
   'an invoice line without description or service details is rejected'
+);
+select throws_ok(
+  $$insert into public.invoice_lines (invoice_id, position, description, quantity, hours, unit_price) values ('c9000000-0000-0000-0000-000000000001', 3, 'No qty or hrs', null, null, 10)$$,
+  '23514',
+  null,
+  'an invoice line with neither quantity nor hours is rejected'
+);
+select throws_ok(
+  $$insert into public.invoices (issued_by_company_id, client_id, invoice_template_id, invoice_number, show_qty, show_hours) values ('c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-NO-COLS', false, false)$$,
+  '23514',
+  null,
+  'an invoice with both show_qty and show_hours false is rejected'
+);
+select throws_ok(
+  $$insert into public.invoice_templates (company_id, template, variant, version, default_show_qty, default_show_hours) values ('c0000000-0000-0000-0000-000000000001', '<p>X</p>', 'classic', 99, false, false)$$,
+  '23514',
+  null,
+  'a template with both default_show_qty and default_show_hours false is rejected'
 );
 select throws_ok(
   $$insert into public.invoices (issued_by_company_id, client_id, invoice_template_id, invoice_number) values ('c0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'c8000000-0000-0000-0000-000000000001', 'TC-MANUAL-01')$$,

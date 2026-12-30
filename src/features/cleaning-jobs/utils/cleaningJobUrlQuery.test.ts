@@ -54,11 +54,11 @@ describe('parseQuery', () => {
     expect(parse(`status=nope,${DONE},${DONE},,1234`).filters.cleaningStatusIds).toEqual([DONE])
   })
 
-  it('reads and writes the rate and recurring_type sorts', () => {
-    const query = parse('sort=rate&dir=asc')
-    expect(query.sortBy).toBe('rate')
+  it('reads and writes the total_rate and recurring_type sorts', () => {
+    const query = parse('sort=total_rate&dir=asc')
+    expect(query.sortBy).toBe('total_rate')
     expect(query.sortDir).toBe('asc')
-    expect(serializeQuery(query).toString()).toBe('sort=rate&dir=asc')
+    expect(serializeQuery(query).toString()).toBe('sort=total_rate&dir=asc')
 
     const recurring = parse('sort=recurring_type&dir=desc')
     expect(recurring.sortBy).toBe('recurring_type')

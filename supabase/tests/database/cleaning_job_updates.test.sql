@@ -60,7 +60,7 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-0000-0000-00000000000c', true);
 
 select lives_ok(
-  $$insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, rate)
+  $$insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, total_rate)
     values (
       'c3000000-0000-0000-0000-000000000001',
       '2026-12-28 09:00:00+00',
@@ -120,7 +120,7 @@ select lives_ok(
         'cleaning_status_id', '10000000-0000-0000-0000-000000000002',
         'cleaning_type_ids', array['c7000000-0000-0000-0000-000000000001'],
         'hours', 2,
-        'rate', 60,
+        'total_rate', 60,
         'contact_id', 'c2000000-0000-0000-0000-000000000001',
         'property_id', 'c6000000-0000-0000-0000-000000000001',
         'notes', 'Unchanged status'
@@ -141,7 +141,7 @@ select lives_ok(
         'cleaning_status_id', '10000000-0000-0000-0000-000000000004',
         'cleaning_type_ids', array['c7000000-0000-0000-0000-000000000001'],
         'hours', 2,
-        'rate', 60,
+        'total_rate', 60,
         'contact_id', 'c2000000-0000-0000-0000-000000000001',
         'property_id', 'c6000000-0000-0000-0000-000000000001'
       )

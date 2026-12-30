@@ -196,7 +196,7 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
   return {
     id: 'j1',
     schedule: '2026-12-01T09:00:00+00:00',
-    rate: 150,
+    total_rate: 150,
     pets: 'Two dogs',
     description: '6 hr deep clean: oven',
     status_id: '10000000-0000-0000-0000-000000000001',
@@ -314,7 +314,7 @@ describe('CleaningJobList', () => {
       'Feedback',
       'Rating',
       'Hours',
-      'Rate (CAD)',
+      'Total Rate (CAD)',
       'Payment Status',
       'Actions',
     ])
@@ -765,11 +765,11 @@ describe('CleaningJobList cleaning type and column order', () => {
   it('shows the columns in the order saved in this browser', () => {
     window.localStorage.setItem(
       'cleaningJobs.columnOrder',
-      JSON.stringify(['rate', 'assignee', 'company']),
+      JSON.stringify(['total_rate', 'assignee', 'company']),
     )
     renderList()
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-    expect(headers.slice(0, 3)).toEqual(['Rate (CAD)', 'Assignee', 'Company'])
+    expect(headers.slice(0, 3)).toEqual(['Total Rate (CAD)', 'Assignee', 'Company'])
     expect(headers[headers.length - 1]).toBe('Actions')
   })
 })
@@ -805,7 +805,7 @@ describe('CleaningJobList invoice action', () => {
     await waitFor(() => {
       expect(screen.getByTestId('path')).toHaveTextContent(
         `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
-          `&description=6+hr+deep+clean%3A+oven&amount=150&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
+          `&description=6+hr+deep+clean%3A+oven&amount=150&hours=4&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
           `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB%2C+T5J+0N3%2C+CA&jobs=${JOB_1}`,
       )
     })
@@ -852,7 +852,7 @@ describe('CleaningJobList invoice action', () => {
     await user.click(screen.getByRole('button', { name: 'Void draft & continue' }))
     expect(screen.getByTestId('path')).toHaveTextContent(
       `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
-        `&description=6+hr+deep+clean%3A+oven&amount=150&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
+        `&description=6+hr+deep+clean%3A+oven&amount=150&hours=4&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
         `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB%2C+T5J+0N3%2C+CA&jobs=${JOB_1}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
     )
   })
@@ -986,7 +986,7 @@ describe('CleaningJobList invoice action', () => {
             client_id: CLIENT,
             client_name: 'Xavier Ashby',
             description: 'Clean A',
-            rate: 120,
+            total_rate: 120,
           }),
           job({
             id: JOB_2,
@@ -995,7 +995,7 @@ describe('CleaningJobList invoice action', () => {
             client_id: OTHER_CLIENT,
             client_name: 'Yara Bexley',
             description: 'Clean B',
-            rate: 180,
+            total_rate: 180,
           }),
           job({
             id: 'e3000000-0000-0000-0000-000000000003',
@@ -1004,7 +1004,7 @@ describe('CleaningJobList invoice action', () => {
             client_id: 'e1000000-0000-0000-0000-000000000006',
             client_name: 'Zara Vance',
             description: 'Clean C',
-            rate: 200,
+            total_rate: 200,
           }),
         ],
         total: 3,

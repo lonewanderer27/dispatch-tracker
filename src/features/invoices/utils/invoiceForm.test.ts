@@ -15,14 +15,16 @@ const filled: InvoiceFormValues = {
   client_id: 'c1',
   bill_to_company_id: 'co2',
   variant: 'modern',
+  show_qty: true,
+  show_hours: false,
   invoice_date: dayjs('2026-12-09'),
   due_date: dayjs('2026-12-23'),
   notes: '  Thanks!  ',
   terms_and_conditions: '  Net 14  ',
   tip: 15,
   lines: [
-    { description: ' Deep clean ', quantity: 2, unit_price: 100 },
-    { description: '', quantity: 1, unit_price: 5 },
+    { description: ' Deep clean ', quantity: 2, hours: 5, unit_price: 100 },
+    { description: '', quantity: 1, hours: null, unit_price: 5 },
   ],
 }
 
@@ -30,6 +32,8 @@ describe('newInvoiceValues', () => {
   it('bills a client, is dated today and has one empty line', () => {
     const values = newInvoiceValues()
     expect(values.bill_to_kind).toBe('client')
+    expect(values.show_qty).toBe(true)
+    expect(values.show_hours).toBe(false)
     expect(values.invoice_date?.isSame(dayjs(), 'day')).toBe(true)
     expect(values.tip).toBeNull()
     expect(values.lines).toEqual([
@@ -39,6 +43,7 @@ describe('newInvoiceValues', () => {
         customer_name: '',
         service_address: '',
         quantity: 1,
+        hours: null,
         unit_price: null,
       },
     ])
@@ -71,6 +76,8 @@ describe('toDraft', () => {
       notes: 'Thanks!',
       terms_and_conditions: 'Net 14',
       tip: 15,
+      show_qty: true,
+      show_hours: false,
       lines: [
         {
           description: 'Deep clean',
@@ -78,16 +85,19 @@ describe('toDraft', () => {
           customer_name: null,
           service_address: null,
           quantity: 2,
+          hours: null,
           unit_price: 100,
         },
       ],
     })
   })
 
-  it('accepts a line with customer, date, or address even when description is blank', () => {
+  it('accepts a line with customer, date, or address and hours even when description is blank', () => {
     expect(
       toDraft({
         ...filled,
+        show_qty: false,
+        show_hours: true,
         tip: null,
         lines: [
           {
@@ -95,21 +105,46 @@ describe('toDraft', () => {
             service_date: dayjs('2026-11-09'),
             customer_name: ' Wren Whitcombe ',
             service_address: ' 42 Oak Ave ',
-            quantity: 4,
+            quantity: 1,
+            hours: 4,
             unit_price: 30,
           },
         ],
       }),
     ).toMatchObject({
       tip: 0,
+      show_qty: false,
+      show_hours: true,
       lines: [
         {
           description: null,
           service_date: '2026-11-09',
           customer_name: 'Wren Whitcombe',
           service_address: '42 Oak Ave',
-          quantity: 4,
+          quantity: null,
+          hours: 4,
           unit_price: 30,
+        },
+      ],
+    })
+  })
+
+  it('forwards both quantity and hours when both columns are enabled', () => {
+    expect(
+      toDraft({
+        ...filled,
+        show_qty: true,
+        show_hours: true,
+      }),
+    ).toMatchObject({
+      show_qty: true,
+      show_hours: true,
+      lines: [
+        {
+          description: 'Deep clean',
+          quantity: 2,
+          hours: 5,
+          unit_price: 100,
         },
       ],
     })
@@ -133,6 +168,15 @@ describe('toDraft', () => {
     expect(toDraft({ ...filled, client_id: undefined })).toBeNull()
     expect(toDraft({ ...filled, variant: undefined })).toBeNull()
     expect(toDraft({ ...filled, tip: -1 })).toBeNull()
+    expect(toDraft({ ...filled, show_qty: false, show_hours: false })).toBeNull()
+    expect(
+      toDraft({
+        ...filled,
+        show_qty: false,
+        show_hours: true,
+        lines: [{ description: 'x', quantity: 1, hours: 0, unit_price: 1 }],
+      }),
+    ).toBeNull()
     expect(
       toDraft({ ...filled, lines: [{ description: 'x', quantity: 0, unit_price: 1 }] }),
     ).toBeNull()
@@ -162,6 +206,8 @@ describe('toSaveInput', () => {
       notes: 'Thanks!',
       termsAndConditions: 'Net 14',
       tip: 15,
+      showQty: true,
+      showHours: false,
       cleaningJobIds: [],
       replaceDraftIds: null,
       lines: [
@@ -171,6 +217,7 @@ describe('toSaveInput', () => {
           customer_name: null,
           service_address: null,
           quantity: 2,
+          hours: null,
           unit_price: 100,
         },
         {
@@ -179,6 +226,7 @@ describe('toSaveInput', () => {
           customer_name: null,
           service_address: null,
           quantity: 1,
+          hours: null,
           unit_price: 5,
         },
       ],

@@ -1,24 +1,30 @@
 import { billingAddressSummary, type AddressParts } from '@/shared/company/billingAddress'
-import type { InvoiceJobPrefillSource } from '@/shared/invoice-prefill/invoicePrefill'
+import {
+  effectiveJobHours,
+  type InvoiceJobPrefillSource,
+} from '@/shared/invoice-prefill/invoicePrefill'
 import type { AppSupabaseClient } from '@/shared/supabase'
 
 /** Fixed ID of the Done status (supabase/seeds/04_cleaning_statuses.sql). */
 const DONE_STATUS_ID = '10000000-0000-0000-0000-000000000004'
 
 const DONE_JOBS_SELECT =
-  'id, schedule, rate, description, client_id, clients(name), ' +
+  'id, schedule, total_rate, hours, description, client_id, clients(name), ' +
   'properties(address_line_1, address_line_2, city, province_state, postal_code, country_code), ' +
-  'cleaning_job_cleaning_types(cleaning_types(name))'
+  'cleaning_job_cleaning_types(cleaning_types(name)), ' +
+  'cleaning_jobs_hour_durations(id, new_hours, created_at)'
 
 interface RawDoneJob {
   id: string
   schedule: string
-  rate: number
+  total_rate: number
+  hours?: number | null
   description: string | null
   client_id: string
   clients?: { name: string } | null
   properties?: AddressParts | null
   cleaning_job_cleaning_types: { cleaning_types: { name: string } | null }[]
+  cleaning_jobs_hour_durations?: { id?: string; new_hours: number; created_at?: string }[] | null
 }
 
 /**
@@ -45,7 +51,8 @@ export async function fetchDoneJobsForClient(
     client_name: row.clients?.name ?? null,
     address: billingAddressSummary(row.properties),
     description: row.description,
-    rate: row.rate,
+    total_rate: row.total_rate,
+    effective_hours: effectiveJobHours(row.hours, row.cleaning_jobs_hour_durations),
     schedule: row.schedule,
     cleaning_types: row.cleaning_job_cleaning_types.flatMap((link) =>
       link.cleaning_types ? [link.cleaning_types] : [],

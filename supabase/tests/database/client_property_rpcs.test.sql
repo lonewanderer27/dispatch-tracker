@@ -35,7 +35,7 @@ select v.id::uuid, v.client_id::uuid, (select id from public.property_types orde
     ('b2000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-00000000000e', '1 A St'),
     ('b2000000-0000-0000-0000-000000000003', 'd1000000-0000-0000-0000-00000000000f', '9 Z St')
   ) as v(id, client_id, address);
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, rate)
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, hours, cleaners_needed, total_rate)
 values ('f1000000-0000-0000-0000-000000000001', now(), 'd1000000-0000-0000-0000-00000000000e',
         'b2000000-0000-0000-0000-000000000001', 2, 1, 50);
 

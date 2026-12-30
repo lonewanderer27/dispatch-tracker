@@ -110,7 +110,7 @@ const SORT_KEYS: readonly CleaningJobSortKey[] = [
   'payment_status',
   'rating',
   'hours',
-  'rate',
+  'total_rate',
 ]
 
 /** The table's header component, the same object on every render (a new one would re-render the table). */
@@ -330,7 +330,7 @@ export function CleaningJobList() {
     selectedCompanyId !== undefined
       ? companyRows.data.find((company) => company.id === selectedCompanyId)
       : undefined
-  const selectedTotal = selectedJobs.reduce((sum, item) => sum + item.rate, 0)
+  const selectedTotal = selectedJobs.reduce((sum, item) => sum + item.total_rate, 0)
   const uniqueSelectedClients = new Set(selectedJobs.map((item) => item.client_id)).size
   const isParentCompanyOfUser =
     selectedCompanyId !== undefined &&
@@ -767,14 +767,14 @@ export function CleaningJobList() {
           }}
         />
       ),
-      rate: (
+      total_rate: (
         <Table.Column<CleaningJobListRow>
-          key="rate"
-          title="Rate (CAD)"
-          dataIndex="rate"
+          key="total_rate"
+          title="Total Rate (CAD)"
+          dataIndex="total_rate"
           sorter
-          sortOrder={sortOrderFor('rate')}
-          {...headerCell('rate')}
+          sortOrder={sortOrderFor('total_rate')}
+          {...headerCell('total_rate')}
           render={(value: number) => CAD.format(value)}
         />
       ),

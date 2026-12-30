@@ -45,7 +45,7 @@ insert into public.company_cleaners (cleaner_id, company_id) values
   ('e1000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-000000000001'),
   ('e1000000-0000-0000-0000-00000000000b', 'c0000000-0000-0000-0000-000000000001');
 -- The job: Client One, Amy assigned, type A, status Booked (the column default).
-insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, rate, description) values
+insert into public.cleaning_jobs (id, schedule, client_id, property_id, contact_id, hours, cleaners_needed, total_rate, description) values
   ('f0000000-0000-0000-0000-000000000001', '2026-01-10 09:00+00', 'd1000000-0000-0000-0000-000000000001',
    'c6000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001', 2, 1, 50, 'old notes');
 insert into public.cleaning_job_assignments (cleaning_job_id, cleaner_id) values
@@ -81,14 +81,14 @@ select lives_ok(
       'schedule', '2026-02-01T15:30:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000002',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000002'),
-      'hours', 4, 'rate', 75.5, 'notes', '  new notes ', 'pets', ' Two cats ',
+      'hours', 4, 'total_rate', 75.5, 'notes', '  new notes ', 'pets', ' Two cats ',
       'cleaner_ids', jsonb_build_array('e1000000-0000-0000-0000-00000000000b'),
       'contact_id', 'd2000000-0000-0000-0000-000000000002',
       'property_id', 'c6000000-0000-0000-0000-000000000002'))$$,
   'an Admin changes every editable field'
 );
 select results_eq(
-  $$select hours, cleaners_needed, rate, description, pets, cleaning_status_id,
+  $$select hours, cleaners_needed, total_rate, description, pets, cleaning_status_id,
            contact_id, property_id, schedule
       from public.cleaning_jobs where id = 'f0000000-0000-0000-0000-000000000001'$$,
   $$values (4, 1, 75.50::numeric, 'new notes'::text, 'Two cats'::text, '10000000-0000-0000-0000-000000000002'::uuid,
@@ -115,7 +115,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 9, 'rate', 10, 'notes', null,
+      'hours', 9, 'total_rate', 10, 'notes', null,
       'cleaner_ids', jsonb_build_array('e1000000-0000-0000-0000-00000000000c'),
       'contact_id', 'd2000000-0000-0000-0000-000000000001', 'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
   '23503', 'Some cleaners do not work for this company. Remove them and try again.',
@@ -133,7 +133,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'contact_id', 'd2000000-0000-0000-0000-000000000003',
       'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
   '23503', null, 'a contact of another client is refused'
@@ -143,7 +143,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000003'))$$,
   '23503', null, 'a property of another client is refused'
@@ -155,7 +155,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'contact_id', null, 'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
   '22023', 'Choose the contact', 'no contact is refused'
 );
@@ -164,7 +164,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 25, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 25, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
   '22023', 'Hours must be a whole number from 1 to 24', 'hours above 24 are refused'
 );
@@ -173,7 +173,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000001'),
-      'hours', 2, 'rate', 10, 'pets', repeat('x', 501), 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'pets', repeat('x', 501), 'cleaner_ids', '[]'::jsonb,
       'contact_id', 'd2000000-0000-0000-0000-000000000001',
       'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
   '22023', 'Pets can be at most 500 characters', 'pets above 500 characters are refused'
@@ -183,7 +183,7 @@ select throws_ok(
       'schedule', '2026-03-01T10:00:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000001',
       'cleaning_type_ids', '[]'::jsonb,
-      'hours', 2, 'rate', 10, 'cleaner_ids', '[]'::jsonb,
+      'hours', 2, 'total_rate', 10, 'cleaner_ids', '[]'::jsonb,
       'property_id', 'c6000000-0000-0000-0000-000000000001'))$$,
   '22023', 'Choose at least one cleaning type', 'no cleaning type is refused'
 );
@@ -203,7 +203,7 @@ select lives_ok(
       'schedule', '2026-02-01T15:30:00Z',
       'cleaning_status_id', '10000000-0000-0000-0000-000000000002',
       'cleaning_type_ids', jsonb_build_array('c7000000-0000-0000-0000-000000000002'),
-      'hours', 4, 'rate', 75.5,
+      'hours', 4, 'total_rate', 75.5,
       'cleaner_ids', jsonb_build_array('e1000000-0000-0000-0000-00000000000b'),
       'contact_id', 'd2000000-0000-0000-0000-000000000002',
       'property_id', 'c6000000-0000-0000-0000-000000000002'))$$,

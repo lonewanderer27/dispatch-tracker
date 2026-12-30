@@ -56,4 +56,4 @@ A cancelled job can be rescheduled **once** into a brand-new **Booked** job:
 
 ![Reschedule cleaning job modal](../../../assets/screenshots/14-reschedule-modal.png)
 
-Dispatch Tracker creates the new **Booked** job with the same client, contact, property, cleaning types, hours, rate, pets, and notes—and leaves **cleaners unassigned**—then opens the new job's **Edit** page so you can assign cleaners. On the original cancelled job, the button changes to **View rescheduled job**.
+Dispatch Tracker creates the new **Booked** job with the same client, contact, property, cleaning types, hours, total rate, pets, and notes—and leaves **cleaners unassigned**—then opens the new job's **Edit** page so you can assign cleaners. On the original cancelled job, the button changes to **View rescheduled job**.

@@ -15,7 +15,8 @@ export interface RenderLine {
   service_date?: string | null
   customer_name?: string | null
   service_address?: string | null
-  quantity: number
+  quantity?: number | null
+  hours?: number | null
   unit_price: number
   amount: number
 }
@@ -50,6 +51,8 @@ export interface RenderInput {
   tip?: number
   total: number
   totalHours?: number
+  showQty?: boolean
+  showHours?: boolean
   lines: RenderLine[]
   // Where the company's asset folder is served from, without a trailing slash.
   assetsUrl: string
@@ -100,8 +103,11 @@ export function formatAddress(address: Address | null): string {
 // the templates of the other companies still use. Money and dates are already formatted. A section
 // ({{#notes}}, {{#tip}}) is false when there is nothing to show.
 export function buildView(input: RenderInput): Record<string, unknown> {
+  const showQty = input.showQty ?? true
+  const showHours = input.showHours ?? false
   const lines = input.lines.map((line, index) => {
-    const qty = formatQuantity(line.quantity)
+    const qty = line.quantity != null ? formatQuantity(line.quantity) : ''
+    const hrs = line.hours != null ? formatQuantity(line.hours) : ''
     return {
       position: String(index + 1),
       description: line.description ?? '',
@@ -109,15 +115,16 @@ export function buildView(input: RenderInput): Record<string, unknown> {
       customer_name: line.customer_name ?? '',
       service_address: line.service_address ?? '',
       quantity: qty,
-      hours: qty,
+      hours: hrs,
       unit_price: formatMoney(line.unit_price),
       amount: formatMoney(line.amount),
     }
   })
 
   const tipValue = Number(input.tip ?? 0)
-  const totalHoursValue =
-    input.totalHours ?? input.lines.reduce((sum, line) => sum + Number(line.quantity), 0)
+  const totalHoursValue = showHours
+    ? (input.totalHours ?? input.lines.reduce((sum, line) => sum + Number(line.hours ?? 0), 0))
+    : 0
 
   return {
     company_name: input.issuer.name,
@@ -141,7 +148,9 @@ export function buildView(input: RenderInput): Record<string, unknown> {
     gst_amount: formatMoney(input.gstAmount),
     tip: tipValue > 0 ? formatMoney(tipValue) : false,
     total_due: formatMoney(input.total),
-    total_hours: formatQuantity(totalHoursValue),
+    show_qty: showQty,
+    show_hours: showHours,
+    total_hours: showHours ? formatQuantity(totalHoursValue) : '',
     lines,
     line_items: lines
       .map((line) => `${line.description || line.customer_name}: ${line.amount}`)

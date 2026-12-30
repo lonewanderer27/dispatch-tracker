@@ -9,7 +9,8 @@ describe('fetchInvoiceJobOptions', () => {
       {
         id: 'j1',
         schedule: '2026-12-01T09:00:00+00:00',
-        rate: 150,
+        total_rate: 150,
+        hours: 3,
         description: 'Clean 1',
         client_id: 'c1',
         clients: { name: 'Xavier Ashby', company_id: 'co1' },
@@ -28,7 +29,7 @@ describe('fetchInvoiceJobOptions', () => {
       {
         id: 'j2',
         schedule: '2026-12-02T09:00:00+00:00',
-        rate: 200,
+        total_rate: 200,
         description: 'Clean 2',
         client_id: 'c2',
         clients: { name: 'Yara Bexley', company_id: 'co1' },
@@ -89,5 +90,6 @@ describe('fetchInvoiceJobOptions', () => {
     expect(result[0]?.address).toBe('22 Pine Rd, Edmonton, AB')
     expect(result[0]?.existing_invoice?.invoice_number).toBe('TT-20261202-01')
     expect(result[1]?.cleaning_types).toEqual([{ name: 'Regular' }])
+    expect(result[1]?.effective_hours).toBe(3)
   })
 })

@@ -182,17 +182,26 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
   const issuer = await companyContact(db, issuerId)
   const hasLogo = await hasCompanyLogo(db, issuerId)
 
+  const showQty = typeof inv.show_qty === 'boolean' ? inv.show_qty : true
+  const showHours = typeof inv.show_hours === 'boolean' ? inv.show_hours : false
+
   const lines = [...(inv.invoice_lines as Array<Record<string, unknown>>)]
     .sort((a, b) => Number(a.position) - Number(b.position))
-    .map((l): RenderLine => ({
-      description: l.description == null ? null : String(l.description),
-      service_date: l.service_date == null ? null : String(l.service_date),
-      customer_name: l.customer_name == null ? null : String(l.customer_name),
-      service_address: l.service_address == null ? null : String(l.service_address),
-      quantity: Number(l.quantity),
-      unit_price: Number(l.unit_price),
-      amount: Math.round(Number(l.quantity) * Number(l.unit_price) * 100) / 100,
-    }))
+    .map((l): RenderLine => {
+      const quantity = l.quantity == null ? null : Number(l.quantity)
+      const hours = l.hours == null ? null : Number(l.hours)
+      const multiplier = showQty ? (quantity ?? 0) : (hours ?? 0)
+      return {
+        description: l.description == null ? null : String(l.description),
+        service_date: l.service_date == null ? null : String(l.service_date),
+        customer_name: l.customer_name == null ? null : String(l.customer_name),
+        service_address: l.service_address == null ? null : String(l.service_address),
+        quantity,
+        hours,
+        unit_price: Number(l.unit_price),
+        amount: Math.round(multiplier * Number(l.unit_price) * 100) / 100,
+      }
+    })
 
   return {
     template: (inv.invoice_templates as { template: string }).template,
@@ -216,7 +225,12 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
       gstAmount: Number(inv.gst_amount),
       tip: Number(inv.tip ?? 0),
       total: Number(inv.total),
-      totalHours: Number(inv.total_hours ?? lines.reduce((sum, line) => sum + line.quantity, 0)),
+      showQty,
+      showHours,
+      totalHours: Number(
+        inv.total_hours ??
+          (showHours ? lines.reduce((sum, line) => sum + Number(line.hours ?? 0), 0) : 0),
+      ),
       lines,
       assetsUrl: assetsBaseUrl(issuerId),
       hasLogo,
@@ -236,11 +250,11 @@ async function findDraftTemplate(
   issuerId: string,
   variant: string,
   billToCompanyId: string | null,
-): Promise<string> {
+): Promise<{ template: string; defaultShowQty: boolean; defaultShowHours: boolean }> {
   if (billToCompanyId) {
     const { data: specific, error: specificError } = await db
       .from('invoice_templates')
-      .select('template')
+      .select('template, default_show_qty, default_show_hours')
       .eq('company_id', issuerId)
       .eq('company_billed_to_id', billToCompanyId)
       .eq('variant', variant)
@@ -249,12 +263,20 @@ async function findDraftTemplate(
       .limit(1)
       .maybeSingle()
     if (specificError) throw new HttpError(500, specificError.message)
-    if (specific) return specific.template as string
+    if (specific) {
+      return {
+        template: specific.template as string,
+        defaultShowQty:
+          typeof specific.default_show_qty === 'boolean' ? specific.default_show_qty : false,
+        defaultShowHours:
+          typeof specific.default_show_hours === 'boolean' ? specific.default_show_hours : true,
+      }
+    }
   }
 
   const { data: fallback, error: fallbackError } = await db
     .from('invoice_templates')
-    .select('template')
+    .select('template, default_show_qty, default_show_hours')
     .eq('company_id', issuerId)
     .is('company_billed_to_id', null)
     .eq('variant', variant)
@@ -264,7 +286,13 @@ async function findDraftTemplate(
     .maybeSingle()
   if (fallbackError) throw new HttpError(500, fallbackError.message)
   if (!fallback) throw new HttpError(404, 'no approved template for that company and variant')
-  return fallback.template as string
+  return {
+    template: fallback.template as string,
+    defaultShowQty:
+      typeof fallback.default_show_qty === 'boolean' ? fallback.default_show_qty : true,
+    defaultShowHours:
+      typeof fallback.default_show_hours === 'boolean' ? fallback.default_show_hours : false,
+  }
 }
 
 async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Rendered> {
@@ -292,14 +320,22 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
     throw new HttpError(400, 'tip must be 0 or more')
   }
 
+  const templateRow = await findDraftTemplate(db, issuerId, draft.variant, billToCompanyId)
+  const showQty = typeof draft.show_qty === 'boolean' ? draft.show_qty : templateRow.defaultShowQty
+  const showHours =
+    typeof draft.show_hours === 'boolean' ? draft.show_hours : templateRow.defaultShowHours
+  if (!showQty && !showHours) {
+    throw new HttpError(400, 'set at least one of show_qty or show_hours')
+  }
+
   const { data: priced, error: priceError } = await db.rpc('price_invoice_lines', {
     p_lines: draft.lines,
     p_company_id: issuerId,
     p_tip: rawTip,
+    p_show_qty: showQty,
+    p_show_hours: showHours,
   })
   if (priceError) throw new HttpError(priceError.code === '22023' ? 422 : 500, priceError.message)
-
-  const template = await findDraftTemplate(db, issuerId, draft.variant, billToCompanyId)
 
   const issuerBilling = await billingDetails(db, issuerId)
   const billTo = await loadBillTo(db, clientId, billToCompanyId)
@@ -311,13 +347,14 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
     service_date: l.service_date ?? null,
     customer_name: l.customer_name ?? null,
     service_address: l.service_address ?? null,
-    quantity: Number(l.quantity),
+    quantity: l.quantity == null ? null : Number(l.quantity),
+    hours: l.hours == null ? null : Number(l.hours),
     unit_price: Number(l.unit_price),
     amount: Number(l.amount),
   }))
 
   return {
-    template,
+    template: templateRow.template,
     input: {
       // An edited draft already has its number (display only); a new one gets it on save.
       invoiceNumber:
@@ -343,8 +380,11 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
       gstAmount: Number(priced.gst_amount),
       tip: Number(priced.tip ?? 0),
       total: Number(priced.total),
+      showQty,
+      showHours,
       totalHours: Number(
-        priced.total_hours ?? pricedLines.reduce((sum, line) => sum + line.quantity, 0),
+        priced.total_hours ??
+          (showHours ? pricedLines.reduce((sum, line) => sum + Number(line.hours ?? 0), 0) : 0),
       ),
       lines: pricedLines,
       assetsUrl: assetsBaseUrl(issuerId),

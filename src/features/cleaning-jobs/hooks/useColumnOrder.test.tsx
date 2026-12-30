@@ -17,9 +17,12 @@ describe('useColumnOrder', () => {
   })
 
   it('starts from the order saved in localStorage', () => {
-    window.localStorage.setItem(COLUMN_ORDER_STORAGE_KEY, JSON.stringify(['rate', 'assignee']))
+    window.localStorage.setItem(
+      COLUMN_ORDER_STORAGE_KEY,
+      JSON.stringify(['total_rate', 'assignee']),
+    )
     const { result } = renderHook(() => useColumnOrder())
-    expect(result.current.order[0]).toBe('rate')
+    expect(result.current.order[0]).toBe('total_rate')
     expect(result.current.order[1]).toBe('assignee')
   })
 

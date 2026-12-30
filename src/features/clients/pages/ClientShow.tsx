@@ -181,10 +181,10 @@ export function ClientShow() {
       },
     },
     {
-      key: 'rate',
-      title: 'Rate',
+      key: 'total_rate',
+      title: 'Total rate',
       align: 'right',
-      render: (_, job) => formatCad(job.rate),
+      render: (_, job) => formatCad(job.total_rate),
     },
   ]
 

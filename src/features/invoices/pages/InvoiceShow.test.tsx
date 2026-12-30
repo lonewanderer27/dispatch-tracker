@@ -112,6 +112,8 @@ const SENT: InvoiceDetail = {
   tip: 0,
   total: 210,
   total_hours: 2,
+  show_qty: false,
+  show_hours: true,
   paid_on: null,
   paid_amount: 0,
   updated_at: '2026-12-01T10:00:00.123456+00:00',
@@ -122,7 +124,8 @@ const SENT: InvoiceDetail = {
       service_date: null,
       customer_name: null,
       service_address: null,
-      quantity: 2,
+      quantity: null,
+      hours: 2,
       unit_price: 100,
     },
   ],
@@ -307,7 +310,7 @@ describe('InvoiceShow', () => {
               created_at: '2026-11-24T09:00:00+00:00',
               schedule: '2026-12-01T09:00:00+00:00',
               description: 'Deep clean',
-              rate: 150,
+              total_rate: 150,
               clients: { name: 'Ellen Park' },
             },
           },
@@ -338,7 +341,7 @@ describe('InvoiceShow', () => {
               created_at: '2026-11-24T09:00:00+00:00',
               schedule: '2026-12-01T09:00:00+00:00',
               description: null,
-              rate: 150,
+              total_rate: 150,
               clients: { name: 'Xavier Ashby' },
             },
           },
@@ -364,6 +367,16 @@ describe('InvoiceShow', () => {
     expect(screen.getByText('Total manpower hours').closest('tr')).toHaveTextContent('6')
     expect(screen.getByText('Tip')).toBeInTheDocument()
     expect(screen.getByText('$25.00')).toBeInTheDocument()
+  })
+
+  it('hides Total manpower hours when show_hours is false', () => {
+    useInvoice.mockReturnValue({
+      data: { ...SENT, show_qty: true, show_hours: false, total_hours: 0 },
+      isLoading: false,
+      error: null,
+    })
+    renderAt('/invoices/show/i1')
+    expect(screen.queryByText('Total manpower hours')).not.toBeInTheDocument()
   })
 
   it('renders the lifecycle stepper at the top with job, Partially Paid, and Paid dates', () => {
@@ -432,7 +445,7 @@ describe('InvoiceShow', () => {
               created_at: '2026-11-24T09:00:00+00:00',
               schedule: '2026-12-01T09:00:00+00:00',
               description: 'Deep clean',
-              rate: 200,
+              total_rate: 200,
               clients: { name: 'Ellen Park' },
             },
           },

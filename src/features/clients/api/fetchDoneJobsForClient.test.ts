@@ -8,7 +8,8 @@ describe('fetchDoneJobsForClient', () => {
       {
         id: 'j1',
         schedule: '2026-12-01T09:00:00+00:00',
-        rate: 140,
+        total_rate: 140,
+        hours: 4,
         description: '4 hr regular clean',
         client_id: 'c1',
         clients: { name: 'Xavier Ashby' },
@@ -21,6 +22,9 @@ describe('fetchDoneJobsForClient', () => {
           country_code: 'CA',
         },
         cleaning_job_cleaning_types: [{ cleaning_types: { name: 'Regular' } }],
+        cleaning_jobs_hour_durations: [
+          { id: 'd1', new_hours: 5.5, created_at: '2026-12-01T12:00:00Z' },
+        ],
       },
     ]
     const order = vi.fn().mockResolvedValue({ data: rows, error: null })
@@ -49,7 +53,8 @@ describe('fetchDoneJobsForClient', () => {
         client_name: 'Xavier Ashby',
         address: '1 Main St, Edmonton, AB T5J 0A1, CA',
         description: '4 hr regular clean',
-        rate: 140,
+        total_rate: 140,
+        effective_hours: 5.5,
         schedule: '2026-12-01T09:00:00+00:00',
         cleaning_types: [{ name: 'Regular' }],
       },

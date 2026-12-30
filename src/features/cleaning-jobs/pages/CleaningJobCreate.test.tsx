@@ -122,7 +122,7 @@ describe('CleaningJobCreate', () => {
       'Contact',
       'Property',
       'Hours',
-      'Rate (CAD)',
+      'Total rate (CAD)',
       'Notes',
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument()
@@ -144,7 +144,9 @@ describe('CleaningJobCreate', () => {
     )
     expect(follows(details, screen.getByLabelText('Pets'))).toBe(true)
     expect(follows(screen.getByLabelText('Property'), screen.getByLabelText('Pets'))).toBe(true)
-    expect(follows(screen.getByLabelText('Rate (CAD)'), screen.getByLabelText('Pets'))).toBe(true)
+    expect(follows(screen.getByLabelText('Total rate (CAD)'), screen.getByLabelText('Pets'))).toBe(
+      true,
+    )
     expect(follows(screen.getByLabelText('Pets'), screen.getByLabelText('Notes'))).toBe(true)
   })
 

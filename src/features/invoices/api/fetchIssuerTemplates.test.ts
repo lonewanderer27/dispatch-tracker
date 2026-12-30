@@ -34,7 +34,10 @@ describe('fetchIssuerTemplates', () => {
     await fetchIssuerTemplates(client, 'co1')
     expect(from).toHaveBeenCalledWith('invoice_templates')
     expect(calls).toEqual([
-      ['select', 'id, variant, version, company_billed_to_id'],
+      [
+        'select',
+        'id, variant, version, company_billed_to_id, default_show_qty, default_show_hours',
+      ],
       ['eq', 'company_id', 'co1'],
       ['eq', 'draft', false],
       ['order', 'version', { ascending: false }],

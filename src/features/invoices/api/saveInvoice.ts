@@ -21,6 +21,8 @@ export interface SaveInvoiceInput {
   notes: string | null
   termsAndConditions: string | null
   tip?: number
+  showQty: boolean
+  showHours: boolean
   lines: InvoiceLineInput[]
   /** Cleaning jobs covered by this invoice; null leaves existing links unchanged. */
   cleaningJobIds?: string[] | null
@@ -52,6 +54,8 @@ export async function saveInvoice(
     p_cleaning_job_ids: input.cleaningJobIds ?? null,
     p_replace_draft_invoice_ids: input.replaceDraftIds ?? null,
     p_tip: input.tip ?? 0,
+    p_show_qty: input.showQty,
+    p_show_hours: input.showHours,
   }
   // Every argument of save_invoice is sent, null included: PostgREST finds the function by its
   // argument names. The generated type has no `| null` for arguments without a default.
