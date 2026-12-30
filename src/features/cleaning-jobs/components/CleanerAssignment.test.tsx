@@ -296,4 +296,28 @@ describe('CleanerAssignment', () => {
     expect(useCleanersHours).toHaveBeenCalledWith(undefined, undefined, 'America/Edmonton', false)
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
+
+  it('displays fractional split hours cleanly without floating-point drift', async () => {
+    useCleanersHours.mockReturnValue({
+      data: [
+        {
+          cleaner_id: 'k2',
+          hours_by_status: { Booked: 1.1, Confirmed: 2.2, 'In Progress': 0, Done: 0 },
+          utilization: 8.25,
+        },
+      ],
+      isLoading: false,
+    })
+    render(
+      <CleanerAssignment
+        companyId="co1"
+        schedule={dayjs('2026-12-23T10:00:00')}
+        timeZone="America/Edmonton"
+      />,
+    )
+    await userEvent.hover(screen.getByText('Amy Lee Brown'))
+    expect(
+      await screen.findByText('8% utilized · 3.3h (Booked: 1.1h, Confirmed: 2.2h)'),
+    ).toBeInTheDocument()
+  })
 })

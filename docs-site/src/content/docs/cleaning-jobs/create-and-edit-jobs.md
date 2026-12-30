@@ -28,9 +28,9 @@ Click **Create** on the Cleaning Jobs list (or go to `/cleaning-jobs/create`). T
 
 ### 3. Job details & Cleaners
 
-- **Hours** _(required, whole hours `1` to `24`)_ and **Rate (CAD)** _(required)_.
+- **Hours** _(required, whole hours `1` to `24`)_ and **Rate (CAD)** _(required)_. **Hours** represents the job's total cleaning hours, which are split evenly across the cleaners assigned to the job when computing cleaner utilization (or credited in full if only one cleaner is assigned).
 - **Pets** _(optional)_ and **Notes** _(optional)_.
-- **Assign cleaners** _(optional)_: Lists cleaners who work for the chosen company. Client-preferred cleaners are marked with a star (`★`).
+- **Assign cleaners** _(optional)_: Lists cleaners who work for the chosen company. Client-preferred cleaners are marked with a star (`★`). Each cleaner's utilization bar reflects their split share of booked cleaning hours for that week.
 
 ## Editing a cleaning job
 

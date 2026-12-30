@@ -3,7 +3,7 @@
 -- Run with: pnpm test:db   (supabase test db)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -208,6 +208,31 @@ select is(
     where cleaning_job_id = 'f0000000-0000-0000-0000-000000000083'),
   2::bigint,
   'User can read cleaning_jobs_hour_durations'
+);
+
+-- 25-26: Assigning a second cleaner splits extended hours (7 / 2 = 3.5) in both RPCs.
+reset role;
+insert into public.cleaners (id, first_name, last_name) values ('e1000000-0000-0000-0000-000000000089', 'Leo', 'Ext');
+insert into public.cleaning_job_assignments (cleaning_job_id, cleaner_id) values
+  ('f0000000-0000-0000-0000-000000000083', 'e1000000-0000-0000-0000-000000000089');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+
+select is(
+  (select (hours_by_status->>'In Progress')::numeric
+     from public.get_cleaners_hours('2098-05-04', '2098-05-10', 'UTC')
+    where cleaner_id = 'e1000000-0000-0000-0000-000000000088'),
+  3.5::numeric,
+  'get_cleaners_hours splits extended hours (7) across 2 assigned cleaners (3.5)'
+);
+select is(
+  (select booked_hours
+     from public.get_dashboard_cleaner_utilization('2098-05-04', '2098-05-10', 'UTC')
+    where cleaner_id = 'e1000000-0000-0000-0000-000000000088'),
+  3.5::numeric,
+  'get_dashboard_cleaner_utilization splits extended hours (7) across 2 assigned cleaners (3.5)'
 );
 
 reset role;
