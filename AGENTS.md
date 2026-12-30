@@ -92,6 +92,12 @@ src/
   test/setup.ts                Vitest setup
 docs-site/                     Astro Starlight end-user documentation site (`pnpm docs:dev` / `pnpm docs:build`)
 e2e/                           Playwright specs, global.setup.ts (one sign-in per role), constants.ts and the Frankfurter stub, plus `e2e/docs/` screenshot capture (`pnpm docs:screenshots`)
+.agents/
+  plans/                       ticket implementation plans (<TICKET>-Short-Name.md)
+  plugins/                     MCP plugin configs (e.g. local Supabase MCP server)
+  skills/                      project agent skills (atomic-commits, pr-description, refresh-seed-dates, supabase, supabase-postgres-best-practices)
+.claude/skills/                symlinks to `.agents/skills/` for Claude Code skill discovery
+skills-lock.json               pinned source commits and hashes for installed agent skills
 ```
 
 ## Architecture decisions

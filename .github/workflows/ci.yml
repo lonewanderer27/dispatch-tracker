@@ -10,6 +10,7 @@ on:
       - '.claude/**'
       - 'docs/**'
       - '**/*.md'
+      - 'skills-lock.json'
   # No paths-ignore on pull_request: a required check that never runs blocks the merge.
   # The `changes` job below skips the heavy jobs for docs-only PRs instead. A skipped
   # job counts as passing for a required check.
@@ -53,6 +54,7 @@ jobs:
               - '!docs/**'
               - '!docs-site/**'
               - '!**/*.md'
+              - '!skills-lock.json'
 
   # Fast static build & type check for the Astro Starlight end-user docs site.
   docs-build:
