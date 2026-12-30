@@ -45,8 +45,9 @@ function capacityFillColor(percent: number): string {
 /**
  * Two lists side by side: the cleaners who can be assigned (Available) and the ones who are
  * (Assigned). Only cleaners who work for the chosen company are offered. Moving a cleaner changes
- * the form value. Search narrows a list by name; each cleaner displays weekly utilization booked
- * once a date and time are chosen.
+ * the form value. Search narrows a list by name; once a date and time are chosen, each cleaner
+ * displays weekly utilization booked, splitting each job's effective hours evenly across its
+ * assigned cleaners (or 100% to a single assigned cleaner).
  */
 export function CleanerAssignment({
   value = [],
@@ -125,9 +126,10 @@ export function CleanerAssignment({
               .map(([status, hours]) => `${status}: ${String(hours)}h`)
               .join(', ')
           : ''
-        const totalHours = hoursInfo
+        const rawTotalHours = hoursInfo
           ? Object.values(hoursInfo.hours_by_status).reduce((sum, hours) => sum + hours, 0)
           : 0
+        const totalHours = Math.round(rawTotalHours * 100) / 100
         const percent =
           hoursInfo?.utilization !== null && hoursInfo?.utilization !== undefined
             ? Math.min(100, Math.max(0, Math.round(hoursInfo.utilization)))
