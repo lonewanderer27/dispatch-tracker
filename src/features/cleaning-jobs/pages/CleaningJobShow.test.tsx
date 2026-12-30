@@ -120,7 +120,7 @@ function showJob() {
     id: JOB_ID,
     client_id: CLIENT_ID,
     schedule: '2026-12-01T09:00:00+00:00',
-    rate: 75.5,
+    total_rate: 75.5,
     hours: 3,
     pets: 'Two dogs in the garden',
     description: LONG_NOTES,
@@ -317,7 +317,7 @@ describe('CleaningJobShow', () => {
     await waitFor(() => {
       expect(screen.getByTestId('path')).toHaveTextContent(
         `/invoices/create?issuer=${COMPANY_ID}&client=${CLIENT_ID}` +
-          `&description=Oven+clean&amount=75.5&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
+          `&description=Oven+clean&amount=75.5&hours=3&serviceDate=2026-12-01&customerName=Xavier+Ashby` +
           `&serviceAddress=12+Maple+Ridge+Crescent%2C+Edmonton%2C+AB&jobs=${JOB_ID}&replaceDrafts=${DRAFT_ID}&replaceDraftNumbers=TT-20261201-01`,
       )
     })

@@ -10,7 +10,7 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
   return {
     id: JOB,
     schedule: '2026-12-01T09:00:00+00:00',
-    rate: 150,
+    total_rate: 150,
     pets: '',
     description: '6 hr deep clean: oven',
     status_id: '10000000-0000-0000-0000-000000000004',
@@ -52,10 +52,10 @@ function job(overrides: Partial<CleaningJobListRow> = {}): CleaningJobListRow {
 }
 
 describe('invoiceCreateUrl', () => {
-  it('prefills the issuer, client, line description, rate, service date, customer name and job id', () => {
+  it('prefills the issuer, client, line description, total_rate, hours, service date, customer name and job id', () => {
     expect(invoiceCreateUrl(job(), { timeZone: 'UTC' })).toBe(
       `/invoices/create?issuer=${COMPANY}&client=${CLIENT}` +
-        `&description=6+hr+deep+clean%3A+oven&amount=150&serviceDate=2026-12-01&customerName=Xavier+Ashby&jobs=${JOB}`,
+        `&description=6+hr+deep+clean%3A+oven&amount=150&hours=4&serviceDate=2026-12-01&customerName=Xavier+Ashby&jobs=${JOB}`,
     )
   })
 

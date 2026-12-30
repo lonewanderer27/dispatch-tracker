@@ -43,7 +43,7 @@ const base: CleaningJobFormValues = {
   company_id: 'co1',
   cleaning_type_ids: ['ct1', 'ct2'],
   hours: 3,
-  rate: 150,
+  total_rate: 150,
 }
 
 describe('buildCreateJobPayload: existing client', () => {
@@ -65,7 +65,7 @@ describe('buildCreateJobPayload: existing client', () => {
       company_id: 'co1',
       cleaning_type_ids: ['ct1', 'ct2'],
       hours: 3,
-      rate: 150,
+      total_rate: 150,
       notes: 'Bring ladder',
       pets: null,
       cleaner_ids: ['z1'],

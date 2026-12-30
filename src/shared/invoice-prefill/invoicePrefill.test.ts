@@ -23,11 +23,12 @@ describe('buildInvoicePrefillParams', () => {
       clientId: CLIENT,
       description: '6 hr deep clean: oven',
       amount: 150,
+      hours: 6,
       cleaningJobIds: [JOB_1, JOB_2, JOB_1],
       replaceDraftIds: [DRAFT_1],
     })
     expect(params.toString()).toBe(
-      `issuer=${ISSUER}&client=${CLIENT}&description=6+hr+deep+clean%3A+oven&amount=150` +
+      `issuer=${ISSUER}&client=${CLIENT}&description=6+hr+deep+clean%3A+oven&amount=150&hours=6` +
         `&jobs=${encodeURIComponent(`${JOB_1},${JOB_2}`)}&replaceDrafts=${DRAFT_1}`,
     )
   })
@@ -74,11 +75,12 @@ describe('buildInvoicePrefillParams', () => {
     expect(buildInvoicePrefillParams({ amount: -1 }).toString()).toBe('')
   })
 
-  it('preserves serviceDate, customerName and serviceAddress for single and multi-line prefills', () => {
+  it('preserves hours, serviceDate, customerName and serviceAddress for single and multi-line prefills', () => {
     const single = buildInvoicePrefillParams({
       issuerId: ISSUER,
       description: 'Deep clean',
       amount: 150,
+      hours: 4.5,
       serviceDate: '2026-11-09',
       customerName: 'Wren Whitcombe',
       serviceAddress: '42 Oak Ave, Edmonton, AB',
@@ -86,6 +88,7 @@ describe('buildInvoicePrefillParams', () => {
     expect(parseInvoicePrefill(single)).toMatchObject({
       description: 'Deep clean',
       amount: 150,
+      hours: 4.5,
       serviceDate: '2026-11-09',
       customerName: 'Wren Whitcombe',
       serviceAddress: '42 Oak Ave, Edmonton, AB',
@@ -97,6 +100,7 @@ describe('buildInvoicePrefillParams', () => {
         {
           description: 'Clean 1',
           amount: 120,
+          hours: 3,
           serviceDate: '2026-11-09',
           customerName: 'Wren Whitcombe',
           serviceAddress: '42 Oak Ave',
@@ -108,6 +112,7 @@ describe('buildInvoicePrefillParams', () => {
       {
         description: 'Clean 1',
         amount: 120,
+        hours: 3,
         serviceDate: '2026-11-09',
         customerName: 'Wren Whitcombe',
         serviceAddress: '42 Oak Ave',
@@ -180,7 +185,9 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: ISSUER,
           client_id: CLIENT,
           description: 'Job 1',
-          rate: 120,
+          total_rate: 120,
+          hours: 3,
+          effective_hours: 4.5,
           cleaning_types: [],
         },
         {
@@ -188,7 +195,8 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: ISSUER,
           client_id: CLIENT,
           description: '',
-          rate: 180,
+          total_rate: 180,
+          hours: 6,
           cleaning_types: [{ name: 'Deep' }],
         },
       ],
@@ -206,8 +214,8 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
       customerName: undefined,
       serviceAddress: undefined,
       lines: [
-        { description: 'Job 1', amount: 120 },
-        { description: 'Deep', amount: 180 },
+        { description: 'Job 1', amount: 120, hours: 4.5 },
+        { description: 'Deep', amount: 180, hours: 6 },
       ],
       cleaningJobIds: [JOB_1, JOB_2],
       replaceDraftIds: undefined,
@@ -222,7 +230,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: MAIDS,
           client_id: CLIENT,
           description: 'Job 1',
-          rate: 120,
+          total_rate: 120,
           cleaning_types: [],
         },
         {
@@ -230,7 +238,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: MAIDS,
           client_id: OTHER_CLIENT,
           description: 'Job 2',
-          rate: 180,
+          total_rate: 180,
           cleaning_types: [],
         },
       ],
@@ -253,7 +261,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: DIAMOND,
           client_id: CLIENT,
           description: 'Job 1',
-          rate: 140,
+          total_rate: 140,
           cleaning_types: [],
         },
       ],
@@ -278,7 +286,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: ISSUER,
           client_id: CLIENT,
           description: 'Job 1',
-          rate: 120,
+          total_rate: 120,
           cleaning_types: [],
         },
         {
@@ -286,7 +294,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: ISSUER,
           client_id: OTHER_CLIENT,
           description: 'Job 2',
-          rate: 180,
+          total_rate: 180,
           cleaning_types: [],
         },
       ],
@@ -309,7 +317,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: ISSUER,
           client_id: CLIENT,
           description: 'Job 1',
-          rate: 120,
+          total_rate: 120,
           cleaning_types: [],
         },
         {
@@ -317,7 +325,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: MAIDS,
           client_id: OTHER_CLIENT,
           description: 'Job 2',
-          rate: 180,
+          total_rate: 180,
           cleaning_types: [],
         },
       ]),
@@ -331,7 +339,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
             company_id: ISSUER,
             client_id: CLIENT,
             description: 'Job 1',
-            rate: 120,
+            total_rate: 120,
             cleaning_types: [],
           },
           {
@@ -339,7 +347,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
             company_id: MAIDS,
             client_id: OTHER_CLIENT,
             description: 'Job 2',
-            rate: 180,
+            total_rate: 180,
             cleaning_types: [],
           },
         ],
@@ -372,7 +380,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
           company_id: ISSUER,
           client_id: CLIENT,
           description: null,
-          rate: 180,
+          total_rate: 180,
           cleaning_types: [{ name: 'Move-out' }],
         },
       ],
@@ -388,7 +396,7 @@ describe('buildCreateInvoiceUrlFromJobs & buildCreateInvoiceUrlForClient & build
 
   it('builds readable job labels', () => {
     const labels = buildInvoiceJobLabels(
-      [{ id: JOB_1, schedule: '2026-12-01T09:00:00+00:00', rate: 120 }],
+      [{ id: JOB_1, schedule: '2026-12-01T09:00:00+00:00', total_rate: 120 }],
       'UTC',
     )
     expect(labels[JOB_1]).toMatch(/\$120\.00/)

@@ -100,7 +100,8 @@ vi.mock('@/features/invoices/hooks/useInvoiceJobOptions', () => ({
       {
         id: 'j1',
         schedule: '2026-12-01T09:00:00+00:00',
-        rate: 120,
+        total_rate: 120,
+        effective_hours: 4,
         description: 'Deep clean',
         client_id: 'c1',
         client_name: 'Ellen Park',
@@ -110,7 +111,8 @@ vi.mock('@/features/invoices/hooks/useInvoiceJobOptions', () => ({
       {
         id: 'j2',
         schedule: '2026-12-02T09:00:00+00:00',
-        rate: 80,
+        total_rate: 80,
+        effective_hours: 2.5,
         description: 'Regular clean',
         client_id: 'c1',
         client_name: 'Ellen Park',
@@ -183,13 +185,25 @@ const MAIDS_BILLING = {
 }
 
 const TEMPLATES = [
-  { id: 't-classic', variant: 'classic', version: 1, company_billed_to_id: null },
-  { id: 't-modern', variant: 'modern', version: 2, company_billed_to_id: null },
+  {
+    id: 't-classic',
+    variant: 'classic',
+    version: 1,
+    company_billed_to_id: null,
+    default_show_qty: true,
+    default_show_hours: false,
+  },
 ]
 
 const MAIDS_TEMPLATES = [
-  { id: 't-mip', variant: 'classic', version: 1, company_billed_to_id: MAIDS },
-  { id: 't-modern', variant: 'modern', version: 2, company_billed_to_id: null },
+  {
+    id: 't-mip',
+    variant: 'classic',
+    version: 1,
+    company_billed_to_id: MAIDS,
+    default_show_qty: false,
+    default_show_hours: true,
+  },
 ]
 
 let user: ReturnType<typeof userEvent.setup>
@@ -246,7 +260,32 @@ describe('InvoiceForm', () => {
     expect(screen.getByText('100 Sample Avenue NW, Edmonton, AB T5J 0A1, CA')).toBeInTheDocument()
     expect(screen.getByText('billing@tidyteam.example')).toBeInTheDocument()
     expect(screen.getByText('5%')).toBeInTheDocument()
-    expect(await screen.findByText('Classic')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Style' })).not.toBeInTheDocument()
+  })
+
+  it('shows the Style dropdown only when multiple templates are available for the applicable type', async () => {
+    loaded.templates = [
+      ...TEMPLATES,
+      {
+        id: 't-modern',
+        variant: 'modern',
+        version: 2,
+        company_billed_to_id: null,
+        default_show_qty: true,
+        default_show_hours: false,
+      },
+    ]
+    renderForm()
+    expect(await screen.findByRole('combobox', { name: 'Style' })).toBeInTheDocument()
+    expect(screen.getByText('Classic')).toBeInTheDocument()
+
+    // Switching to Maids in Pink (1 template) hides the Style dropdown again.
+    await user.click(screen.getByText('Company'))
+    await user.click(screen.getByRole('combobox', { name: 'Company' }))
+    await user.click(await screen.findByTitle('Maids in Pink'))
+    await waitFor(() => {
+      expect(screen.queryByRole('combobox', { name: 'Style' })).not.toBeInTheDocument()
+    })
   })
 
   it("shows the issuing company's contact number, or Not set", () => {
@@ -346,6 +385,8 @@ describe('InvoiceForm', () => {
           notes: DEFAULT_INVOICE_NOTES,
           terms_and_conditions: DEFAULT_INVOICE_TERMS,
           tip: 0,
+          show_qty: true,
+          show_hours: false,
           lines: [
             {
               description: 'Deep clean',
@@ -353,6 +394,7 @@ describe('InvoiceForm', () => {
               customer_name: null,
               service_address: null,
               quantity: 1,
+              hours: null,
               unit_price: 120,
             },
           ],
@@ -419,6 +461,8 @@ describe('InvoiceForm', () => {
         notes: DEFAULT_INVOICE_NOTES,
         termsAndConditions: DEFAULT_INVOICE_TERMS,
         tip: 0,
+        showQty: true,
+        showHours: false,
         cleaningJobIds: [],
         replaceDraftIds: null,
         lines: [
@@ -428,6 +472,7 @@ describe('InvoiceForm', () => {
             customer_name: null,
             service_address: null,
             quantity: 1,
+            hours: null,
             unit_price: 120,
           },
         ],
@@ -447,6 +492,7 @@ describe('InvoiceForm', () => {
     // The issuer is not offered: a company never bills itself.
     expect(document.querySelector('.ant-select-item-option[title="The Tidy Team"]')).toBeNull()
     await user.type(screen.getByLabelText('Item 1 description'), 'Subcontract')
+    await user.type(screen.getByLabelText('Item 1 hours'), '2')
     await user.type(screen.getByLabelText('Item 1 unit price'), '50')
     await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
@@ -532,8 +578,8 @@ describe('InvoiceForm', () => {
         bill_to_kind: 'company',
         cleaning_job_ids: ['j1', 'j2'],
         lines: [
-          { description: 'Job 1', quantity: 1, unit_price: 120 },
-          { description: 'Job 2', quantity: 1, unit_price: 80 },
+          { description: 'Job 1', quantity: 1, hours: 3, unit_price: 120 },
+          { description: 'Job 2', quantity: 1, hours: 2, unit_price: 80 },
         ],
       },
     })
@@ -552,6 +598,17 @@ describe('InvoiceForm', () => {
   })
 
   it('auto-selects a matching company_billed_to_id template and clears default notes/terms, then restores on switching back', async () => {
+    loaded.templates = [
+      ...TEMPLATES,
+      {
+        id: 't-modern',
+        variant: 'modern',
+        version: 2,
+        company_billed_to_id: null,
+        default_show_qty: true,
+        default_show_hours: false,
+      },
+    ]
     renderForm()
     // User selects Modern first while on Client.
     await user.click(screen.getByRole('combobox', { name: 'Style' }))
@@ -562,6 +619,7 @@ describe('InvoiceForm', () => {
     await user.click(screen.getByRole('combobox', { name: 'Company' }))
     await user.click(await screen.findByTitle('Maids in Pink'))
     await user.type(screen.getByLabelText('Item 1 description'), 'Weekly clean')
+    await user.type(screen.getByLabelText('Item 1 hours'), '6')
     await user.type(screen.getByLabelText('Item 1 unit price'), '180')
     await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await waitFor(() => {
@@ -570,8 +628,18 @@ describe('InvoiceForm', () => {
         expect.objectContaining({
           billToCompanyId: MAIDS,
           templateId: 't-mip',
+          showQty: false,
+          showHours: true,
           notes: null,
           termsAndConditions: null,
+          lines: [
+            expect.objectContaining({
+              description: 'Weekly clean',
+              quantity: null,
+              hours: 6,
+              unit_price: 180,
+            }),
+          ],
         }),
       )
     })
@@ -603,12 +671,14 @@ describe('InvoiceForm', () => {
     renderForm()
     await user.click(screen.getByRole('combobox', { name: 'Client' }))
     await user.click(await screen.findByTitle('Ellen Park'))
+    await user.click(screen.getByText('Qty & Hours'))
     fireEvent.change(screen.getByLabelText('Item 1 customer'), {
       target: { value: 'Wren Whitcombe' },
     })
     fireEvent.change(screen.getByLabelText('Item 1 service address'), {
       target: { value: '42 Oak Ave' },
     })
+    await user.type(screen.getByLabelText('Item 1 hours'), '4.5')
     await user.type(screen.getByLabelText('Item 1 unit price'), '30')
     await user.type(screen.getByLabelText('Tip'), '25')
     await user.click(screen.getByRole('button', { name: 'Save as draft' }))
@@ -617,15 +687,47 @@ describe('InvoiceForm', () => {
         {},
         expect.objectContaining({
           tip: 25,
+          showQty: true,
+          showHours: true,
           lines: [
             expect.objectContaining({
               description: null,
               customer_name: 'Wren Whitcombe',
               service_address: '42 Oak Ave',
               quantity: 1,
+              hours: 4.5,
               unit_price: 30,
             }),
           ],
+        }),
+      )
+    })
+  })
+
+  it('preserves saved column toggles on Edit when loading an existing draft', async () => {
+    renderForm({
+      invoiceId: 'i1',
+      expectedUpdatedAt: '2026-12-09T10:00:00.123456+00:00',
+      initialValues: {
+        ...newInvoiceValues(),
+        issued_by_company_id: TIDY,
+        client_id: 'c1',
+        variant: 'classic',
+        show_qty: true,
+        show_hours: true,
+        lines: [{ description: 'Deep clean', quantity: 2, hours: 6, unit_price: 120 }],
+      },
+    })
+    expect(screen.getByLabelText('Item 1 quantity')).toHaveValue('2')
+    expect(screen.getByLabelText('Item 1 hours')).toHaveValue('6')
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => {
+      expect(saveInvoice).toHaveBeenCalledWith(
+        {},
+        expect.objectContaining({
+          showQty: true,
+          showHours: true,
+          lines: [expect.objectContaining({ quantity: 2, hours: 6 })],
         }),
       )
     })

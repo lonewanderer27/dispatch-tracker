@@ -212,7 +212,7 @@ describe('dependentFieldsToClear', () => {
   })
 
   it('clears nothing for any other field', () => {
-    expect(dependentFieldsToClear({ rate: 10 }, {})).toEqual({})
+    expect(dependentFieldsToClear({ total_rate: 10 }, {})).toEqual({})
     expect(dependentFieldsToClear({ contact_id: 'k1' }, {})).toEqual({})
   })
 })

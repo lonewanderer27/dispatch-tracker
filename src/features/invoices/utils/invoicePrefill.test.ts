@@ -14,6 +14,7 @@ describe('invoicePrefillValues', () => {
         {
           description: 'Deep clean',
           amount: 150,
+          hours: 4.5,
           serviceDate: '2026-11-09',
           customerName: 'Wren Whitcombe',
           serviceAddress: '42 Oak Ave',
@@ -34,6 +35,7 @@ describe('invoicePrefillValues', () => {
           customer_name: 'Wren Whitcombe',
           service_address: '42 Oak Ave',
           quantity: 1,
+          hours: 4.5,
           unit_price: 150,
         },
         {
@@ -42,6 +44,7 @@ describe('invoicePrefillValues', () => {
           customer_name: '',
           service_address: '',
           quantity: 1,
+          hours: null,
           unit_price: 50,
         },
       ],
@@ -62,6 +65,7 @@ describe('invoicePrefillValues', () => {
         customer_name: '',
         service_address: '',
         quantity: 1,
+        hours: null,
         unit_price: null,
       },
     ])
@@ -75,6 +79,7 @@ describe('invoicePrefillValues', () => {
         customer_name: '',
         service_address: '',
         quantity: 1,
+        hours: null,
         unit_price: null,
       },
     ])
@@ -88,6 +93,7 @@ describe('invoicePrefillValues', () => {
         customer_name: '',
         service_address: '',
         quantity: 1,
+        hours: null,
         unit_price: 0,
       },
     ])

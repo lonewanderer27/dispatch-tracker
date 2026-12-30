@@ -124,7 +124,7 @@ const PROPERTY: ClientProperty = {
 const JOB: ClientJobRow = {
   id: 'j1',
   schedule: '2026-12-01T09:00:00+00:00',
-  rate: 180,
+  total_rate: 180,
   hours: 3,
   description: 'Deep clean',
   property_id: PROP_ID,

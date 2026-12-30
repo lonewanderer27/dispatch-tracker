@@ -63,14 +63,14 @@ describe('InvoiceCreate', () => {
     const job = 'e3000000-0000-0000-0000-000000000001'
     const draft = 'f1000000-0000-0000-0000-000000000001'
     renderCreate(
-      `/invoices/create?issuer=${ISSUER}&client=${CLIENT}&description=Deep+clean&amount=150` +
+      `/invoices/create?issuer=${ISSUER}&client=${CLIENT}&description=Deep+clean&amount=150&hours=3.5` +
         `&jobs=${job}&replaceDrafts=${draft}`,
     )
     expect(lastProps().initialValues).toMatchObject({
       issued_by_company_id: ISSUER,
       client_id: CLIENT,
       cleaning_job_ids: [job],
-      lines: [{ description: 'Deep clean', quantity: 1, unit_price: 150 }],
+      lines: [{ description: 'Deep clean', quantity: 1, hours: 3.5, unit_price: 150 }],
     })
     expect(lastProps().replaceDraftIds).toEqual([draft])
   })
@@ -95,6 +95,7 @@ describe('InvoiceCreate', () => {
         customer_name: '',
         service_address: '',
         quantity: 1,
+        hours: null,
         unit_price: null,
       },
     ])

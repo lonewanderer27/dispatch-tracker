@@ -69,7 +69,7 @@ function makeState(overrides: Partial<PostDoneCheckState> = {}): PostDoneCheckSt
       client_name: 'Marlow Fenwick',
       address: '12 Maple Ridge',
       description: 'Weekly clean',
-      rate: 180,
+      total_rate: 180,
       schedule: '2026-12-20T16:00:00Z',
       cleaning_types: [{ name: 'Standard' }],
       recurring: {

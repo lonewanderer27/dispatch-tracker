@@ -9,7 +9,7 @@ const base = {
   contact_id: 'c1',
   property_id: 'p1',
   hours: 4,
-  rate: 75.5,
+  total_rate: 75.5,
 }
 
 describe('buildUpdateJobPayload', () => {
@@ -30,7 +30,7 @@ describe('buildUpdateJobPayload', () => {
       cleaning_status_id: 's1',
       cleaning_type_ids: ['t1'],
       hours: 4,
-      rate: 75.5,
+      total_rate: 75.5,
       notes: 'Back door',
       pets: 'Two cats',
       cleaner_ids: ['k1'],

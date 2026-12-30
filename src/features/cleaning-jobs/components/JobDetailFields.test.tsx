@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { JobDetailFields } from '@/features/cleaning-jobs/components/JobDetailFields'
 
 describe('JobDetailFields', () => {
-  it('shows the hours and rate fields with the hours hint', () => {
+  it('shows the hours and total rate fields with hints', () => {
     render(
       <Form>
         <Row>
@@ -14,7 +14,8 @@ describe('JobDetailFields', () => {
     )
     expect(screen.getByText('Hours')).toBeInTheDocument()
     expect(screen.getByLabelText('Hours')).toBeEnabled()
-    expect(screen.getByText('Rate (CAD)')).toBeInTheDocument()
+    expect(screen.getByText('Total rate (CAD)')).toBeInTheDocument()
+    expect(screen.getByText('Total flat rate for the whole job (not hourly).')).toBeInTheDocument()
     expect(screen.getByText('Whole hours, from 1 to 24.')).toBeInTheDocument()
   })
 

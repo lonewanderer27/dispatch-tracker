@@ -87,7 +87,7 @@ describe('useClientInvoiceModal', () => {
         company_id: CO_ID,
         client_id: CLIENT_ID,
         description: 'Clean',
-        rate: 120,
+        total_rate: 120,
         schedule: '2026-12-01T09:00:00+00:00',
         cleaning_types: [],
       },

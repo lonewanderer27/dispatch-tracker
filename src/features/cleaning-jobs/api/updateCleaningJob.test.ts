@@ -9,7 +9,7 @@ const payload: UpdateCleaningJobPayload = {
   cleaning_status_id: 's1',
   cleaning_type_ids: ['t1'],
   hours: 4,
-  rate: 75.5,
+  total_rate: 75.5,
   notes: null,
   pets: null,
   cleaner_ids: ['k1'],

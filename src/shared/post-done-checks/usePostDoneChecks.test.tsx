@@ -61,7 +61,7 @@ function jobContext(overrides: Partial<PostDoneJobContext> = {}): PostDoneJobCon
     client_name: 'Ada',
     address: '12 Maple Ridge',
     description: 'Deep clean',
-    rate: 150,
+    total_rate: 150,
     schedule: '2026-01-10T09:00:00Z',
     cleaning_types: [{ name: 'Deep' }],
     recurring: {

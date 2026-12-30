@@ -22,7 +22,9 @@ const DRAFT: InvoiceDetail = {
   gst_amount: 12,
   tip: 15,
   total: 267,
-  total_hours: 3,
+  total_hours: 0,
+  show_qty: true,
+  show_hours: false,
   paid_on: null,
   paid_amount: 0,
   updated_at: '2026-12-09T10:00:00.123456+00:00',
@@ -34,6 +36,7 @@ const DRAFT: InvoiceDetail = {
       customer_name: null,
       service_address: null,
       quantity: 1,
+      hours: null,
       unit_price: 40,
     },
     {
@@ -43,6 +46,7 @@ const DRAFT: InvoiceDetail = {
       customer_name: 'Wren Whitcombe',
       service_address: '42 Oak Ave',
       quantity: 2,
+      hours: null,
       unit_price: 100,
     },
   ],
@@ -59,7 +63,7 @@ const DRAFT: InvoiceDetail = {
         created_at: '2026-11-24T09:00:00+00:00',
         schedule: '2026-12-01T09:00:00+00:00',
         description: 'Deep clean',
-        rate: 200,
+        total_rate: 200,
         clients: { name: 'Ellen Park' },
       },
     },
@@ -76,6 +80,8 @@ describe('invoiceToFormValues', () => {
       bill_to_company_id: undefined,
       cleaning_job_ids: ['j1'],
       variant: 'modern',
+      show_qty: true,
+      show_hours: false,
       notes: '',
       terms_and_conditions: '',
       tip: 15,
@@ -85,6 +91,7 @@ describe('invoiceToFormValues', () => {
           customer_name: 'Wren Whitcombe',
           service_address: '42 Oak Ave',
           quantity: 2,
+          hours: null,
           unit_price: 100,
         },
         {
@@ -93,6 +100,7 @@ describe('invoiceToFormValues', () => {
           customer_name: '',
           service_address: '',
           quantity: 1,
+          hours: null,
           unit_price: 40,
         },
       ],
@@ -102,14 +110,41 @@ describe('invoiceToFormValues', () => {
     expect(values.due_date?.format('YYYY-MM-DD')).toBe('2026-12-23')
   })
 
-  it('bills a company when the invoice has no client', () => {
+  it('bills a company when the invoice has no client and preserves hours-only lines', () => {
     const values = invoiceToFormValues({
       ...DRAFT,
       client_id: null,
       bill_to_company_id: 'co2',
       due_date: null,
+      show_qty: false,
+      show_hours: true,
+      total_hours: 4.5,
+      invoice_lines: [
+        {
+          position: 1,
+          description: null,
+          service_date: '2026-11-09',
+          customer_name: 'Wren Whitcombe',
+          service_address: '42 Oak Ave',
+          quantity: null,
+          hours: 4.5,
+          unit_price: 30,
+        },
+      ],
     })
-    expect(values).toMatchObject({ bill_to_kind: 'company', bill_to_company_id: 'co2' })
+    expect(values).toMatchObject({
+      bill_to_kind: 'company',
+      bill_to_company_id: 'co2',
+      show_qty: false,
+      show_hours: true,
+      lines: [
+        {
+          quantity: null,
+          hours: 4.5,
+          unit_price: 30,
+        },
+      ],
+    })
     expect(values.due_date).toBeNull()
   })
 })

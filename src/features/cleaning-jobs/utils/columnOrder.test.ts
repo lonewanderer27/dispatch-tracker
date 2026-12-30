@@ -10,8 +10,8 @@ describe('parseColumnOrder', () => {
   })
 
   it('keeps the saved order', () => {
-    const order = parseColumnOrder(JSON.stringify(['rate', 'assignee']))
-    expect(order.slice(0, 2)).toEqual(['rate', 'assignee'])
+    const order = parseColumnOrder(JSON.stringify(['total_rate', 'assignee']))
+    expect(order.slice(0, 2)).toEqual(['total_rate', 'assignee'])
     expect(order).toHaveLength(DEFAULT_COLUMN_ORDER.length)
   })
 
