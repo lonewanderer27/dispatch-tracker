@@ -32,8 +32,9 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
     page.locator('.ant-select-selection-item', { hasText: 'The Tidy Team' }),
   ).toBeVisible()
 
-  // 1. Client billing uses the default Tidy Team client template (TTC - Invoice look).
+  // 1. Client billing uses the default Tidy Team client template (TTC - Invoice look) with Qty only; Style dropdown is hidden when no other template exists.
   await pickClient(page, 'Sam Newbie')
+  await expect(page.getByRole('combobox', { name: 'Style' })).toBeHidden()
   await page.getByLabel('Item 1 description').fill(description)
   await page.getByLabel('Item 1 unit price').fill('150')
 
@@ -42,13 +43,26 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await expect(preview.locator('body')).toContainText('Dally Summers')
   await expect(preview.locator('body')).toContainText('Sam Newbie')
   await expect(preview.locator('body')).toContainText('Item Description')
+  await expect(preview.locator('body')).toContainText('Qty')
+  await expect(preview.locator('body')).not.toContainText('Total Manpower Hours')
   await expect(preview.locator('body')).toContainText('Business No.: 750172363')
   await expect(preview.locator('body')).not.toContainText('Payment Terms')
   await expect(preview.locator('body')).not.toContainText('TOTAL DUE')
 
-  // 2. Switching to Maids in Pink selects its company_billed_to_id template and clears default notes/terms.
+  // 1b. User can toggle Columns to Qty & Hours and back to Qty.
+  await page.getByLabel('Columns:').getByText('Qty & Hours', { exact: true }).click()
+  await page.getByLabel('Item 1 hours').fill('3')
+  await expect(preview.locator('body')).toContainText('Qty')
+  await expect(preview.locator('body')).toContainText('Hours')
+  await expect(preview.locator('body')).toContainText('Total Manpower Hours')
+  await page.getByLabel('Columns:').getByText('Qty', { exact: true }).click()
+  await expect(preview.locator('body')).not.toContainText('Total Manpower Hours')
+
+  // 2. Switching to Maids in Pink selects its company_billed_to_id template (Hours only) and clears default notes/terms.
   await page.getByText('Company', { exact: true }).click()
   await pickBilledCompany(page, 'Maids in Pink')
+  await expect(page.getByRole('combobox', { name: 'Style' })).toBeHidden()
+  await page.getByLabel('Item 1 hours').fill('5')
   await expect(page.getByLabel('Notes')).toHaveValue('')
   await expect(page.getByLabel('Terms and conditions')).toHaveValue('')
 
@@ -79,7 +93,7 @@ test('an Admin previews client and Maids in Pink templates, saves a Maids in Pin
   await page.getByText('Company', { exact: true }).click()
   await page.getByLabel('Item 1 customer').fill('Wren Whitcombe')
   await page.getByLabel('Item 1 service address').fill('42 Oak Ave, Edmonton, AB')
-  await page.getByLabel('Item 1 quantity').fill('5')
+  await page.getByLabel('Item 1 hours').fill('5')
   await page.getByLabel('Tip').fill('20')
   await expect(preview.locator('body')).toContainText('Wren Whitcombe')
   await expect(preview.locator('body')).toContainText('42 Oak Ave, Edmonton, AB')
