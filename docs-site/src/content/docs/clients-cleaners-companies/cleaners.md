@@ -26,4 +26,5 @@ Click the link in the **Hours** column on any cleaner row to open the **Capacity
 
 - Shows the cleaner's **Current capacity** and existing effective date periods.
 - Enter new hours and choose an **Effective from** date (plus an optional **Effective until** date for temporary overrides, such as vacation or reduced availability).
+- **How cleaner utilization is calculated:** A job's cleaning hours (including any extended hours) are divided evenly across all cleaners assigned to that job (`cleaning hours ÷ assigned cleaners`). If only one cleaner is assigned, that cleaner receives all of the job's hours.
 - Cancelled cleaning jobs are automatically excluded when calculating cleaner utilization against capacity hours.
