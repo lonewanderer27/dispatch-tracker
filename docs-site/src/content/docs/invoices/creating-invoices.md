@@ -27,8 +27,8 @@ If a selected job is already linked to a **Draft** invoice, Dispatch Tracker sho
 
 - **Issued by:** Defaults to your assigned company on your User profile, or the **Default company** configured on **Companies**. Shows the issuer's billing name, address, invoice email, contact number, and GST rate.
 - **Bill to:** Choose **Client** or **Company** (used when billing a parent company for subcontracted work). A company cannot bill itself.
-- **Cleaning jobs:** Add or remove linked **Done** jobs, then click **Sync items from selected jobs** to populate line items automatically (`Service date`, `Customer`, `Qty / Hours`, `Rate`, `Service address`, `Description`).
-- **Style:** Choose the invoice template style for the issuing company. If a company-specific template exists for the billed company, it is selected automatically.
+- **Cleaning jobs:** Add or remove linked **Done** jobs, then click **Sync items from selected jobs** to populate line items automatically (`Service date`, `Customer`, `Qty` / `Hours`, `Rate` initialized from each job's **Total rate** flat price, `Service address`, `Description`). On the invoice itself, the line column and total calculation stay labeled **Rate**—adjust it to an hourly rate when invoicing a partner company by **Hours**.
+- **Style:** Shown when multiple template styles are available for the selected bill-to type. When a company-specific template exists for the billed company, it is selected automatically. Each template sets the default **Columns** behavior (`Qty` for client invoices, `Hours` for billed-to company invoices like Maids in Pink), which you can adjust in the **Items** header (`Qty`, `Hours`, or `Qty & Hours`).
 - **Invoice date**, **Due date**, and **Tip (optional)**.
 - **Line items:** Click **Add item** to add custom lines or edit existing ones.
 - **Notes** and **Terms and conditions**.

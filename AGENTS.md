@@ -45,8 +45,8 @@ supabase/
                                12-16 anonymised demo jobs (properties, cleaning_jobs, cleaning_job_assignments,
                                cleaning_job_cleaning_types, cleaning_feedbacks), 17_cleaning_job_areas, 18_cleaning_job_items,
                                19_preferred_cleaners, 20_invoice_statuses, 21_invoice_templates, 22_company_billing_details,
-                               24_invoice_template_styles (The Tidy Team's four invoice styles, copied from
-                               invoice_templates/tidy-team-<variant>.html), 23_invoices, 25_cleaners_hours, 26_recurring_cleaning_jobs, 30_cleaning_jobs_hour_durations, plus invoice_assets/ (seeded into Storage bucket
+                               24_invoice_template_styles (The Tidy Team's classic and Maids in Pink invoice templates, copied from
+                               invoice_templates/tidy-team-classic.html and tidy-team-to-maids-in-pink.html), 23_invoices, 25_cleaners_hours, 26_recurring_cleaning_jobs, 30_cleaning_jobs_hour_durations, plus invoice_assets/ (seeded into Storage bucket
                                invoice-assets via config.jsonc objects_path)
   functions/exchange-rate/     edge function + Deno tests; EXCHANGE_API_URL points it at the e2e stub (see supabase/functions/.env.example)
   functions/render-invoice/    edge function + Deno tests; fills an invoice template (Mustache) for the preview and the print (0022)
@@ -105,7 +105,7 @@ skills-lock.json               pinned source commits and hashes for installed ag
 One numbered file each in [docs/architecture](docs/architecture). Add the next free number when a plan makes a major architectural change.
 
 - Access control: [0001 Role-based access](docs/architecture/0001-Role-Based-Access.md), [0030 App permissions as source of truth](docs/architecture/0030-App-Permissions-Source-Of-Truth.md). Users page: [0002 User management](docs/architecture/0002-User-Management.md).
-- Cleaning jobs: [0003 Data model](docs/architecture/0003-Cleaning-Job-Data-Model.md), [0004 List function and hooks](docs/architecture/0004-Cleaning-Jobs-List-Function.md), [0005 Preferred time zone](docs/architecture/0005-Preferred-Time-Zone.md), [0011 Create cleaning job function](docs/architecture/0011-Create-Cleaning-Job-Function.md), [0027 Status updates and lifecycle stepper](docs/architecture/0027-Cleaning-Job-And-Invoice-Status-Updates.md), [0028 Cancelled status and reschedule](docs/architecture/0028-Cancelled-Cleaning-Job-And-Reschedule.md). Saving an edit: `update_cleaning_job` in `supabase/migrations/0050_update_cleaning_job.sql`.
+- Cleaning jobs: [0003 Data model](docs/architecture/0003-Cleaning-Job-Data-Model.md), [0004 List function and hooks](docs/architecture/0004-Cleaning-Jobs-List-Function.md), [0005 Preferred time zone](docs/architecture/0005-Preferred-Time-Zone.md), [0011 Create cleaning job function](docs/architecture/0011-Create-Cleaning-Job-Function.md), [0027 Status updates and lifecycle stepper](docs/architecture/0027-Cleaning-Job-And-Invoice-Status-Updates.md), [0028 Cancelled status and reschedule](docs/architecture/0028-Cancelled-Cleaning-Job-And-Reschedule.md). Saving an edit: `update_cleaning_job` in `supabase/migrations/0050_update_cleaning_job.sql` (latest in `0111`). `cleaning_jobs.total_rate` (renamed from `rate` in `0111_cleaning_jobs_total_rate.sql`) stores the flat total price for the job in CAD, not an hourly rate.
 - Local data: [0006 Seed data](docs/architecture/0006-Local-Seed-Data.md). Pill colours: [0007 Color motifs](docs/architecture/0007-Color-Motifs.md).
 - Code layout: [0008 Feature folders](docs/architecture/0008-Feature-Folders.md), [0013 Feature sub-folders](docs/architecture/0013-Feature-Hooks-Utils-Folders.md). Todos removal: [0009 Remove todos](docs/architecture/0009-Remove-Todos.md).
 - Look: [0010 The Tidy Team branding](docs/architecture/0010-Branding.md). Tests: [0012 E2E test scope](docs/architecture/0012-E2E-Test-Scope.md).

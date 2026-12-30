@@ -18,8 +18,8 @@
    - **Invoiced revenue** uses `invoices.subtotal` (pre-tax, pre-tip) by `invoice_date`, excluding `Draft` and `Void`.
    - **Cash collected** uses `payments.amount` (incl. GST & tip) by `paid_on`.
    - **Receivables** (outstanding, overdue, aging) use `invoices.total − paid_amount` on `Sent` and `Partially Paid`.
-   - **Unbilled revenue** uses `cleaning_jobs.rate` on `Done` jobs with no non-`Void` invoice.
-   - **Cancellations** use `cancels / (cancels + active_jobs)` across all non-cancelled scheduled jobs in the month, and `lost_vs_saved_revenue` splits cancelled job rates by `rescheduled_to_job_id`.
+   - **Unbilled revenue** uses `cleaning_jobs.total_rate` on `Done` jobs with no non-`Void` invoice.
+   - **Cancellations** use `cancels / (cancels + active_jobs)` across all non-cancelled scheduled jobs in the month, and `lost_vs_saved_revenue` splits cancelled job `total_rate` values by `rescheduled_to_job_id`.
    - Full calendar-month presets (`this_month`, `last_3_months`, `last_6_months`, `this_year`) compare against the prior matching calendar months (e.g., Dec 1–31 vs Nov 1–30); monthly trend charts expand single-month filters to a 6-month trailing window (`resolveMonthlyTrendRange`).
 4. **URL-synced period selector:**
    - `DashboardFilterBar` keeps `period` (`this_week`, `this_month`, `last_3_months`, `last_6_months`, `this_year`, `custom`), `from`, and `to` in URL query parameters (`parseDashboardQuery` / `serializeDashboardQuery`).

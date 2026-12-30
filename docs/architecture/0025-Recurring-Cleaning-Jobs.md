@@ -46,7 +46,7 @@ Show/Edit screens and from an automated post-Done check modal.
 - `create_cleaning_job` and `update_cleaning_job` (`0092`): persist, update (preserving `series_id`
   and `next_cleaning_job_id`), or delete the job's `recurring_cleaning_jobs` row atomically.
 - `schedule_next_cleaning_job(p_source_job_id, p_schedule)` (`0092`): atomically creates the next
-  `Booked` cleaning job (copying client, contact, property, cleaning types, hours, rate, pets, and
+  `Booked` cleaning job (copying client, contact, property, cleaning types, hours, total_rate, pets, and
   notes, leaving cleaners unassigned with `cleaners_needed = 1`), copies `series_id`,
   `recurring_type_id`, and `effective_period` to the new job, and links `next_cleaning_job_id` on
   the source row.
