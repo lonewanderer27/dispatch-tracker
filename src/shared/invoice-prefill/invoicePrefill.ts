@@ -1,6 +1,6 @@
 // The values a Create invoice link may carry, so another page (Done cleaning job(s) or a client row)
 // can open the form prefilled. They travel as URL search params, so refresh and Back keep them.
-// Pure. Params: issuer, client, billTo, billToCompany, description, amount, serviceDate,
+// Pure. Params: issuer, client, billTo, billToCompany, description, amount, hours, serviceDate,
 // customerName, serviceAddress, lines, jobs, replaceDrafts. Never throws.
 import { formatCad } from '@/shared/invoice-check/invoiceFormat'
 import { DEFAULT_TIME_ZONE, formatSchedule, scheduleIsoDate } from '@/shared/time-zone/timeZone'
@@ -14,6 +14,7 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 export interface InvoicePrefillLine {
   description: string
   amount?: number
+  hours?: number
   serviceDate?: string
   customerName?: string
   serviceAddress?: string
@@ -32,6 +33,8 @@ export interface InvoicePrefill {
   description?: string
   /** Single line unit price (used when `lines` has at most 1 item). */
   amount?: number
+  /** Single line hours (used when `lines` has at most 1 item). */
+  hours?: number
   /** Single line service date YYYY-MM-DD (used when `lines` has at most 1 item). */
   serviceDate?: string
   /** Single line customer name (used when `lines` has at most 1 item). */
@@ -56,9 +59,31 @@ export interface InvoiceJobPrefillSource {
   client_name?: string | null
   address?: string | null
   description: string | null
-  rate: number
+  /** Flat total rate for the whole job in CAD (not hourly); seeds the invoice line's initial Rate. */
+  total_rate: number
+  hours?: number | null
+  effective_hours?: number | null
   schedule?: string
   cleaning_types: readonly { name: string }[]
+}
+
+/** Resolves a job's effective hours from optional hour extensions (`new_hours`) or base `hours`. */
+export function effectiveJobHours(
+  baseHours: number | null | undefined,
+  extensions: readonly { new_hours: number; created_at?: string; id?: string }[] | null | undefined,
+): number | null {
+  if (extensions && extensions.length > 0) {
+    const latest = [...extensions]
+      .sort((a, b) => {
+        const timeCmp = (a.created_at ?? '').localeCompare(b.created_at ?? '')
+        if (timeCmp !== 0) return timeCmp
+        if (a.new_hours !== b.new_hours) return a.new_hours - b.new_hours
+        return (a.id ?? '').localeCompare(b.id ?? '')
+      })
+      .at(-1)
+    if (latest) return latest.new_hours
+  }
+  return baseHours ?? null
 }
 
 /** A price with up to two decimals, 0 or more, at most nine digits before the point. */
@@ -68,6 +93,12 @@ function parseAmount(raw: unknown): number | undefined {
   }
   if (typeof raw !== 'string' || !/^\d{1,9}(\.\d{1,2})?$/.test(raw)) return undefined
   return Number(raw)
+}
+
+/** Positive hours with up to two decimals. */
+function parseHours(raw: unknown): number | undefined {
+  const parsed = parseAmount(raw)
+  return parsed !== undefined && parsed > 0 ? parsed : undefined
 }
 
 function parseIsoDate(raw: unknown): string | undefined {
@@ -85,12 +116,14 @@ function cleanText(raw: unknown, maxLength: number): string | undefined {
 function normalizeLine(line: InvoicePrefillLine): InvoicePrefillLine | null {
   const description = line.description.trim().slice(0, MAX_DESCRIPTION_LENGTH)
   const amount = parseAmount(line.amount)
+  const hours = parseHours(line.hours)
   const serviceDate = parseIsoDate(line.serviceDate)
   const customerName = cleanText(line.customerName, MAX_CUSTOMER_NAME_LENGTH)
   const serviceAddress = cleanText(line.serviceAddress, MAX_DESCRIPTION_LENGTH)
   if (
     description === '' &&
     amount === undefined &&
+    hours === undefined &&
     serviceDate === undefined &&
     customerName === undefined &&
     serviceAddress === undefined
@@ -100,6 +133,7 @@ function normalizeLine(line: InvoicePrefillLine): InvoicePrefillLine | null {
   return {
     description,
     ...(amount !== undefined ? { amount } : {}),
+    ...(hours !== undefined ? { hours } : {}),
     ...(serviceDate !== undefined ? { serviceDate } : {}),
     ...(customerName !== undefined ? { customerName } : {}),
     ...(serviceAddress !== undefined ? { serviceAddress } : {}),
@@ -116,6 +150,7 @@ function parseLinesParam(raw: string | null): InvoicePrefillLine[] | undefined {
       const record = item as {
         description?: unknown
         amount?: unknown
+        hours?: unknown
         serviceDate?: unknown
         customerName?: unknown
         serviceAddress?: unknown
@@ -123,6 +158,7 @@ function parseLinesParam(raw: string | null): InvoicePrefillLine[] | undefined {
       const normalized = normalizeLine({
         description: typeof record.description === 'string' ? record.description : '',
         amount: record.amount as number | undefined,
+        hours: record.hours as number | undefined,
         serviceDate: record.serviceDate as string | undefined,
         customerName: record.customerName as string | undefined,
         serviceAddress: record.serviceAddress as string | undefined,
@@ -162,6 +198,7 @@ export function buildInvoicePrefillParams(prefill: InvoicePrefill): URLSearchPar
     const description =
       (single?.description ?? prefill.description)?.trim().slice(0, MAX_DESCRIPTION_LENGTH) ?? ''
     const amount = single?.amount ?? prefill.amount
+    const hours = single?.hours ?? parseHours(prefill.hours)
     const serviceDate = single?.serviceDate ?? parseIsoDate(prefill.serviceDate)
     const customerName =
       single?.customerName ?? cleanText(prefill.customerName, MAX_CUSTOMER_NAME_LENGTH)
@@ -171,6 +208,7 @@ export function buildInvoicePrefillParams(prefill: InvoicePrefill): URLSearchPar
     if (amount !== undefined && Number.isFinite(amount) && amount >= 0) {
       params.set('amount', String(amount))
     }
+    if (hours !== undefined) params.set('hours', String(hours))
     if (serviceDate !== undefined) params.set('serviceDate', serviceDate)
     if (customerName !== undefined) params.set('customerName', customerName)
     if (serviceAddress !== undefined) params.set('serviceAddress', serviceAddress)
@@ -203,6 +241,7 @@ export function parseInvoicePrefill(params: URLSearchParams): InvoicePrefill {
   const jobs = readList(params, 'jobs', isUuid)
   const replaceDrafts = readList(params, 'replaceDrafts', isUuid)
   const replaceDraftNumbers = readList(params, 'replaceDraftNumbers', (item) => item.trim() !== '')
+  const hours = parseHours(params.get('hours'))
   return {
     issuerId: issuer !== null && isUuid(issuer) ? issuer : undefined,
     billToKind,
@@ -210,6 +249,7 @@ export function parseInvoicePrefill(params: URLSearchParams): InvoicePrefill {
     billToCompanyId: billToCompany !== null && isUuid(billToCompany) ? billToCompany : undefined,
     description: description === '' ? undefined : description,
     amount: parseAmount(params.get('amount')),
+    ...(hours !== undefined ? { hours } : {}),
     serviceDate,
     customerName,
     serviceAddress,
@@ -274,13 +314,17 @@ export function buildCreateInvoiceUrlFromJobs(
     billToKind: billParentCompany ? 'company' : allSameClient ? 'client' : 'company',
     clientId: !billParentCompany && allSameClient ? first.client_id : undefined,
     billToCompanyId: billParentCompany ? first.company_id : undefined,
-    lines: jobs.map((job) => ({
-      description: jobInvoiceLineDescription(job),
-      amount: job.rate,
-      ...(job.schedule ? { serviceDate: scheduleIsoDate(job.schedule, timeZone) } : {}),
-      ...(job.client_name?.trim() ? { customerName: job.client_name.trim() } : {}),
-      ...(job.address?.trim() ? { serviceAddress: job.address.trim() } : {}),
-    })),
+    lines: jobs.map((job) => {
+      const hours = parseHours(job.effective_hours ?? job.hours)
+      return {
+        description: jobInvoiceLineDescription(job),
+        amount: job.total_rate,
+        ...(hours !== undefined ? { hours } : {}),
+        ...(job.schedule ? { serviceDate: scheduleIsoDate(job.schedule, timeZone) } : {}),
+        ...(job.client_name?.trim() ? { customerName: job.client_name.trim() } : {}),
+        ...(job.address?.trim() ? { serviceAddress: job.address.trim() } : {}),
+      }
+    }),
     cleaningJobIds: jobs.map((job) => job.id),
   })
   const query = params.toString()
@@ -311,15 +355,15 @@ export function buildCreateInvoiceUrlForClient(
 
 /** Human-readable job labels keyed by job id for the multi-job ExistingInvoicesModal column. */
 export function buildInvoiceJobLabels(
-  jobs: readonly Pick<InvoiceJobPrefillSource, 'id' | 'schedule' | 'rate' | 'client_name'>[],
+  jobs: readonly Pick<InvoiceJobPrefillSource, 'id' | 'schedule' | 'total_rate' | 'client_name'>[],
   timeZone: string,
 ): Record<string, string> {
   const labels: Record<string, string> = {}
   for (const job of jobs) {
     const clientPart = job.client_name ? ` — ${job.client_name}` : ''
     labels[job.id] = job.schedule
-      ? `${formatSchedule(job.schedule, timeZone)}${clientPart} (${formatCad(job.rate)})`
-      : `${job.client_name ? `${job.client_name} ` : ''}(${formatCad(job.rate)})`
+      ? `${formatSchedule(job.schedule, timeZone)}${clientPart} (${formatCad(job.total_rate)})`
+      : `${job.client_name ? `${job.client_name} ` : ''}(${formatCad(job.total_rate)})`
   }
   return labels
 }

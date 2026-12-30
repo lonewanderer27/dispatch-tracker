@@ -13,7 +13,9 @@ export interface PostDoneJobContext {
   client_name: string | null
   address: string | null
   description: string
-  rate: number
+  /** Flat total rate for the whole job in CAD (not hourly). */
+  total_rate: number
+  effective_hours?: number | null
   schedule: string
   cleaning_types: { name: string }[]
   recurring: RecurringJobCheckRecord | null

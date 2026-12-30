@@ -24,9 +24,10 @@ export function invoicePrefillValues(prefill: InvoicePrefill): InvoiceFormValues
           customer_name: line.customerName ?? '',
           service_address: line.serviceAddress ?? '',
           quantity: 1,
+          hours: line.hours ?? null,
           unit_price: line.amount ?? null,
         }))
-      : description !== '' || amount !== undefined || hasSingleExtras
+      : description !== '' || amount !== undefined || prefill.hours !== undefined || hasSingleExtras
         ? [
             {
               description,
@@ -34,6 +35,7 @@ export function invoicePrefillValues(prefill: InvoicePrefill): InvoiceFormValues
               customer_name: prefill.customerName ?? '',
               service_address: prefill.serviceAddress ?? '',
               quantity: 1,
+              hours: prefill.hours ?? null,
               unit_price: amount ?? null,
             },
           ]

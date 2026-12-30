@@ -1,3 +1,4 @@
+import { effectiveJobHours } from '@/shared/invoice-prefill/invoicePrefill'
 import type { PostDoneJobContext } from '@/shared/post-done-checks/postDoneTypes'
 import type { RecurringTypeInfo } from '@/shared/recurring-job/recurringTypes'
 import type { AppSupabaseClient } from '@/shared/supabase'
@@ -5,12 +6,14 @@ import type { AppSupabaseClient } from '@/shared/supabase'
 const SELECT = [
   'id',
   'schedule',
-  'rate',
+  'total_rate',
+  'hours',
   'description',
   'client_id',
   'property_id',
   'clients(name, company_id)',
   'cleaning_job_cleaning_types(cleaning_types(name))',
+  'cleaning_jobs_hour_durations(id, new_hours, created_at)',
   'recurring_cleaning_jobs!recurring_cleaning_jobs_cleaning_job_id_fkey(id, cleaning_job_id, recurring_type_id, effective_period, next_cleaning_job_id, recurring_types(id, code, name, color_motif))',
 ].join(', ')
 
@@ -26,12 +29,14 @@ interface RawRecurringRow {
 interface RawPostDoneJobRow {
   id: string
   schedule: string
-  rate: number
+  total_rate: number
+  hours?: number | null
   description: string | null
   client_id: string
   property_id: string
   clients: { name: string; company_id: string } | null
   cleaning_job_cleaning_types: { cleaning_types: { name: string } | null }[]
+  cleaning_jobs_hour_durations?: { id?: string; new_hours: number; created_at?: string }[] | null
   recurring_cleaning_jobs: RawRecurringRow | RawRecurringRow[] | null
 }
 
@@ -72,7 +77,8 @@ export async function fetchPostDoneJobContext(
     client_name: clientName,
     address,
     description: row.description ?? '',
-    rate: row.rate,
+    total_rate: row.total_rate,
+    effective_hours: effectiveJobHours(row.hours, row.cleaning_jobs_hour_durations),
     schedule: row.schedule,
     cleaning_types: row.cleaning_job_cleaning_types.flatMap((entry) =>
       entry.cleaning_types ? [entry.cleaning_types] : [],

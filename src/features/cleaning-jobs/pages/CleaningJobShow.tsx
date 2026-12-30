@@ -232,7 +232,8 @@ export function CleaningJobShow() {
                           address: address.data ?? null,
                           schedule: job.schedule,
                           description: job.description ?? '',
-                          rate: job.rate,
+                          total_rate: job.total_rate,
+                          effective_hours: effectiveHours ?? job.hours,
                           cleaning_types: job.cleaning_job_cleaning_types.flatMap((row) =>
                             row.cleaning_types ? [row.cleaning_types] : [],
                           ),
@@ -244,7 +245,7 @@ export function CleaningJobShow() {
                           {
                             id: job.id,
                             schedule: job.schedule,
-                            rate: job.rate,
+                            total_rate: job.total_rate,
                             client_name: job.clients.name,
                           },
                         ],
@@ -320,7 +321,7 @@ export function CleaningJobShow() {
                       border: `1px solid ${token.colorBorderSecondary}`,
                     }}
                   >
-                    <Metric label="Rate" value={job ? CAD.format(job.rate) : '-'} />
+                    <Metric label="Total rate" value={job ? CAD.format(job.total_rate) : '-'} />
                     <Divider type="vertical" style={{ height: 26, margin: 0 }} />
                     <Flex align="flex-end" gap={8}>
                       <Metric

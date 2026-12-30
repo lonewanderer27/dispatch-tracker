@@ -24,6 +24,7 @@ export interface InvoiceLineValues {
   customer_name?: string
   service_address?: string
   quantity?: number | null
+  hours?: number | null
   unit_price?: number | null
 }
 
@@ -37,6 +38,10 @@ export interface InvoiceFormValues {
   cleaning_job_ids?: string[]
   /** The template style (invoice_templates.variant). */
   variant?: string
+  /** Whether the Qty column/input is enabled (defaults from the template). */
+  show_qty: boolean
+  /** Whether the Hours column/input and Total Manpower Hours are enabled (defaults from the template). */
+  show_hours: boolean
   invoice_date?: Dayjs
   due_date?: Dayjs | null
   tip?: number | null
@@ -46,13 +51,15 @@ export interface InvoiceFormValues {
 }
 
 /**
- * A new invoice: billed to a client, dated today, with the default notes and terms and one empty
- * line of quantity 1.
+ * A new invoice: billed to a client, dated today, with the default notes and terms, Qty enabled,
+ * and one empty line of quantity 1.
  */
 export function newInvoiceValues(): InvoiceFormValues {
   return {
     bill_to_kind: 'client',
     cleaning_job_ids: [],
+    show_qty: true,
+    show_hours: false,
     invoice_date: dayjs(),
     due_date: null,
     tip: null,
@@ -65,6 +72,7 @@ export function newInvoiceValues(): InvoiceFormValues {
         customer_name: '',
         service_address: '',
         quantity: 1,
+        hours: null,
         unit_price: null,
       },
     ],
@@ -76,27 +84,44 @@ function trimmedOrNull(text: string | undefined): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-function mapLineInput(line: InvoiceLineValues | undefined): InvoiceLineInput {
+function mapLineInput(
+  line: InvoiceLineValues | undefined,
+  options: { showQty: boolean; showHours: boolean },
+): InvoiceLineInput {
   return {
     description: trimmedOrNull(line?.description),
     service_date: line?.service_date ? toIsoDate(line.service_date) : null,
     customer_name: trimmedOrNull(line?.customer_name),
     service_address: trimmedOrNull(line?.service_address),
-    quantity: line?.quantity ?? 0,
+    quantity: options.showQty ? (line?.quantity ?? 0) : null,
+    hours: options.showHours ? (line?.hours ?? 0) : null,
     unit_price: line?.unit_price ?? 0,
   }
 }
 
-/** A line the database will accept: a description or service detail, quantity above 0, price >= 0. */
-function completeLine(line: InvoiceLineValues | undefined): InvoiceLineInput | null {
-  const mapped = mapLineInput(line)
+/** A line the database will accept: description/service detail, enabled Qty/Hours > 0, price >= 0. */
+function completeLine(
+  line: InvoiceLineValues | undefined,
+  options: { showQty: boolean; showHours: boolean },
+): InvoiceLineInput | null {
+  if (!options.showQty && !options.showHours) return null
+  const mapped = mapLineInput(line, options)
   const hasText =
     mapped.description !== null ||
     mapped.service_date !== null ||
     mapped.customer_name !== null ||
     mapped.service_address !== null
-  if (!hasText || line?.quantity == null || mapped.quantity <= 0) return null
-  if (line.unit_price == null || mapped.unit_price < 0) return null
+  if (!hasText) return null
+  if (
+    options.showQty &&
+    (line?.quantity == null || mapped.quantity == null || mapped.quantity <= 0)
+  ) {
+    return null
+  }
+  if (options.showHours && (line?.hours == null || mapped.hours == null || mapped.hours <= 0)) {
+    return null
+  }
+  if (line?.unit_price == null || mapped.unit_price < 0) return null
   return mapped
 }
 
@@ -116,11 +141,14 @@ export function toDraft(
   invoiceNumber?: string,
 ): RenderDraft | null {
   if (!values?.issued_by_company_id || !values.variant || !values.invoice_date) return null
+  const showQty = values.show_qty
+  const showHours = values.show_hours
+  if (!showQty && !showHours) return null
   const who = billTo(values)
   if (!who.client_id && !who.bill_to_company_id) return null
   if (values.tip != null && values.tip < 0) return null
   const lines = (values.lines ?? []).flatMap((line) => {
-    const complete = completeLine(line)
+    const complete = completeLine(line, { showQty, showHours })
     return complete ? [complete] : []
   })
   if (lines.length === 0) return null
@@ -133,6 +161,8 @@ export function toDraft(
     notes: trimmedOrNull(values.notes),
     terms_and_conditions: trimmedOrNull(values.terms_and_conditions),
     tip: values.tip ?? 0,
+    show_qty: showQty,
+    show_hours: showHours,
     ...(invoiceNumber ? { invoice_number: invoiceNumber } : {}),
     lines,
   }
@@ -152,6 +182,8 @@ export function toSaveInput(
   },
 ): SaveInvoiceInput {
   const who = billTo(values)
+  const showQty = values.show_qty
+  const showHours = values.show_hours
   return {
     invoiceId: target.invoiceId,
     expectedUpdatedAt: target.expectedUpdatedAt,
@@ -164,8 +196,10 @@ export function toSaveInput(
     notes: trimmedOrNull(values.notes),
     termsAndConditions: trimmedOrNull(values.terms_and_conditions),
     tip: values.tip ?? 0,
+    showQty,
+    showHours,
     cleaningJobIds: values.cleaning_job_ids ?? [],
     replaceDraftIds: target.replaceDraftIds ?? null,
-    lines: (values.lines ?? []).map((line) => mapLineInput(line)),
+    lines: (values.lines ?? []).map((line) => mapLineInput(line, { showQty, showHours })),
   }
 }

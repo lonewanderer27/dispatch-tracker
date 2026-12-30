@@ -11,6 +11,8 @@ export function invoiceToFormValues(invoice: InvoiceDetail): InvoiceFormValues {
     bill_to_company_id: invoice.bill_to_company_id ?? undefined,
     cleaning_job_ids: invoice.invoice_cleaning_jobs.map((link) => link.cleaning_job_id),
     variant: invoice.invoice_templates?.variant,
+    show_qty: invoice.show_qty,
+    show_hours: invoice.show_hours,
     invoice_date: dayjs(invoice.invoice_date),
     due_date: invoice.due_date ? dayjs(invoice.due_date) : null,
     tip: invoice.tip > 0 ? invoice.tip : null,
@@ -23,7 +25,8 @@ export function invoiceToFormValues(invoice: InvoiceDetail): InvoiceFormValues {
         service_date: line.service_date ? dayjs(line.service_date) : null,
         customer_name: line.customer_name ?? '',
         service_address: line.service_address ?? '',
-        quantity: line.quantity,
+        quantity: line.quantity ?? (invoice.show_qty ? 1 : null),
+        hours: line.hours ?? null,
         unit_price: line.unit_price,
       })),
   }

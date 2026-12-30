@@ -7,7 +7,8 @@ export interface InvoiceLineInput {
   service_date?: string | null
   customer_name?: string | null
   service_address?: string | null
-  quantity: number
+  quantity: number | null
+  hours: number | null
   unit_price: number
 }
 
@@ -23,6 +24,8 @@ export interface RenderDraft {
   notes: string | null
   terms_and_conditions: string | null
   tip?: number
+  show_qty: boolean
+  show_hours: boolean
   /** An edited draft's number, shown in place of the draft's empty number; display only. */
   invoice_number?: string
   lines: InvoiceLineInput[]

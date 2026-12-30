@@ -6,6 +6,7 @@ import {
   Alert,
   App,
   Button,
+  Checkbox,
   Col,
   DatePicker,
   Descriptions,
@@ -63,6 +64,12 @@ export const SAVED_AND_PRINTED =
   'Invoice saved. Use Print / Save as PDF on the invoice page to print it again.'
 
 type SaveMode = 'draft' | 'issue'
+type LineColumnsMode = 'qty' | 'hours' | 'both'
+
+function lineColumnsMode(showQty: boolean, showHours: boolean): LineColumnsMode {
+  if (showQty && showHours) return 'both'
+  return showHours ? 'hours' : 'qty'
+}
 
 interface Props {
   /** null for a new invoice. */
@@ -174,7 +181,7 @@ export function InvoiceForm({
       !selectedJobIds.includes(job.id)
     return {
       value: job.id,
-      label: `${formatSchedule(job.schedule, timeZone)}${job.client_name ? ` — ${job.client_name}` : ''} (${formatCad(job.rate)})`,
+      label: `${formatSchedule(job.schedule, timeZone)}${job.client_name ? ` — ${job.client_name}` : ''} (${formatCad(job.total_rate)})`,
       disabled: isLocked,
       job,
     }
@@ -191,10 +198,28 @@ export function InvoiceForm({
         customer_name: job.client_name ?? '',
         service_address: job.address ?? '',
         quantity: 1,
-        unit_price: job.rate,
+        hours: job.effective_hours ?? null,
+        // cleaning_jobs.total_rate seeds the invoice line's initial Rate (unit_price), which stays
+        // labeled "Rate" on invoices (flat rate when Columns=Qty, hourly rate when Columns=Hours).
+        unit_price: job.total_rate,
       })),
     )
     setDirty(true)
+  }
+
+  const applyColumns = (nextShowQty: boolean, nextShowHours: boolean) => {
+    const currentLines = (form.getFieldValue('lines') as InvoiceLineValues[] | undefined) ?? []
+    const updatedLines = nextShowQty
+      ? currentLines.map((line) => ({
+          ...line,
+          quantity: line.quantity ?? 1,
+        }))
+      : currentLines
+    form.setFieldsValue({
+      show_qty: nextShowQty,
+      show_hours: nextShowHours,
+      ...(nextShowQty ? { lines: updatedLines } : {}),
+    })
   }
 
   // A new invoice is issued by the signed-in user's company (profiles.company_id), falling back to
@@ -212,8 +237,11 @@ export function InvoiceForm({
     }
   }, [form, defaultIssuerId])
 
-  // Tracks which bill_to_company_id we last aligned the style/defaults with.
+  // Tracks which bill_to_company_id and template id we last aligned defaults with.
   const appliedBillToRef = useRef<string | undefined>(initialValues.bill_to_company_id)
+  const appliedTemplateIdRef = useRef<string | null | undefined>(
+    invoiceId === null ? null : undefined,
+  )
 
   // Keep variant aligned with the issuer's templates and any matching company_billed_to_id override.
   useEffect(() => {
@@ -243,8 +271,18 @@ export function InvoiceForm({
 
     appliedBillToRef.current = billToCompanyId
 
+    const selected = available.find((template) => template.variant === nextVariant)
+    if (selected) {
+      if (appliedTemplateIdRef.current === undefined) {
+        // Initial load of an existing draft: preserve its saved show_qty / show_hours.
+        appliedTemplateIdRef.current = selected.id
+      } else if (appliedTemplateIdRef.current !== selected.id) {
+        appliedTemplateIdRef.current = selected.id
+        applyColumns(selected.default_show_qty, selected.default_show_hours)
+      }
+    }
+
     if (invoiceId === null) {
-      const selected = available.find((template) => template.variant === nextVariant)
       const usesBilledToTemplate = Boolean(selected?.company_billed_to_id)
       const notes = form.getFieldValue('notes') as string | undefined
       const terms = form.getFieldValue('terms_and_conditions') as string | undefined
@@ -256,7 +294,12 @@ export function InvoiceForm({
         if (terms === '') form.setFieldValue('terms_and_conditions', DEFAULT_INVOICE_TERMS)
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applyColumns reads/writes the stable form instance
   }, [form, templates.data, billToCompanyId, invoiceId])
+
+  const showQty = values?.show_qty ?? initialValues.show_qty
+  const showHours = values?.show_hours ?? initialValues.show_hours
+  const columnsMode = lineColumnsMode(showQty, showHours)
 
   // The preview follows the form, once typing pauses.
   const draftKey = JSON.stringify(toDraft(values, invoiceNumber))
@@ -294,6 +337,8 @@ export function InvoiceForm({
     details?.gst_percent == null ? 'a GST rate' : null,
     details?.invoice_email?.trim() ? null : 'an invoice email',
   ].filter((part) => part !== null)
+  const availableTemplates = templates.data ?? []
+  const showStylePicker = availableTemplates.length > 1
   const noTemplates = templates.data?.length === 0
   const blocked =
     !issuerId ||
@@ -582,36 +627,50 @@ export function InvoiceForm({
           </Form.Item>
 
           <Flex gap={16} wrap>
-            <Form.Item
-              name="variant"
-              label="Style"
-              style={{ flex: 1, minWidth: 180 }}
-              rules={[{ required: true, message: 'Pick a style' }]}
-            >
-              <Select
-                loading={templates.isLoading}
-                options={(templates.data ?? []).map((template) => ({
-                  value: template.variant,
-                  label: variantLabel(template.variant),
-                }))}
-                onChange={(variantValue: string) => {
-                  if (invoiceId !== null) return
-                  const selected = (templates.data ?? []).find((t) => t.variant === variantValue)
-                  const notes = form.getFieldValue('notes') as string | undefined
-                  const terms = form.getFieldValue('terms_and_conditions') as string | undefined
-                  if (selected?.company_billed_to_id) {
-                    if (notes === DEFAULT_INVOICE_NOTES) form.setFieldValue('notes', '')
-                    if (terms === DEFAULT_INVOICE_TERMS) {
-                      form.setFieldValue('terms_and_conditions', '')
+            {showStylePicker ? (
+              <Form.Item
+                name="variant"
+                label="Style"
+                style={{ flex: 1, minWidth: 180 }}
+                rules={[{ required: true, message: 'Pick a style' }]}
+              >
+                <Select
+                  loading={templates.isLoading}
+                  options={availableTemplates.map((template) => ({
+                    value: template.variant,
+                    label: variantLabel(template.variant),
+                  }))}
+                  onChange={(variantValue: string) => {
+                    const selected = availableTemplates.find((t) => t.variant === variantValue)
+                    if (selected) {
+                      appliedTemplateIdRef.current = selected.id
+                      applyColumns(selected.default_show_qty, selected.default_show_hours)
                     }
-                  } else {
-                    if (notes === '') form.setFieldValue('notes', DEFAULT_INVOICE_NOTES)
-                    if (terms === '')
-                      form.setFieldValue('terms_and_conditions', DEFAULT_INVOICE_TERMS)
-                  }
-                }}
-              />
-            </Form.Item>
+                    if (invoiceId !== null) return
+                    const notes = form.getFieldValue('notes') as string | undefined
+                    const terms = form.getFieldValue('terms_and_conditions') as string | undefined
+                    if (selected?.company_billed_to_id) {
+                      if (notes === DEFAULT_INVOICE_NOTES) form.setFieldValue('notes', '')
+                      if (terms === DEFAULT_INVOICE_TERMS) {
+                        form.setFieldValue('terms_and_conditions', '')
+                      }
+                    } else {
+                      if (notes === '') form.setFieldValue('notes', DEFAULT_INVOICE_NOTES)
+                      if (terms === '')
+                        form.setFieldValue('terms_and_conditions', DEFAULT_INVOICE_TERMS)
+                    }
+                  }}
+                />
+              </Form.Item>
+            ) : (
+              <Form.Item
+                name="variant"
+                hidden
+                rules={[{ required: true, message: 'Pick a style' }]}
+              >
+                <Input />
+              </Form.Item>
+            )}
             <Form.Item
               name="invoice_date"
               label="Invoice date"
@@ -658,7 +717,37 @@ export function InvoiceForm({
             />
           ) : null}
 
-          <Typography.Text strong>Items</Typography.Text>
+          <Form.Item name="show_qty" hidden valuePropName="checked">
+            <Checkbox />
+          </Form.Item>
+          <Form.Item name="show_hours" hidden valuePropName="checked">
+            <Checkbox />
+          </Form.Item>
+
+          <Flex justify="space-between" align="center" wrap gap={8}>
+            <Typography.Text strong>Items</Typography.Text>
+            <Flex align="center" gap={8}>
+              <Typography.Text type="secondary" id="invoice-line-columns-label">
+                Columns:
+              </Typography.Text>
+              <Radio.Group
+                aria-labelledby="invoice-line-columns-label"
+                optionType="button"
+                size="small"
+                value={columnsMode}
+                onChange={(event) => {
+                  const next = event.target.value as LineColumnsMode
+                  applyColumns(next !== 'hours', next !== 'qty')
+                  setDirty(true)
+                }}
+                options={[
+                  { value: 'qty', label: 'Qty' },
+                  { value: 'hours', label: 'Hours' },
+                  { value: 'both', label: 'Qty & Hours' },
+                ]}
+              />
+            </Flex>
+          </Flex>
           <Form.List name="lines" rules={[{ validator: atLeastOneLine }]}>
             {(fields, { add, remove }, { errors }) => (
               <div style={{ marginTop: 8 }}>
@@ -695,19 +784,39 @@ export function InvoiceForm({
                           maxLength={200}
                         />
                       </Form.Item>
-                      <Form.Item
-                        name={[field.name, 'quantity']}
-                        label="Qty / Hours"
-                        rules={[{ required: true, message: 'Quantity' }, { validator: aboveZero }]}
-                      >
-                        <InputNumber
-                          aria-label={`Item ${String(index + 1)} quantity`}
-                          placeholder="Qty / Hrs"
-                          min={0}
-                          step={0.5}
-                          style={{ width: 96 }}
-                        />
-                      </Form.Item>
+                      {showQty ? (
+                        <Form.Item
+                          name={[field.name, 'quantity']}
+                          label="Qty"
+                          rules={[
+                            { required: true, message: 'Quantity' },
+                            { validator: aboveZero },
+                          ]}
+                        >
+                          <InputNumber
+                            aria-label={`Item ${String(index + 1)} quantity`}
+                            placeholder="Qty"
+                            min={0}
+                            step={1}
+                            style={{ width: 88 }}
+                          />
+                        </Form.Item>
+                      ) : null}
+                      {showHours ? (
+                        <Form.Item
+                          name={[field.name, 'hours']}
+                          label="Hours"
+                          rules={[{ required: true, message: 'Hours' }, { validator: aboveZero }]}
+                        >
+                          <InputNumber
+                            aria-label={`Item ${String(index + 1)} hours`}
+                            placeholder="Hours"
+                            min={0}
+                            step={1}
+                            style={{ width: 92 }}
+                          />
+                        </Form.Item>
+                      ) : null}
                       <Form.Item
                         name={[field.name, 'unit_price']}
                         label="Rate"
@@ -791,6 +900,7 @@ export function InvoiceForm({
                         customer_name: '',
                         service_address: '',
                         quantity: 1,
+                        hours: null,
                         unit_price: null,
                       })
                     }}

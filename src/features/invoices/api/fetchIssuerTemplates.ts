@@ -8,6 +8,8 @@ export interface IssuerTemplate {
   variant: string
   version: number
   company_billed_to_id: string | null
+  default_show_qty: boolean
+  default_show_hours: boolean
 }
 
 /**
@@ -23,7 +25,7 @@ export async function fetchIssuerTemplates(
 ): Promise<IssuerTemplate[]> {
   const { data, error } = await client
     .from('invoice_templates')
-    .select('id, variant, version, company_billed_to_id')
+    .select('id, variant, version, company_billed_to_id, default_show_qty, default_show_hours')
     .eq('company_id', companyId)
     .eq('draft', false)
     .order('version', { ascending: false })

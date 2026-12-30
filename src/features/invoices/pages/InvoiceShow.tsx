@@ -144,9 +144,11 @@ export function InvoiceShow() {
                 <Descriptions.Item label="Due date">
                   {formatInvoiceDate(invoice.due_date)}
                 </Descriptions.Item>
-                <Descriptions.Item label="Total manpower hours">
-                  {String(invoice.total_hours)}
-                </Descriptions.Item>
+                {invoice.show_hours ? (
+                  <Descriptions.Item label="Total manpower hours">
+                    {String(invoice.total_hours)}
+                  </Descriptions.Item>
+                ) : null}
                 {invoice.tip > 0 ? (
                   <Descriptions.Item label="Tip">{formatCad(invoice.tip)}</Descriptions.Item>
                 ) : null}
@@ -169,7 +171,7 @@ export function InvoiceShow() {
                             ? job?.description?.trim()
                             : job?.clients?.name
                           const label = job
-                            ? `${formatSchedule(job.schedule, timeZone)}${detail ? ` — ${detail}` : ''} (${formatCad(job.rate)})`
+                            ? `${formatSchedule(job.schedule, timeZone)}${detail ? ` — ${detail}` : ''} (${formatCad(job.total_rate)})`
                             : link.cleaning_job_id
                           return (
                             <Link

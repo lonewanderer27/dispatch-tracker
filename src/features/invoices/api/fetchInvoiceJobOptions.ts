@@ -2,6 +2,7 @@ import { throwIfError } from '@/features/invoices/utils/rpcError'
 import { billingAddressSummary, type AddressParts } from '@/shared/company/billingAddress'
 import { fetchInvoicesForCleaningJobs } from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
 import { DRAFT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
+import { effectiveJobHours } from '@/shared/invoice-prefill/invoicePrefill'
 import type { AppSupabaseClient } from '@/shared/supabase'
 
 /** Fixed ID of the Done status (supabase/seeds/04_cleaning_statuses.sql). */
@@ -10,7 +11,9 @@ const DONE_STATUS_ID = '10000000-0000-0000-0000-000000000004'
 export interface InvoiceJobOption {
   id: string
   schedule: string
-  rate: number
+  /** Flat total rate from `cleaning_jobs.total_rate` (not hourly). */
+  total_rate: number
+  effective_hours: number | null
   description: string | null
   client_id: string
   client_name: string | null
@@ -32,19 +35,22 @@ interface QueryOptions {
 }
 
 const JOB_OPTION_SELECT =
-  'id, schedule, rate, description, client_id, clients!inner(name, company_id), ' +
+  'id, schedule, total_rate, hours, description, client_id, clients!inner(name, company_id), ' +
   'properties(address_line_1, address_line_2, city, province_state, postal_code, country_code), ' +
-  'cleaning_job_cleaning_types(cleaning_types(name))'
+  'cleaning_job_cleaning_types(cleaning_types(name)), ' +
+  'cleaning_jobs_hour_durations(id, new_hours, created_at)'
 
 interface RawJobOption {
   id: string
   schedule: string
-  rate: number
+  total_rate: number
+  hours?: number | null
   description: string | null
   client_id: string
   clients: { name: string; company_id?: string } | null
   properties?: AddressParts | null
   cleaning_job_cleaning_types?: { cleaning_types: { name: string } | null }[]
+  cleaning_jobs_hour_durations?: { id?: string; new_hours: number; created_at?: string }[] | null
 }
 
 function mapRow(
@@ -54,7 +60,8 @@ function mapRow(
   return {
     id: row.id,
     schedule: row.schedule,
-    rate: row.rate,
+    total_rate: row.total_rate,
+    effective_hours: effectiveJobHours(row.hours, row.cleaning_jobs_hour_durations),
     description: row.description,
     client_id: row.client_id,
     client_name: row.clients?.name ?? null,
