@@ -34,9 +34,10 @@ import {
   SENT_STATUS_ID,
   VOID_STATUS_ID,
 } from '@/features/invoices/utils/invoiceStatus'
+import { useClientFilterSelect } from '@/shared/client-select/useClientFilterSelect'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
-import type { Client, Company } from '@/types/db'
+import type { Company } from '@/types/db'
 
 const STATUS_OPTIONS = INVOICE_STATUSES.map((status) => ({ value: status.id, label: status.name }))
 
@@ -54,32 +55,44 @@ function isSortKey(key: unknown): key is InvoiceSortKey {
 export function InvoiceList() {
   const [query, setQuery] = useInvoiceUrlQuery()
   const { timeZone } = usePreferredTimeZone()
-  // The companies and clients the Bill From and Billed To filters offer. Loaded once (no paging).
+  // Companies stay small and are loaded once; clients use paginated server-side search.
   const { result: companyRows } = useList<Company>({
     resource: 'companies',
     pagination: { mode: 'off' },
-  })
-  const { result: clientRows } = useList<Client>({
-    resource: 'clients',
-    pagination: { mode: 'off' },
+    meta: { select: 'id, name' },
+    liveMode: 'off',
   })
   const issuerOptions = useMemo(
     () =>
-      // The list is empty until the companies have loaded.
       ((companyRows.data as Company[] | undefined) ?? [])
         .map((company) => ({ value: company.id, label: company.name }))
         .sort((a, b) => a.label.localeCompare(b.label)),
     [companyRows.data],
   )
+  const selectedClientIds = useMemo(() => {
+    const companyIds = new Set(issuerOptions.map((option) => option.value))
+    return query.billToIds.filter((id) => !companyIds.has(id))
+  }, [issuerOptions, query.billToIds])
+  const clientSelect = useClientFilterSelect(selectedClientIds, true)
   const billToOptions = useMemo(() => {
-    const clients = ((clientRows.data as Client[] | undefined) ?? [])
-      .map((client) => ({ value: client.id, label: client.name }))
-      .sort((a, b) => a.label.localeCompare(b.label))
+    const term = clientSelect.searchValue.trim().toLowerCase()
+    const matchingCompanies =
+      term === ''
+        ? issuerOptions
+        : issuerOptions.filter((company) => company.label.toLowerCase().includes(term))
+    const selectedExtraCompanies = issuerOptions.filter(
+      (company) =>
+        query.billToIds.includes(company.value) &&
+        !matchingCompanies.some((match) => match.value === company.value),
+    )
+    const companyGroup = [...matchingCompanies, ...selectedExtraCompanies]
     return [
-      ...(issuerOptions.length > 0 ? [{ label: 'Companies', options: issuerOptions }] : []),
-      ...(clients.length > 0 ? [{ label: 'Clients', options: clients }] : []),
+      ...(companyGroup.length > 0 ? [{ label: 'Companies', options: companyGroup }] : []),
+      ...(clientSelect.options.length > 0
+        ? [{ label: 'Clients', options: clientSelect.options }]
+        : []),
     ]
-  }, [clientRows.data, issuerOptions])
+  }, [clientSelect.options, clientSelect.searchValue, issuerOptions, query.billToIds])
   const { data, isFetching, error } = useInvoices(query)
   const rows = data?.rows ?? []
   const total = data?.total ?? 0
@@ -206,14 +219,14 @@ export function InvoiceList() {
           aria-label="Billed To"
           mode="multiple"
           allowClear
-          showSearch
-          optionFilterProp="label"
           maxTagCount="responsive"
           placeholder="Any recipient"
           style={{ minWidth: 200 }}
+          {...clientSelect.selectProps}
           options={billToOptions}
           value={query.billToIds}
           onChange={(billToIds: string[]) => {
+            clientSelect.rememberSelected(billToIds)
             setQuery({ ...query, billToIds, page: 1 })
           }}
         />
