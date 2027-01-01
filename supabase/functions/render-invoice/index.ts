@@ -133,16 +133,21 @@ async function loadBillTo(
   jobId: string | null = null,
 ) {
   if (clientId) {
-    const job = await clientJobContact(db, clientId, jobId)
+    const [job, name] = await Promise.all([
+      clientJobContact(db, clientId, jobId),
+      clientName(db, clientId),
+    ])
     return {
-      name: await clientName(db, clientId),
+      name,
       address: job.address,
       email: null,
       contactNo: job.contactNo,
     }
   }
-  const company = await companyContact(db, companyId as string)
-  const billing = await billingDetails(db, companyId as string)
+  const [company, billing] = await Promise.all([
+    companyContact(db, companyId as string),
+    billingDetails(db, companyId as string),
+  ])
   return {
     name: company.name,
     address: billing.address,
@@ -175,12 +180,14 @@ async function loadSaved(db: Db, invoiceId: string): Promise<Rendered> {
   if (!inv) throw new HttpError(404, 'invoice not found')
 
   const issuerId = inv.issued_by_company_id as string
-  const issuerBilling = await billingDetails(db, issuerId)
   const linkedJobs = inv.invoice_cleaning_jobs as Array<{ cleaning_job_id?: string }> | undefined
   const firstJobId = Array.isArray(linkedJobs) ? (linkedJobs[0]?.cleaning_job_id ?? null) : null
-  const billTo = await loadBillTo(db, inv.client_id, inv.bill_to_company_id, firstJobId)
-  const issuer = await companyContact(db, issuerId)
-  const hasLogo = await hasCompanyLogo(db, issuerId)
+  const [issuerBilling, billTo, issuer, hasLogo] = await Promise.all([
+    billingDetails(db, issuerId),
+    loadBillTo(db, inv.client_id, inv.bill_to_company_id, firstJobId),
+    companyContact(db, issuerId),
+    hasCompanyLogo(db, issuerId),
+  ])
 
   const showQty = typeof inv.show_qty === 'boolean' ? inv.show_qty : true
   const showHours = typeof inv.show_hours === 'boolean' ? inv.show_hours : false
@@ -328,19 +335,21 @@ async function loadDraft(db: Db, draft: Record<string, unknown>): Promise<Render
     throw new HttpError(400, 'set at least one of show_qty or show_hours')
   }
 
-  const { data: priced, error: priceError } = await db.rpc('price_invoice_lines', {
-    p_lines: draft.lines,
-    p_company_id: issuerId,
-    p_tip: rawTip,
-    p_show_qty: showQty,
-    p_show_hours: showHours,
-  })
+  const [{ data: priced, error: priceError }, issuerBilling, billTo, issuer, hasLogo] =
+    await Promise.all([
+      db.rpc('price_invoice_lines', {
+        p_lines: draft.lines,
+        p_company_id: issuerId,
+        p_tip: rawTip,
+        p_show_qty: showQty,
+        p_show_hours: showHours,
+      }),
+      billingDetails(db, issuerId),
+      loadBillTo(db, clientId, billToCompanyId),
+      companyContact(db, issuerId),
+      hasCompanyLogo(db, issuerId),
+    ])
   if (priceError) throw new HttpError(priceError.code === '22023' ? 422 : 500, priceError.message)
-
-  const issuerBilling = await billingDetails(db, issuerId)
-  const billTo = await loadBillTo(db, clientId, billToCompanyId)
-  const issuer = await companyContact(db, issuerId)
-  const hasLogo = await hasCompanyLogo(db, issuerId)
 
   const pricedLines = (priced.lines as RenderLine[]).map((l) => ({
     description: l.description ?? null,
