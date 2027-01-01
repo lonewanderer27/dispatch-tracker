@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -76,25 +75,59 @@ import { notesPreview } from '@/features/cleaning-jobs/utils/notesPreview'
 import { formatJobPaymentStatus } from '@/features/cleaning-jobs/utils/paymentStatus'
 import { invoiceCreateUrl } from '@/features/cleaning-jobs/utils/invoiceCreateUrl'
 import { ExistingInvoicesModal } from '@/shared/invoice-check/ExistingInvoicesModal'
-import {
-  fetchInvoicesForCleaningJobs,
-  type ExistingJobInvoice,
-} from '@/shared/invoice-check/fetchInvoicesForCleaningJobs'
 import { formatCad } from '@/shared/invoice-check/invoiceFormat'
-import { DRAFT_STATUS_ID, invoiceStatus } from '@/shared/invoice-check/invoiceStatus'
+import {
+  invoiceStatus,
+  PAID_STATUS_ID,
+  PARTIALLY_PAID_STATUS_ID,
+  SENT_STATUS_ID,
+} from '@/shared/invoice-check/invoiceStatus'
 import { useInvoiceCreationCheck } from '@/shared/invoice-check/useInvoiceCreationCheck'
 import { PostDoneChecksModal } from '@/shared/post-done-checks/PostDoneChecksModal'
 import { usePostDoneChecks } from '@/shared/post-done-checks/usePostDoneChecks'
 import { buildInvoiceJobLabels } from '@/shared/invoice-prefill/invoicePrefill'
 import { useJobInvoicePrefillOptions } from '@/shared/invoice-prefill/useJobInvoicePrefillOptions'
-import { supabase } from '@/shared/supabase'
 import { ColorMotifTag } from '@/shared/color-motif/ColorMotifTag'
 import { toColorMotif } from '@/shared/color-motif/colorMotif'
 import { CompanyTag } from '@/shared/company/CompanyTag'
 import { AddressLink } from '@/shared/maps/AddressLink'
 import { FitTags } from '@/shared/ui/FitTags'
 
-const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
+interface LockedJobInvoice {
+  id: string
+  invoice_number: string
+  status_id: string
+  status_name: string
+}
+
+function lockedInvoiceFromJob(record: CleaningJobListRow): LockedJobInvoice | null {
+  if (!record.payment_invoice_id || !record.payment_invoice_number) return null
+  if (record.payment_status === 'paid') {
+    return {
+      id: record.payment_invoice_id,
+      invoice_number: record.payment_invoice_number,
+      status_id: PAID_STATUS_ID,
+      status_name: 'Paid',
+    }
+  }
+  if (record.payment_status === 'partial') {
+    return {
+      id: record.payment_invoice_id,
+      invoice_number: record.payment_invoice_number,
+      status_id: PARTIALLY_PAID_STATUS_ID,
+      status_name: 'Partially Paid',
+    }
+  }
+  if (record.payment_status === 'awaiting_payment') {
+    return {
+      id: record.payment_invoice_id,
+      invoice_number: record.payment_invoice_number,
+      status_id: SENT_STATUS_ID,
+      status_name: 'Sent',
+    }
+  }
+  return null
+}
 /** Room under the table for its header row, the pagination and the page padding. */
 const TABLE_CHROME_PX = 96
 /** The table never gets shorter than this, however small the window is. */
@@ -137,10 +170,6 @@ export function CleaningJobList() {
   const [rescheduleJob, setRescheduleJob] = useState<CleaningJobListRow | null>(null)
   const [extendHoursJob, setExtendHoursJob] = useState<CleaningJobListRow | null>(null)
   const [selectedJobsMap, setSelectedJobsMap] = useState<Record<string, CleaningJobListRow>>({})
-  const [invoicesState, setInvoicesState] = useState<{
-    key: string
-    map: Record<string, ExistingJobInvoice[]>
-  }>({ key: '', map: {} })
   const { data, isFetching, error } = useCleaningJobs(query, timeZone, isLoaded)
   // Only a user who may edit jobs gets the status dropdown; everyone else sees the colour tag.
   const { data: canEdit } = useCan({ resource: 'cleaning_jobs', action: 'edit' })
@@ -153,49 +182,72 @@ export function CleaningJobList() {
     resource: 'cleaning_jobs_hour_durations',
     action: 'create',
   })
+  const canEditJobs = canEdit?.can === true
   const { result: cleanerRows } = useList<Cleaner>({
     resource: 'cleaners',
     pagination: { mode: 'off' },
-    // The filter bar already watches this resource live; a second live subscription to it throws.
+    meta: { select: 'id, first_name, middle_name, last_name' },
     liveMode: 'off',
+    queryOptions: { enabled: canEditJobs },
   })
   const { result: companyCleanerRows } = useList<CompanyCleaner>({
     resource: 'company_cleaners',
     pagination: { mode: 'off' },
+    meta: { select: 'company_id, cleaner_id' },
     liveMode: 'off',
+    queryOptions: { enabled: canEditJobs },
   })
-  const worksForCompany = useMemo(
-    () => new Set(companyCleanerRows.data.map((link) => `${link.company_id}:${link.cleaner_id}`)),
-    [companyCleanerRows.data],
+  // Each client's preferred cleaners for the current page only (avoids loading all rows past max_rows).
+  const pageClientIds = useMemo(
+    () => Array.from(new Set((data?.rows ?? []).map((row) => row.client_id))),
+    [data?.rows],
   )
-  // Each client's preferred cleaners (the same rows the create and edit pickers read).
   const { result: preferredRows } = useList<PreferredCleaner>({
     resource: 'preferred_cleaners',
     pagination: { mode: 'off' },
+    filters:
+      pageClientIds.length > 0
+        ? [{ field: 'client_id', operator: 'in', value: pageClientIds }]
+        : [],
     meta: { select: 'client_id, cleaner_id' },
     liveMode: 'off',
+    queryOptions: { enabled: canEditJobs && pageClientIds.length > 0 },
   })
   const preferredPairs = useMemo(
     () => new Set(preferredRows.data.map((link) => `${link.client_id}:${link.cleaner_id}`)),
     [preferredRows.data],
   )
-  const cleanerChoices = useMemo(
-    () =>
-      cleanerRows.data
-        .map((cleaner) => ({
+  const cleanersByCompany = useMemo(() => {
+    const byId = new Map(
+      cleanerRows.data.map((cleaner) => [
+        cleaner.id,
+        {
           id: cleaner.id,
           name: [cleaner.first_name, cleaner.middle_name, cleaner.last_name]
             .filter(Boolean)
             .join(' '),
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [cleanerRows.data],
-  )
+        },
+      ]),
+    )
+    const grouped = new Map<string, { id: string; name: string }[]>()
+    for (const link of companyCleanerRows.data) {
+      const cleaner = byId.get(link.cleaner_id)
+      if (!cleaner) continue
+      const list = grouped.get(link.company_id) ?? []
+      list.push(cleaner)
+      grouped.set(link.company_id, list)
+    }
+    for (const list of grouped.values()) {
+      list.sort((a, b) => a.name.localeCompare(b.name))
+    }
+    return grouped
+  }, [cleanerRows.data, companyCleanerRows.data])
   const { result: statusRows } = useList<CleaningStatus>({
     resource: 'cleaning_statuses',
     pagination: { mode: 'off' },
-    // The filter bar already watches this resource live; a second live subscription to it throws.
+    meta: { select: 'id, name, color_motif, sort_order' },
     liveMode: 'off',
+    queryOptions: { enabled: canEditJobs },
   })
   const statuses = useMemo(
     () => [...statusRows.data].sort((a, b) => a.sort_order - b.sort_order),
@@ -204,12 +256,14 @@ export function CleaningJobList() {
   const { result: typeRows } = useList<CleaningType>({
     resource: 'cleaning_types',
     pagination: { mode: 'off' },
-    // The filter bar already watches this resource live; a second live subscription to it throws.
+    meta: { select: 'id, name, color_motif' },
     liveMode: 'off',
+    queryOptions: { enabled: canEditJobs },
   })
   const { result: companyRows } = useList<Company>({
     resource: 'companies',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name' },
     liveMode: 'off',
   })
   const cleaningTypes = useMemo(
@@ -282,43 +336,6 @@ export function CleaningJobList() {
     setQuery({ ...query, filters, page: 1 })
   }
 
-  const doneRowIdsKey = (data?.rows ?? [])
-    .filter((row) => row.status_name === DONE_STATUS_NAME)
-    .map((row) => row.id)
-    .join(',')
-
-  useEffect(() => {
-    if (canCreateInvoice?.can !== true || doneRowIdsKey === '') return
-    let cancelled = false
-    void fetchInvoicesForCleaningJobs(supabase, doneRowIdsKey.split(','))
-      .then((invoices) => {
-        if (cancelled) return
-        const map: Record<string, ExistingJobInvoice[]> = {}
-        for (const inv of invoices) {
-          for (const jobId of inv.cleaning_job_ids) {
-            const list = map[jobId] ?? []
-            list.push(inv)
-            map[jobId] = list
-          }
-        }
-        setInvoicesState({ key: doneRowIdsKey, map })
-      })
-      .catch(() => {
-        if (!cancelled) setInvoicesState({ key: doneRowIdsKey, map: {} })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [canCreateInvoice?.can, doneRowIdsKey])
-
-  const invoicesByJobId = useMemo(
-    () =>
-      canCreateInvoice?.can === true && invoicesState.key === doneRowIdsKey
-        ? invoicesState.map
-        : {},
-    [canCreateInvoice?.can, doneRowIdsKey, invoicesState],
-  )
-
   const selectedJobIds = Object.keys(selectedJobsMap)
   const selectedJobs = Object.values(selectedJobsMap)
   const firstSelected = selectedJobs[0]
@@ -344,9 +361,7 @@ export function CleaningJobList() {
 
   const disabledReason = (record: CleaningJobListRow): string | null => {
     if (record.status_name !== DONE_STATUS_NAME) return 'Only Done jobs can be invoiced'
-    const locked = (invoicesByJobId[record.id] ?? []).find(
-      (inv) => inv.status_id !== DRAFT_STATUS_ID,
-    )
+    const locked = lockedInvoiceFromJob(record)
     if (locked)
       return `Already on ${locked.status_name.toLowerCase()} invoice ${locked.invoice_number}`
     if (selectedCompanyId !== undefined && record.company_id !== selectedCompanyId) {
@@ -433,6 +448,17 @@ export function CleaningJobList() {
                   }))}
                 />
               )
+            const companyCleaners = cleanersByCompany.get(record.company_id) ?? []
+            const companyCleanerIds = new Set(companyCleaners.map((cleaner) => cleaner.id))
+            const keptOutsideCompany = record.cleaners
+              .filter((assigned) => !companyCleanerIds.has(assigned.cleaner_id))
+              .map((assigned) => ({ id: assigned.cleaner_id, name: assigned.full_name }))
+            const combined =
+              keptOutsideCompany.length === 0
+                ? companyCleaners
+                : [...companyCleaners, ...keptOutsideCompany].sort((a, b) =>
+                    a.name.localeCompare(b.name),
+                  )
             return canEdit?.can === true && !isJobCancelled(record) ? (
               <CleaningJobAssigneesSelect
                 jobId={record.id}
@@ -442,12 +468,7 @@ export function CleaningJobList() {
                   id: cleaner.cleaner_id,
                   name: cleaner.full_name,
                 }))}
-                cleaners={cleanerChoices
-                  .filter(
-                    (cleaner) =>
-                      worksForCompany.has(`${record.company_id}:${cleaner.id}`) ||
-                      record.cleaners.some((assigned) => assigned.cleaner_id === cleaner.id),
-                  )
+                cleaners={combined
                   .map((cleaner) => ({
                     ...cleaner,
                     preferred: preferredPairs.has(`${record.client_id}:${cleaner.id}`),
@@ -775,7 +796,7 @@ export function CleaningJobList() {
           sorter
           sortOrder={sortOrderFor('total_rate')}
           {...headerCell('total_rate')}
-          render={(value: number) => CAD.format(value)}
+          render={(value: number) => formatCad(value)}
         />
       ),
       payment_status: (
@@ -803,9 +824,7 @@ export function CleaningJobList() {
           title="Actions"
           fixed="right"
           render={(_, record) => {
-            const lockedInvoice = (invoicesByJobId[record.id] ?? []).find(
-              (inv) => inv.status_id !== DRAFT_STATUS_ID,
-            )
+            const lockedInvoice = lockedInvoiceFromJob(record)
             return (
               <Space size="small">
                 <ShowButton
@@ -891,12 +910,11 @@ export function CleaningJobList() {
     canCreateJob?.can,
     canEdit?.can,
     canExtendHours?.can,
-    cleanerChoices,
+    cleanersByCompany,
     cleaningTypes,
     invoiceCheck.checkAndProceed,
     invoiceCheck.checkingJobIds,
     invoiceCheck.isChecking,
-    invoicesByJobId,
     jobPrefillOptions,
     preferredPairs,
     query.sortBy,
@@ -904,7 +922,6 @@ export function CleaningJobList() {
     runPostDoneChecks,
     statuses,
     timeZone,
-    worksForCompany,
   ])
 
   return (

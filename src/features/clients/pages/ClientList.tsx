@@ -67,6 +67,8 @@ export function ClientList() {
   const { result: companyRows } = useList<Company>({
     resource: 'companies',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name' },
+    liveMode: 'off',
   })
   const companyOptions = useMemo(
     () =>

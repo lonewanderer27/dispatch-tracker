@@ -56,7 +56,9 @@ export function CleanerList() {
   const { result: companies } = useList<Company>({
     resource: 'companies',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name' },
     sorters: [{ field: 'name', order: 'asc' }],
+    liveMode: 'off',
   })
   const { mutate: removeLink } = useDelete()
 
