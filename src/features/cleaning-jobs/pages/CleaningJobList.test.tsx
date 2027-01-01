@@ -9,11 +9,7 @@ import {
   type CleaningJobQuery,
 } from '@/features/cleaning-jobs/utils/cleaningJobQuery'
 import { CleaningJobList } from '@/features/cleaning-jobs/pages/CleaningJobList'
-import {
-  DRAFT_STATUS_ID,
-  PAID_STATUS_ID,
-  SENT_STATUS_ID,
-} from '@/shared/invoice-check/invoiceStatus'
+import { DRAFT_STATUS_ID, SENT_STATUS_ID } from '@/shared/invoice-check/invoiceStatus'
 import { renderTwiceAtUrl } from '@/test/renderAtUrl'
 import type { CleaningJobListRow } from '@/types/db'
 
@@ -137,6 +133,15 @@ vi.mock('@refinedev/core', () => ({
                   : resource === 'companies'
                     ? statusMock.companies
                     : [],
+    },
+  }),
+  useInfiniteList: () => ({
+    query: {
+      data: { pages: [{ data: [] }] },
+      isFetching: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
     },
   }),
   useCan: () => ({ data: { can: statusMock.canEdit } }),
@@ -861,36 +866,6 @@ describe('CleaningJobList invoice action', () => {
     const SENT_ID = 'f1000000-0000-0000-0000-000000000002'
     const PAID_ID = 'f1000000-0000-0000-0000-000000000003'
     statusMock.canEdit = true
-    fetchInvoicesForCleaningJobs.mockResolvedValue([
-      {
-        id: SENT_ID,
-        invoice_number: 'TT-20261201-02',
-        invoice_date: '2026-12-01',
-        due_date: null,
-        bill_to_name: 'Xavier Ashby',
-        bill_to_kind: 'client' as const,
-        issued_by_name: 'The Tidy Team',
-        total: 150,
-        status_id: SENT_STATUS_ID,
-        status_name: 'Sent',
-        cleaning_job_ids: [JOB_1],
-        total_job_count: 1,
-      },
-      {
-        id: PAID_ID,
-        invoice_number: 'TT-20261201-03',
-        invoice_date: '2026-12-01',
-        due_date: null,
-        bill_to_name: 'Yara Bexley',
-        bill_to_kind: 'client' as const,
-        issued_by_name: 'The Tidy Team',
-        total: 180,
-        status_id: PAID_STATUS_ID,
-        status_name: 'Paid',
-        cleaning_job_ids: [JOB_2],
-        total_job_count: 1,
-      },
-    ])
     useCleaningJobs.mockReturnValue({
       data: {
         rows: [
@@ -900,6 +875,9 @@ describe('CleaningJobList invoice action', () => {
             company_id: COMPANY,
             client_id: CLIENT,
             client_name: 'Xavier Ashby',
+            payment_status: 'awaiting_payment',
+            payment_invoice_id: SENT_ID,
+            payment_invoice_number: 'TT-20261201-02',
           }),
           job({
             id: JOB_2,
@@ -907,6 +885,9 @@ describe('CleaningJobList invoice action', () => {
             company_id: COMPANY,
             client_id: 'e1000000-0000-0000-0000-000000000005',
             client_name: 'Yara Bexley',
+            payment_status: 'paid',
+            payment_invoice_id: PAID_ID,
+            payment_invoice_number: 'TT-20261201-03',
           }),
         ],
         total: 2,
@@ -934,6 +915,7 @@ describe('CleaningJobList invoice action', () => {
     expect(screen.queryByText('Paid')).toBeNull()
     expect(screen.getByRole('checkbox', { name: 'Select Xavier Ashby job' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'Select Yara Bexley job' })).toBeDisabled()
+    expect(fetchInvoicesForCleaningJobs).not.toHaveBeenCalled()
   })
 
   it('blocks creation if Sent on click', async () => {
@@ -952,7 +934,7 @@ describe('CleaningJobList invoice action', () => {
       cleaning_job_ids: [JOB_1],
       total_job_count: 1,
     }
-    fetchInvoicesForCleaningJobs.mockResolvedValueOnce([]).mockResolvedValueOnce([sentMatch])
+    fetchInvoicesForCleaningJobs.mockResolvedValueOnce([sentMatch])
     useCleaningJobs.mockReturnValue({
       data: {
         rows: [job({ id: JOB_1, status_name: 'Done', company_id: COMPANY, client_id: CLIENT })],

@@ -30,6 +30,15 @@ vi.mock('@refinedev/core', () => ({
   useList: ({ resource }: { resource: string }) => ({
     result: { data: resource === 'clients' ? clients : companies },
   }),
+  useInfiniteList: () => ({
+    query: {
+      data: { pages: [{ data: clients }] },
+      isFetching: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+    },
+  }),
 }))
 vi.mock('@/shared/time-zone/usePreferredTimeZone', () => ({
   usePreferredTimeZone: () => ({ timeZone: 'UTC', isLoaded: true }),
