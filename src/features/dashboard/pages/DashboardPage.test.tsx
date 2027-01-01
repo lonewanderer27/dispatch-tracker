@@ -30,7 +30,7 @@ vi.mock('@/features/dashboard/components/DashboardBreakdownCharts', () => ({
 }))
 
 describe('DashboardPage', () => {
-  it('renders one unified dashboard with period filter, KPIs, worklists and charts', () => {
+  it('renders one unified dashboard with period filter, KPIs, worklists and charts', async () => {
     render(
       <MemoryRouter>
         <DashboardPage />
@@ -43,6 +43,6 @@ describe('DashboardPage', () => {
     expect(screen.getByTestId('worklists')).toBeInTheDocument()
     expect(screen.getByText(/Operations & cash flow/)).toBeInTheDocument()
     expect(screen.getByTestId('pulse-charts')).toBeInTheDocument()
-    expect(screen.getByTestId('breakdown-charts')).toBeInTheDocument()
+    expect(await screen.findByTestId('breakdown-charts')).toBeInTheDocument()
   })
 })
