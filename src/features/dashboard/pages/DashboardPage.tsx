@@ -1,10 +1,16 @@
 import { Typography } from 'antd'
-import { DashboardBreakdownCharts } from '@/features/dashboard/components/DashboardBreakdownCharts'
+import { lazy, Suspense } from 'react'
 import { DashboardFilterBar } from '@/features/dashboard/components/DashboardFilterBar'
 import { DashboardKpiRow } from '@/features/dashboard/components/DashboardKpiRow'
 import { DashboardPulseCharts } from '@/features/dashboard/components/DashboardPulseCharts'
 import { DashboardWorklists } from '@/features/dashboard/components/DashboardWorklists'
 import { useDashboardUrlQuery } from '@/features/dashboard/hooks/useDashboardUrlQuery'
+
+const DashboardBreakdownCharts = lazy(() =>
+  import('@/features/dashboard/components/DashboardBreakdownCharts').then((m) => ({
+    default: m.DashboardBreakdownCharts,
+  })),
+)
 
 const SECTION_LABEL_STYLE = {
   display: 'block',
@@ -29,7 +35,9 @@ export function DashboardPage() {
         Operations &amp; cash flow
       </Typography.Text>
       <DashboardPulseCharts window={window} timeZone={timeZone} />
-      <DashboardBreakdownCharts window={window} timeZone={timeZone} />
+      <Suspense fallback={null}>
+        <DashboardBreakdownCharts window={window} timeZone={timeZone} />
+      </Suspense>
     </div>
   )
 }
