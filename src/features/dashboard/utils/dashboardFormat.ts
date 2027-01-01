@@ -54,36 +54,33 @@ export function formatPercentDelta(current: number, previous: number): PercentDe
     : { label: `-${String(rounded)}%`, direction: 'down' }
 }
 
+const MONTH_YEAR_FMT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  year: 'numeric',
+})
+const WEEKDAY_FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' })
+const DAY_NUM_FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric' })
+const MONTH_DAY_FMT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+})
+
 /** Formats "YYYY-MM-DD" as "Dec 2026" in UTC so calendar months never shift across time zones. */
 export function formatMonthLabel(monthStartIso: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(`${monthStartIso}T00:00:00Z`))
+  return MONTH_YEAR_FMT.format(new Date(`${monthStartIso}T00:00:00Z`))
 }
 
 /** Formats "YYYY-MM-DD" as "Mon 28" in UTC. */
 export function formatShortDayLabel(isoDate: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`)
-  const weekday = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    weekday: 'short',
-  }).format(date)
-  const day = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    day: 'numeric',
-  }).format(date)
-  return `${weekday} ${day}`
+  return `${WEEKDAY_FMT.format(date)} ${DAY_NUM_FMT.format(date)}`
 }
 
 /** Formats "YYYY-MM-DD" as "Dec 28" in UTC. */
 export function formatMonthDayLabel(isoDate: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date(`${isoDate}T00:00:00Z`))
+  return MONTH_DAY_FMT.format(new Date(`${isoDate}T00:00:00Z`))
 }
 
 function formatRoundedAxis(value: number, prefix: string, suffix: string): string {

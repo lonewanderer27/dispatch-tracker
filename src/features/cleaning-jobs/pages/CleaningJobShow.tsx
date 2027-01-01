@@ -42,7 +42,6 @@ import { supabase } from '@/shared/supabase'
 import { formatSchedule } from '@/shared/time-zone/timeZone'
 import { usePreferredTimeZone } from '@/shared/time-zone/usePreferredTimeZone'
 
-const CAD = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
 const CARD_BODY_STYLE = { body: { padding: '14px 18px' } } as const
 const SIDE_CARD_STYLES = {
   header: { paddingInline: 18 },
@@ -321,7 +320,7 @@ export function CleaningJobShow() {
                       border: `1px solid ${token.colorBorderSecondary}`,
                     }}
                   >
-                    <Metric label="Total rate" value={job ? CAD.format(job.total_rate) : '-'} />
+                    <Metric label="Total rate" value={job ? formatCad(job.total_rate) : '-'} />
                     <Divider type="vertical" style={{ height: 26, margin: 0 }} />
                     <Flex align="flex-end" gap={8}>
                       <Metric

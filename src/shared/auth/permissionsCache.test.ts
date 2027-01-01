@@ -21,6 +21,8 @@ const sampleIdentity: IdentityInfo = {
   role: 'User',
   roleId: '30000000-0000-0000-0000-000000000002',
   companyId: null,
+  preferredTimeZone: 'America/Edmonton',
+  preferredTheme: 'auto',
 }
 
 describe('permissionsCache', () => {

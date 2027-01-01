@@ -86,6 +86,8 @@ describe('authProvider', () => {
         display_name: 'Ada',
         role_id: '30000000-0000-0000-0000-000000000001',
         company_id: 'b0000000-0000-0000-0000-000000000001',
+        preferred_time_zone: 'America/Edmonton',
+        preferred_theme: 'dark',
         roles: { name: 'Admin' },
       },
       error: null,
@@ -98,6 +100,8 @@ describe('authProvider', () => {
       role: 'Admin',
       roleId: '30000000-0000-0000-0000-000000000001',
       companyId: 'b0000000-0000-0000-0000-000000000001',
+      preferredTimeZone: 'America/Edmonton',
+      preferredTheme: 'dark',
     })
   })
 
@@ -106,7 +110,14 @@ describe('authProvider', () => {
       data: { user: { id: 'u2', email: 'n@b.co' } },
     })
     maybeSingle.mockResolvedValue({
-      data: { display_name: '', role_id: null, company_id: null, roles: null },
+      data: {
+        display_name: '',
+        role_id: null,
+        company_id: null,
+        preferred_time_zone: null,
+        preferred_theme: null,
+        roles: null,
+      },
       error: null,
     })
     expect(await authProvider.getIdentity()).toEqual({
@@ -116,6 +127,8 @@ describe('authProvider', () => {
       role: null,
       roleId: null,
       companyId: null,
+      preferredTimeZone: null,
+      preferredTheme: null,
     })
   })
 

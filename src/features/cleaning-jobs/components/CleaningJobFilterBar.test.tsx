@@ -30,6 +30,15 @@ vi.mock('@refinedev/core', () => ({
   useList: ({ resource }: { resource: string }) => ({
     result: { data: rowsByResource[resource] ?? [] },
   }),
+  useInfiniteList: ({ resource }: { resource: string }) => ({
+    query: {
+      data: { pages: [{ data: rowsByResource[resource] ?? [] }] },
+      isFetching: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+    },
+  }),
 }))
 
 function setup(value: CleaningJobFilters = EMPTY_FILTERS) {

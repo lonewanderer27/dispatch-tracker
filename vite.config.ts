@@ -11,6 +11,41 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-charts',
+              test: /node_modules[\\/](@ant-design[\\/]charts|@antv)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-supabase',
+              test: /node_modules[\\/]@supabase[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-refine',
+              test: /node_modules[\\/](@refinedev|@tanstack)[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'vendor-antd',
+              test: /node_modules[\\/](antd|@ant-design[\\/]icons|@ant-design[\\/]pro-|rc-)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router)[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     projects: [
       {

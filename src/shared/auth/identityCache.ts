@@ -13,6 +13,8 @@ export interface IdentityInfo {
   role: string | null
   roleId: string | null
   companyId: string | null
+  preferredTimeZone: string | null
+  preferredTheme: string | null
 }
 
 let identityCache: { until: number; promise: Promise<IdentityInfo | null> } | null = null

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useList } from '@refinedev/core'
 import dayjs from 'dayjs'
 import type { GetRef } from 'antd'
@@ -33,14 +33,8 @@ import {
   countPanelFilters,
   ratingLabel,
 } from '@/features/cleaning-jobs/utils/filterChips'
-import type {
-  Cleaner,
-  CleaningStatus,
-  CleaningType,
-  Client,
-  Company,
-  RecurringType,
-} from '@/types/db'
+import { useClientFilterSelect } from '@/shared/client-select/useClientFilterSelect'
+import type { Cleaner, CleaningStatus, CleaningType, Company, RecurringType } from '@/types/db'
 
 interface Props {
   value: CleaningJobFilters
@@ -91,15 +85,14 @@ function toOptions<T extends { id: string; sort_order?: number }>(
   sortByOrder?: boolean,
 ): Option[] {
   return rows
-    .map((row) => ({ value: row.id, label: label(row) }))
+    .map((row) => ({ value: row.id, label: label(row), order: row.sort_order }))
     .sort((a, b) => {
-      const ra = rows.find((r) => r.id === a.value)
-      const rb = rows.find((r) => r.id === b.value)
-      if (sortByOrder && ra?.sort_order != null && rb?.sort_order != null) {
-        return ra.sort_order - rb.sort_order
+      if (sortByOrder && a.order != null && b.order != null) {
+        return a.order - b.order
       }
       return a.label.localeCompare(b.label)
     })
+    .map(({ value, label: optionLabel }) => ({ value, label: optionLabel }))
 }
 
 function toLookup(options: Option[]): Map<string, string> {
@@ -121,48 +114,76 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
     // Runs only when a focus is asked for, not when the card opens by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startFocusRequest])
-  // One option list per filter, loaded once (no paging) and searched in the browser.
+  // Reference option lists with narrow columns; clients use paginated server-side search.
   const { result: cleanerRows } = useList<Cleaner>({
     resource: 'cleaners',
     pagination: { mode: 'off' },
+    meta: { select: 'id, first_name, middle_name, last_name' },
+    liveMode: 'off',
   })
   const { result: companyRows } = useList<Company>({
     resource: 'companies',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name' },
+    liveMode: 'off',
   })
-  const { result: clientRows } = useList<Client>({
-    resource: 'clients',
-    pagination: { mode: 'off' },
-  })
+  const clientSelect = useClientFilterSelect(value.clientIds, panelOpen)
   const { result: typeRows } = useList<CleaningType>({
     resource: 'cleaning_types',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name' },
+    liveMode: 'off',
   })
   const { result: statusRows } = useList<CleaningStatus>({
     resource: 'cleaning_statuses',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name, sort_order' },
+    liveMode: 'off',
   })
   const { result: recurringRows } = useList<RecurringType>({
     resource: 'recurring_types',
     pagination: { mode: 'off' },
+    meta: { select: 'id, name, sort_order' },
+    liveMode: 'off',
   })
-  const cleaners = toOptions(cleanerRows.data, (c) =>
-    [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(' '),
+  const cleaners = useMemo(
+    () =>
+      toOptions(cleanerRows.data, (c) =>
+        [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(' '),
+      ),
+    [cleanerRows.data],
   )
-  const companies = toOptions(companyRows.data, (c) => c.name)
-  const cleaningStatuses = toOptions(statusRows.data, (s) => s.name, true)
-  const clients = toOptions(clientRows.data, (c) => c.name)
-  const cleaningTypes = toOptions(typeRows.data, (c) => c.name)
-  const recurringTypes = toOptions(recurringRows.data, (r) => r.name, true)
+  const companies = useMemo(() => toOptions(companyRows.data, (c) => c.name), [companyRows.data])
+  const cleaningStatuses = useMemo(
+    () => toOptions(statusRows.data, (s) => s.name, true),
+    [statusRows.data],
+  )
+  const cleaningTypes = useMemo(() => toOptions(typeRows.data, (c) => c.name), [typeRows.data])
+  const recurringTypes = useMemo(
+    () => toOptions(recurringRows.data, (r) => r.name, true),
+    [recurringRows.data],
+  )
 
-  const chips = buildFilterChips(value, {
-    cleaners: toLookup(cleaners),
-    companies: toLookup(companies),
-    cleaningStatuses: toLookup(cleaningStatuses),
-    clients: toLookup(clients),
-    cleaningTypes: toLookup(cleaningTypes),
-    recurringTypes: toLookup(recurringTypes),
-  })
+  const chips = useMemo(
+    () =>
+      buildFilterChips(value, {
+        cleaners: toLookup(cleaners),
+        companies: toLookup(companies),
+        cleaningStatuses: toLookup(cleaningStatuses),
+        clients: clientSelect.labelMap,
+        cleaningTypes: toLookup(cleaningTypes),
+        recurringTypes: toLookup(recurringTypes),
+      }),
+    [
+      value,
+      cleaners,
+      companies,
+      cleaningStatuses,
+      clientSelect.labelMap,
+      cleaningTypes,
+      recurringTypes,
+    ],
+  )
   const panelCount = countPanelFilters(value)
   // Picking a date range: a custom range opens the card; another range closes it when nothing else is
   // filtered, so the card is not left open for nothing.
@@ -203,13 +224,6 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
       label: 'Status',
       placeholder: 'Any status',
       options: cleaningStatuses,
-    },
-    {
-      key: 'client',
-      field: 'clientIds',
-      label: 'Client',
-      placeholder: 'Any client',
-      options: clients,
     },
     {
       key: 'cleaning-type',
@@ -321,6 +335,21 @@ export function CleaningJobFilterBar({ value, onChange }: Props) {
                 }}
               />
             ))}
+            <Select
+              id={`${ids}-client`}
+              aria-label="Client"
+              mode="multiple"
+              allowClear
+              maxTagCount="responsive"
+              placeholder="Any client"
+              style={PANEL_SELECT_STYLE}
+              {...clientSelect.selectProps}
+              value={value.clientIds}
+              onChange={(selectedIds: string[]) => {
+                clientSelect.rememberSelected(selectedIds)
+                onChange({ ...value, clientIds: selectedIds })
+              }}
+            />
             <Select
               id={`${ids}-payment-status`}
               aria-label="Payment status"
