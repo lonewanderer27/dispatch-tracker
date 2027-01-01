@@ -20,7 +20,7 @@ async function loadIdentity(): Promise<IdentityInfo | null> {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('display_name, role_id, company_id, roles(name)')
+    .select('display_name, role_id, company_id, preferred_time_zone, preferred_theme, roles(name)')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -33,6 +33,8 @@ async function loadIdentity(): Promise<IdentityInfo | null> {
     role: profile?.roles?.name ?? null,
     roleId: profile?.role_id ?? null,
     companyId: profile?.company_id ?? null,
+    preferredTimeZone: profile?.preferred_time_zone ?? null,
+    preferredTheme: profile?.preferred_theme ?? null,
   }
 }
 

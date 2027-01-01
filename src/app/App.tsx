@@ -38,7 +38,7 @@ export default function App() {
           notificationProvider={useNotificationProvider}
           resources={resources}
           options={{
-            liveMode: 'auto',
+            liveMode: 'off',
             syncWithLocation: true,
             disableTelemetry: true,
             projectId: 'dispatch-tracker',
