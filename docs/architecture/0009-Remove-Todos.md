@@ -24,5 +24,6 @@ jobs.
 
 - Todo data is deleted. A local dump was taken before the migration; a hosted project needs its own
   decision before `0041` is pushed there.
-- No table is in the `supabase_realtime` publication now. The live provider and `liveMode: 'auto'`
-  stay in the app and are unused until a table is added to the publication.
+- No table is in the `supabase_realtime` publication now. `liveProvider` stays wired in the app,
+  and `<Refine>` defaults to `liveMode: 'off'` (`T3C-P144`) until a table is added to the
+  publication and opts in per hook.
